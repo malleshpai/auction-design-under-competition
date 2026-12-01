@@ -296,7 +296,7 @@ When all sellers post $\SPA(r_j)$, the visit subgame is an exact potential game 
 
 \begin{frame}{Uniqueness after Any Unilateral Deviation}
 \begin{block}{Proposition 2 (Existence, Uniqueness, and Localization)}
-An SR visit strategy exists after \emph{any} mechanism profile in $\mathcal M^m$. Moreover, if rivals post $\SPA(\rho)$ and seller $1$ deviates to any $(r_1,\mathcal P)\in\mathcal M$:
+An SR visit strategy exists after \emph{any} mechanism profile in $\mathcal M^m$. Further, if rivals post $\SPA(\rho)$ and seller $1$ deviates to any $(r_1,\mathcal P)\in\mathcal M$:
 \begin{enumerate}
 \item All $m-1$ rivals induce the same effective distribution $F_{\mathrm{riv}}$ on $[\rho,1]$.
 \item Every SR continuation induces the same effective distributions, allocations, surpluses, and revenues.
@@ -311,15 +311,14 @@ Payoffs after any unilateral deviation are completely independent of any selecti
 \begin{frame}{Why the Continuation Is Unique}
 \begin{columns}[T]
 \begin{column}{0.58\textwidth}
-Compare two SR continuations $(F_1,\sigma)$ and $(\tilde F_1,\tilde\sigma)$, where $\sigma:=s_1-s_{\mathrm{riv}}$ is seller $1$'s surplus advantage. Set
+Compare two SR continuations via $\Delta F := \tilde F_1 - F_1$, $\Delta\sigma := \tilde\sigma - \sigma$, and the product
 \[
-\Delta F := \tilde F_1 - F_1, \qquad \Delta\sigma := \tilde\sigma - \sigma.
+\Psi(v) := \Delta F(v)\,\Delta\sigma(v), \qquad \Psi(\underline r)=\Psi(1)=0.
 \]
-Boundary conditions: $\Delta\sigma(\min\{r_1,\rho\})=0$ and $\Delta F(1)=0$.
 \begin{itemize}
-\item \alert{Between pools}: $\Delta F>0 \implies \Delta\sigma'>0$ (less crowded) and $\Delta\sigma>0 \implies \Delta F'\ge 0$ (buyers favor seller $1$). So the positive/negative quadrants are invariant.
-\meditem \alert{Across a pool}: the flat allocation $\bar x$ depends on $F_1$ at both ends, so $(\Delta F,\Delta\sigma)$ may \emph{flip} from positive to negative, but can \emph{never return to $(0,0)$}.
-\meditem If $(\Delta F,\Delta\sigma)\neq(0,0)$ anywhere, it stays nonzero at $v=1$, contradicting $\Delta F(1)=0$.
+\item \alert{SR sign property}: buyers shift weakly towards whichever continuation favors seller $1$, so $\Delta F'\,\Delta\sigma\ge 0$ a.e.\ everywhere, giving $\Psi'\ge \Delta F\,\Delta\sigma'$.
+\item \alert{Across gaps}: less congestion raises $\sigma'$, so $\Delta F\,\Delta\sigma'>0$ whenever $\Delta F\neq 0$; hence $\Psi$ increases and turns $>0$ once $\Delta F\neq 0$.
+\item \alert{Across pools}: $\bar x$ depends on $F_1$ at both ends, so $(\Delta F,\Delta\sigma)$ either stays in the same quadrant or flips $(+,+)\to(-,-)$---still exiting with $\Psi>0$, colliding with $\Psi(1)=0$.
 \end{itemize}
 \end{column}
 \begin{column}{0.39\textwidth}
@@ -329,17 +328,19 @@ Boundary conditions: $\Delta\sigma(\min\{r_1,\rho\})=0$ and $\Delta F(1)=0$.
   \fill[Pos,opacity=0.18] (0,0) rectangle (-1.6,-1.35);
   \draw[ax] (-1.7,0)--(1.8,0) node[below,slab]{$\Delta F$};
   \draw[ax] (0,-1.45)--(0,1.55) node[above,slab]{$\Delta\sigma$};
+  \node[slab,text=PosDark,anchor=north east] at (1.56,1.32) {$\Psi>0$};
+  \node[slab,text=PosDark,anchor=south west] at (-1.56,-1.32) {$\Psi>0$};
   \foreach \x/\y in {0.35/0.25,0.9/0.35,0.45/0.75,1.0/0.8}
     \draw[dev,-{Stealth[length=1.5mm]}] (\x,\y)--++(0.24,0.24);
   \foreach \x/\y in {-0.35/-0.25,-0.9/-0.35,-0.45/-0.75,-1.0/-0.8}
     \draw[dev,-{Stealth[length=1.5mm]}] (\x,\y)--++(-0.24,-0.24);
   \draw[NegDark,dashed,-{Stealth[length=1.6mm]},line width=0.8pt] (0.7,0.7) to[bend right=45] (-0.7,-0.7);
-  \node[slab,text=NegDark,anchor=south east] at (-0.15,0.55) {pool may flip};
+  \node[slab,text=NegDark,anchor=south east] at (-0.12,0.55) {pool may flip};
   \fill[Ink] (0,0) circle (1pt);
 \end{tikzpicture}
 
 \medskip
-{\scriptsize Sign is kept across gaps, may flip across a pool, and never returns to $(0,0)$.}
+{\scriptsize $\Psi=\Delta F\,\Delta\sigma$ rises across gaps and stays strictly positive across pools (even on a flip), contradicting $\Psi(1)=0$.}
 \end{column}
 \end{columns}
 \end{frame}
@@ -354,14 +355,14 @@ Rivals post $\SPA(\rho)$; seller $1$ keeps $\rho$ and adds one interior pool $(\
   \draw[Line,dashed] (0,0.5)--(1,0.5);
   \node[slab,left] at (0,0.5) {$\frac1m$};\node[slab,left] at (0,1) {$1$};\node[slab,left] at (0,0) {$0$};
   \fill[Pool,opacity=0.18] (0.36,0) rectangle (0.64,1.1);
-  \draw[curve] (0.05,0.5)--(0.28,0.5);
-  \draw[curve] (0.28,0)--(0.42,0);
-  \draw[curve] (0.42,1)--(0.58,1);
-  \draw[curve] (0.58,0)--(0.72,0);
-  \draw[curve] (0.72,0.5)--(1,0.5);
+  \draw[curve,line width=1.2pt] (0.05,0.5)--(0.28,0.5);
+  \draw[curve,line width=1.2pt] (0.28,0)--(0.42,0);
+  \draw[curve,line width=1.2pt] (0.42,1)--(0.58,1);
+  \draw[curve,line width=1.2pt] (0.58,0)--(0.72,0);
+  \draw[curve,line width=1.2pt] (0.72,0.5)--(1,0.5);
   \foreach \x in {0.28,0.42,0.58,0.72} \draw[Line,dotted] (\x,0)--(\x,1.1);
   \foreach \x/\l in {0.28/v_1,0.36/\alpha,0.42/v_2,0.58/v_3,0.64/\beta,0.72/v_4} \node[lab,below] at (\x,0) {$\l$};
-  \node[slab,text=Pool,above] at (0.5,1.1) {the pool};
+  \node[slab,text=Pool,above] at (0.5,1.1) {pool $(\alpha,\beta)$};
   \draw[brm] (0.28,-0.32)--(0.415,-0.32) node[midway,below=3pt,slab]{$\approx\frac{m-1}{2m}$};
   \draw[brm] (0.425,-0.32)--(0.575,-0.32) node[midway,below=3pt,slab]{$\frac1m$ of the band};
   \draw[brm] (0.585,-0.32)--(0.72,-0.32) node[midway,below=3pt,slab]{$\approx\frac{m-1}{2m}$};
@@ -370,7 +371,7 @@ Rivals post $\SPA(\rho)$; seller $1$ keeps $\rho$ and adds one interior pool $(\
 
 \raggedright\onslide<2->
 \begin{block}{Lemma 1 (Band Structure)}
-Visits change only on an interior band $[v_1,v_4]\supset(\alpha,\beta)$: seller $1$ serves the middle fraction $\frac1m$ exclusively and loses both edges. On $(v_2,v_3)$, rivals' effective distribution is flat at $1-q^*$ solving $(1-q^*)^{n-1}=\frac{(1-\uq)^n-(1-\oq)^n}{n(\oq-\uq)}$. Pools and bands are in bijection.
+Visits change only on an interior band $[v_1,v_4]\supset(\alpha,\beta)$, where $\theta_1(v)\in\{0,\frac1m,1\}$ jumps discontinuously: seller $1$ serves the middle fraction $\frac1m$ exclusively and loses both edges. On $(v_2,v_3)$, rivals' effective distribution is flat at $1-q^*$ solving $(1-q^*)^{n-1}=\frac{(1-\uq)^n-(1-\oq)^n}{n(\oq-\uq)}$. Pools and bands are in bijection.
 \end{block}
 \end{frame}
 
@@ -435,20 +436,21 @@ where $\ell\ge 0$ is extra rent left to strictly-preferring buyers ($\ell=0$ if 
 
 \begin{frame}{Intuition: Where Does Cournot Come From?}
 \begin{columns}[T]
-\begin{column}{0.53\textwidth}
-\begin{enumerate}
-\item Every indifferent customer of seller $1$ keeps the surplus she would earn at a rival, which depends only on the rivals' schedule $q(\cdot)$.
-\meditem Revenue equals total value created at seller $1$, minus surplus left to his customers. Integrate by parts in $q$.
-\meditem<2-> What remains at each rival quantity level $q$ is
+\begin{column}{0.55\textwidth}
+\begin{enumerate}\setlength{\itemsep}{3pt}
+\item \alert{Rival-payment identity}: every indifferent visitor ($v\ge\hat v$) matches a rival's $\SPA(\rho)$ win probability $F_{\mathrm{riv}}(v)^{n-1}$ and surplus, so she pays the same in expectation: $\rho$ if no rival beats $\rho$, else the max rival draw $u\in(\hat v,v]$ below $v$.
+\item \alert{Bulow--Roberts via Fubini}: swap integration over visitor type $v$ and rival threshold $u$ (at quantile $1-q$, weight $\frac1n W(dq)$).
+\item<2-> Conditioned on $u$, all $t(q)=T(u)$ visitors above $u$ pay $u=P\bigl(t(q)+(m-1)q\bigr)$, giving the Cournot rectangle
+{\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}%
 \[
-\underbrace{t(q)}_{\text{units above}}\times\underbrace{P\bigl(t(q)+(m-1)q\bigr)}_{\text{marginal type}} = \Pi\bigl(t(q),q\bigr),
-\]
-weighted by $W(dq)=n(n-1)(1-q)^{n-2}\,dq$ ($n$ times the density of the max of $n-1$ uniform draws).
+\underbrace{t(q)}_{\text{units above}}\times\underbrace{P\bigl(t(q)+(m-1)q\bigr)}_{\text{rival threshold}} = \Pi\bigl(t(q),q\bigr),
+\]}
+plus reserve revenue $n\rho\,t_0(1-q_0)^{n-1}$ (less rent $\ell\ge 0$ below $\hat v$).
 \end{enumerate}
 \end{column}
-\begin{column}{0.44\textwidth}
+\begin{column}{0.42\textwidth}
 \centering
-\begin{tikzpicture}[scale=0.85]
+\begin{tikzpicture}[scale=0.83]
   \draw[ax] (0,0)--(6,0) node[below left,slab]{total quantity $z$};
   \draw[ax] (0,0)--(0,4.2) node[above,slab]{price};
   \draw[curve] plot[smooth] coordinates {(0,3.9) (1,3.3) (2,2.75) (3,2.2) (4,1.6) (5,0.9) (5.6,0.4)};
@@ -462,7 +464,7 @@ weighted by $W(dq)=n(n-1)(1-q)^{n-2}\,dq$ ($n$ times the density of the max of $
   \node[slab,text=Pool,anchor=south west] at (3.25,2.1) {$\Pi(t,q)$};
 \end{tikzpicture}
 
-{\scriptsize At each rival quantity $q$, the deviator earns a Cournot rectangle $\Pi(t(q),q)$.}
+{\scriptsize Conditioning on the rival threshold bid $u$ yields the Cournot rectangle $\Pi(t(q),q)$.}
 \end{column}
 \end{columns}
 \end{frame}
@@ -549,9 +551,9 @@ Suppose $a>0$. If $\psi_m$ is nondecreasing on $[a,1]$ and $\psi_m(a)\ge 0$ (equ
 
 \begin{frame}{Proof Sketch: Covered Markets}
 \begin{columns}[T]
-\begin{column}{0.4\textwidth}
+\begin{column}{0.35\textwidth}
 \centering
-\begin{tikzpicture}[scale=3.95]
+\begin{tikzpicture}[scale=3.5]
   \draw[ax] (0,0)--(1.12,0) node[below,slab]{$q$};
   \draw[ax] (0,0)--(0,1.12) node[above,slab]{$t$};
   \draw[Line,dashed] (0,0)--(0.75,0.75);
@@ -564,19 +566,19 @@ Suppose $a>0$. If $\psi_m$ is nondecreasing on $[a,1]$ and $\psi_m(a)\ge 0$ (equ
   \node[slab,text=NegDark,anchor=north] at (0.86,0.59) {loses traffic};
 \end{tikzpicture}
 \end{column}
-\begin{column}{0.58\textwidth}
-Any deviation $(r_1,\mathcal P)\in\mathcal M$ traces a path $t(q)$ to $(q_0,t_0)$:
+\begin{column}{0.63\textwidth}
+Any deviation $(r_1,\mathcal P)\in\mathcal M$ traces $t(q)$ to $(q_0,t_0)$:
 \begin{itemize}
-\item \bad{Loses traffic ($t_0\le\frac1m$)}: tangent + Border gives $R_1\le R^S(t_0)$. At $\rho^*$,
-\[
-\frac{1}{n}\frac{dR^S}{dt_0} \ge (n-1)\!\int_{t_0}^{q_0}\![P+t_0P'](1-q)^{n-2}\,dq \ge 0
-\]
-since $P+t_0P'\ge\psi_m\ge 0$, so every reserve increase loses.
-\item<2-> \good{Gains traffic ($t_0>\frac1m$)}: diagonal tangent + covered-market rent lower bound reduces $R_1\le R^*$ to
-\[
-\frac{m-1}{m}(1-q_0)^n + \frac{1}{m}\bigl((m-1)q_0\bigr)^n \ge \Bigl(\frac{m-1}{m}\Bigr)^n
-\]
-(which holds by Jensen's inequality).
+\item \bad{Case 1 ($t_0\le\frac1m$, loses traffic)}: tangent + Border gives $R_1\le R^S(t_0)$, and at $\rho^*$,
+$\frac{1}{n}\frac{dR^S}{dt_0} \ge (n-1)\!\int_{t_0}^{q_0}\![P+t_0P'](1-q)^{n-2}\,dq \ge 0$
+(since $P+t_0P'\ge\psi_m\ge 0$), so every reserve increase loses.
+\item<2-> \good{Case 2 ($t_0>\frac1m$, $q_0<\frac1m$, gains traffic)}: set $\mu:=\min\{a,\mathrm{MR}(mq_0)\}\ge 0$:
+\begin{enumerate}\footnotesize\setlength{\itemsep}{1pt}
+\item Tangent + rent bound $\ell\ge na(\mathcal E(q_0)+\eta)$ penalize $R_1$ by $-n\mu\,\eta$.
+\item On $[q_0,\frac1m]$, $P\ge a$ and $(qP(mq))'\le m\,\mathrm{MR}(mq_0)-(m-1)a$ unify to $qP(mq)\ge\frac{a}{m}-[m\mu-(m-1)a](\frac1m-q)$.
+\item Jensen's inequality gives $\eta\ge m(n-1)J_0$ ($J_0=\int_{q_0}^{1/m}(\frac1m-q)(1-q)^{n-2}\,dq$), cancelling $\mu$ identically and leaving $R^*-R_1\ge n\Delta_{\mathrm{base}}(q_0)$ with $\Delta_{\mathrm{base}}(\frac1m)=0$ and
+$\Delta_{\mathrm{base}}'(q_0)=-m(m-1)(m-2)\rho^*(\frac1m-q_0)(1-q_0)^{n-2}\le 0$.
+\end{enumerate}
 \end{itemize}
 \end{column}
 \end{columns}
@@ -617,11 +619,14 @@ Measure demand curvature by $E(v):=-\frac{(1-F)f'}{f^2}$:
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \begin{frame}{Symmetric Binding Reserves Fail via Asking Prices}
+Unlike Burguet \& S\'akovics (1999) (who vary the reserve at $a=0$), we hold the reserve fixed at any binding $\rho\in(0,1)$ and pool via an asking price.
+
+\vspace{-1mm}
 \begin{block}{Theorem 3 (Symmetric Binding Reserves Fail)}
 Suppose a common reserve $\rho\in(0,1)$ binds ($\rho\ge a$). Then $\SPA(\rho)^m$ is \emph{never} an equilibrium: deviating to the asking price $(\rho,\{(\rho,\beta)\})$ is strictly profitable for every $\beta$ close to $\rho$, with gain
 \[
 D \;=\; \frac{2n(m-1)}{m(m+3)}\,\rho\,A(\rho)^{n-1}\bigl(F(\beta)-F(\rho)\bigr) + o(\beta-\rho)
-\;=\; \frac{n(m-1)}{2m}\,\rho\,A(\rho)^{n-1}\,e + o(e) > 0,
+\;=\; \frac{n(m-1)}{2m}\,\rho\,A(\rho)^{n-1}\,e + O(e^2) > 0,
 \]
 where $e$ is seller $1$'s served pooled mass. Neither $\rho=1$ nor (when $a=0$) $\rho=0$ survives either.
 \end{block}
@@ -631,8 +636,8 @@ where $e$ is seller $1$'s served pooled mass. Neither $\rho=1$ nor (when $a=0$) 
   \seg{0}{0.2}{Tint}{0}\seg{0.2}{0.38}{Pool!55}{0}\seg{0.38}{0.62}{Riv}{0}\seg{0.62}{1}{Card}{0}
   \node[slab] at (0.1,0.21) {excluded};\node[slab] at (0.29,0.21) {seller $1$ only};\node[slab] at (0.5,0.21) {rivals only};\node[slab] at (0.81,0.21) {split evenly};
   \foreach \x/\l in {0.2/\rho,0.38/v_1,0.47/\beta,0.62/v_2,1/1} \node[lab,below] at (\x,-0.02) {$\l$};
-  \draw[br] (0.2,0.52)--(0.47,0.52) node[midway,above=3pt,slab,text=Pool]{asking price: buy at $\rho$ (rationed), or bid above $\beta$};
-  \draw[brm] (0.2,-0.48)--(0.38,-0.48) node[midway,below=3pt,slab]{mass $e$};
+  \draw[br] (0.2,0.50)--(0.47,0.50) node[midway,above=2pt,slab,text=Pool]{asking price: buy at $\rho$ (rationed), or bid above $\beta$};
+  \draw[brm] (0.2,-0.42)--(0.38,-0.42) node[midway,below=2pt,slab]{mass $e$};
 \end{tikzpicture}
 
 \raggedright
@@ -649,17 +654,24 @@ Holds for \emph{every} $F$, $m\ge 2$, $n\ge 2$: competition creates a first-orde
 
 \begin{frame}{Intuition: Why an Asking Price?}
 \begin{columns}[T]
-\begin{column}{0.55\textwidth}
+\begin{column}{0.57\textwidth}
 Two forces combine when reserves bind:
 \begin{itemize}
-\item \alert{Net traffic capture}: buyers just above $\rho$ earn virtually zero surplus at rivals. Serving mass $e$ at price $\rho$ congests seller $1$ above the pool, costing $\frac{m+1}{2m}e$ in lost visits---leaving a \emph{net} gain of $\frac{m-1}{2m}e$ sales at $\rho$ (each earning $\rho A(\rho)^{n-1}$).
-\meditem \alert{Why pooling is needed}: an efficient auction cannot hold a captured segment at reserve $\rho$---extra congestion hits the lowest types hardest, so they defect back to rivals and capture unravels from below.
-\meditem<2-> \alert{Pooling stabilizes capture}: every type in $[\rho,v_1]$ gets the same flat winning probability, matching rivals' probability at the bottom.
+\item \alert{Reserve price $\times$ $\Delta\Pr(\text{sale})$}: price variation above $\rho$ over width $O(e)$ is $O(e^2)$. Pool indifference collapses the pure-$\rho$ terms identically to
+\[
+\begin{aligned}
+D &= \rho\bigl[(1-q_\rho)^n - (1-t_0)^n\bigr] + O(e^2) \\
+  &= \tfrac{n(m-1)}{2m}\,\rho\,A(\rho)^{n-1}\,e + O(e^2),
+\end{aligned}
+\]
+since serving mass $e$ at $\rho$ sheds $\frac{m+1}{2m}e$ above, netting $t_0-q_\rho=\frac{m-1}{2m}e+O(e^2)$ extra traffic.
+\item \alert{Why pooling is needed}: an efficient auction cannot hold captured types at $\rho$---congestion hits lowest types hardest, so capture unravels from below.
+\item<2-> \alert{Pooling stabilizes capture}: flat winning probability on $[\rho,v_1]$ matches rivals at the bottom.
 \end{itemize}
 \end{column}
-\begin{column}{0.42\textwidth}
+\begin{column}{0.40\textwidth}
 \centering\onslide<1->
-\begin{tikzpicture}[scale=0.95]
+\begin{tikzpicture}[scale=0.88]
   \draw[ax] (0,0)--(5.6,0) node[below,slab]{$v$};
   \draw[ax] (0,0)--(0,3.8) node[above,slab]{$\Pr(\text{win})$};
   \node[lab,below] at (0.8,0) {$\rho$};\node[lab,below] at (3.6,0) {$v_1$};
@@ -680,7 +692,7 @@ Two forces combine when reserves bind:
 \begin{frame}{Asymmetric Reserves Also Fail}
 With $a=0$, the reserve game has no symmetric pure equilibrium (Burguet \& S\'akovics 1999), though for $m=2$, regular $F$, and large $n$ it admits an \emph{asymmetric} pure equilibrium $r_{L,n}<r_{H,n}$ with $r_{H,n}\to r_H$ solving $\psi_2(r_H)=0$ (He 2026).
 
-\medskip
+\smallskip
 \centering
 \begin{tikzpicture}[xscale=10.8]
   \node[lab,anchor=east] at (-0.02,0.21) {$L$};\node[lab,anchor=east] at (-0.02,-0.49) {$H$};
@@ -692,11 +704,11 @@ With $a=0$, the reserve game has no symmetric pure equilibrium (Burguet \& S\'ak
   \foreach \x in {0.22,0.4,0.5} \draw[Line,dotted] (\x,-0.7)--(\x,0.42);
 \end{tikzpicture}
 
-\raggedright\medskip\onslide<2->
+\raggedright\smallskip\onslide<2->
 \begin{block}{Theorem 4 (Asymmetric Reserves Fail for Large $n$)}
 Suppose $m=2$ and $a=0$. At any sequence $(\SPA(r_{L,n}),\SPA(r_{H,n}))\to(r_L,r_H)$ with $0\le r_L<r_H<1$ and $\psi_1(r_H)<0$, for all sufficiently large $n$ seller $L$ strictly increases revenue by raising his reserve to some $v_{0,n}\in(r_{L,n},r_{H,n})$ and adding a single pool straddling the cutoff $w_n$.
 \end{block}
-{\footnotesize Symmetric standard-auction profiles always fail when reserves bind, and for large $n$ asymmetric duopoly profiles with $\psi_1(r_H)<0$ also fail.}
+{\footnotesize \alert{Myerson restored}: raising $r_{L,n}$ alone shifts $w_n$ up and leaks half of the price gain to $H$ (governed by $\psi_2(r_H)=0$). Pooling across $w_n$ insulates the shared market above $v_{a,n}$, leaving lost sales $-\frac{u^2}{6}r_H$ vs.\ inframarginal gain $+\frac{u^2}{6}\frac{1-F(r_H)}{f(r_H)}$, i.e.\ $-\frac{u^2}{6}\psi_1(r_H)>0$.}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -725,8 +737,8 @@ In terms of demand curvature $E(v)=-\dfrac{(1-F)f'}{f^2}$, monotonicity of $\psi
 \end{tikzpicture}
 
 \raggedright\smallskip\onslide<2->
-\begin{block}{Theorem 5 (Sharpness)}
-(i) For narrow pools at any fixed $n\ge 2$, the exact markup weight is $\varpi(m)<\frac1m$ (threshold $\bar X$). \quad (ii) For every $X>m+1$, some covered-market distribution with $E\le X$ admits an interior pool profitable for all large $n$, so $E\le m+1$ is tight across $n$.
+\begin{block}{Theorem 5 (Sharpness; Appendix C of paper)}
+(i) For narrow pools at any fixed $n\ge 2$, the exact markup weight is $\varpi(m)<\frac1m$ (threshold $\bar X$, Prop.~C.1). \quad (ii) For every $X>m+1$, some covered-market distribution with $E\le X$ admits an interior pool profitable for all large $n$, so $E\le m+1$ is tight across $n$ (Prop.~C.2).
 \end{block}
 \end{frame}
 
@@ -734,7 +746,7 @@ In terms of demand curvature $E(v)=-\dfrac{(1-F)f'}{f^2}$, monotonicity of $\psi
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
 \centering
-\begin{tikzpicture}[x=0.47cm,y=3.1cm]
+\begin{tikzpicture}[x=0.43cm,y=3.0cm]
   \draw[ax] (0.5,0)--(12.7,0) node[right,slab]{$m$};
   \draw[ax] (0.5,0)--(0.5,1.12) node[above,slab]{weight on $\frac{1-F}{f}$};
   \foreach \y in {0.2,0.4,0.6,0.8,1.0} {
@@ -833,30 +845,31 @@ In terms of demand curvature $E(v)=-\dfrac{(1-F)f'}{f^2}$, monotonicity of $\psi
 \end{frame}
 
 \begin{frame}[noframenumbering]{Backup: Uniqueness Across a Pool (Proposition 2)}
-On a pool $(\alpha_i,\beta_i)$, $\bar x_i=g(F_1(\alpha_i),F_1(\beta_i))$ is strictly increasing in both endpoints.
+By SR, $\Delta F'\,\Delta\sigma\ge 0$ a.e.\ everywhere, so $\Psi(v):=\Delta F(v)\,\Delta\sigma(v)$ satisfies $\Psi'\ge\Delta F\,\Delta\sigma'$. On a pool $(\alpha_i,\beta_i)$, $\bar x_i=g(F_1(\alpha_i),F_1(\beta_i))$ is strictly increasing in both endpoints.
 \begin{block}{Key Step}
-If $(\Delta F,\Delta\sigma)$ is positive ($\Delta F>0,\Delta\sigma\ge 0$) at $\alpha_i$, then at $\beta_i$ it is either strictly positive or strictly negative---never $(0,0)$.
+If $\Psi(\alpha_i)>0$ (or $\Delta\sigma(\alpha_i)=0$ with $\Delta F\not\equiv 0$ on $[\alpha_i,\beta_i]$), then $\Psi(\beta_i)>0$.
 \end{block}
+Assume $\Delta F(\alpha_i)\ge 0$ (swapping continuations if needed):
 \begin{itemize}
-\item If $\Delta\bar x_i\ge 0$: $\Delta\sigma'=\Delta\bar x_i+(x_{\mathrm{riv}}-\tilde x_{\mathrm{riv}})\ge 0$ while $\Delta F>0$, keeping the pair strictly positive to $\beta_i$.
-\item If $\Delta\bar x_i<0$: then $\Delta F(\beta_i)<0$; past the last zero $z_0$ of $\Delta F$, $\Delta\sigma'<0$, forcing $\Delta\sigma<0$ at $\beta_i$.
+\item If $\Delta\bar x_i>0$: $\Delta F$ stays $\ge 0$ and $\Delta\sigma'\ge\Delta\bar x_i>0$, keeping $(+,+)$ so $\Psi(\beta_i)>0$.
+\item If $\Delta\bar x_i\le 0$ with $\Delta F(\alpha_i)>0$: strict monotonicity of $g$ forces $\Delta F(\beta_i)<0$; past the last zero $z_0$ of $\Delta F$, $\Delta F<0$ and $\Delta\sigma'=\Delta\bar x_i+\varphi<0$, so $\Psi(\beta_i)\ge\int_{z_0}^{\beta_i}\Delta F\,\Delta\sigma'\,dv>0$.
 \end{itemize}
 
 \medskip
 \centering
-\begin{tikzpicture}[xscale=10.6]
+\begin{tikzpicture}[xscale=10.4]
   \seg{0}{0.2}{Card}{0}\seg{0.2}{0.38}{Pool!55}{0}\seg{0.38}{0.6}{Card}{0}\seg{0.6}{0.75}{Pool!55}{0}\seg{0.75}{1}{Card}{0}
   \node[slab] at (0.29,0.21) {pool};\node[slab] at (0.675,0.21) {pool};
-  \node[slab] at (0.1,0.21) {sign kept};\node[slab] at (0.49,0.21) {sign kept};\node[slab] at (0.875,0.21) {sign kept};
-  \node[slab,text=Pool,above] at (0.29,0.42) {may flip};\node[slab,text=Pool,above] at (0.675,0.42) {may flip};
+  \node[slab] at (0.1,0.21) {$\Psi$ rises};\node[slab] at (0.49,0.21) {$\Psi$ rises};\node[slab] at (0.875,0.21) {$\Psi$ rises};
+  \node[slab,text=Pool,above] at (0.29,0.42) {stays / flips};\node[slab,text=Pool,above] at (0.675,0.42) {stays / flips};
   \node[lab,below] at (0,-0.02) {$\underline r$};\node[lab,below] at (1,-0.02) {$1$};
-  \node[slab,text=NegDark,anchor=west] at (1.01,0.21) {$\Delta F(1)\neq0$};
+  \node[slab,text=NegDark,anchor=west] at (1.01,0.21) {$\Psi(1)>0$};
 \end{tikzpicture}
 \end{frame}
 
-\begin{frame}[noframenumbering]{Backup: Band Structure Numerics (Lemma 1)}
+\begin{frame}[noframenumbering]{Backup: Band Structure Example (Lemma 1)}
 \begin{columns}[T]
-\begin{column}{0.48\textwidth}
+\begin{column}{0.46\textwidth}
 \begin{itemize}
 \item On the pool, seller $1$'s allocation is flat. Indifference requires rivals' effective distribution to be flat too, so rivals get \emph{no} traffic on $(v_2,v_3)$.
 \meditem Types near $\alpha$ lose from pooling and leave; types just above $\beta$ have a temporary surplus deficit and also leave.
@@ -867,11 +880,55 @@ If $(\Delta F,\Delta\sigma)$ is positive ($\Delta F>0,\Delta\sigma\ge 0$) at $\a
 \]
 \end{itemize}
 \end{column}
-\begin{column}{0.49\textwidth}
+\begin{column}{0.51\textwidth}
 \centering
-\includegraphics[width=\linewidth]{figs/fig-band.pdf}
+\begin{tikzpicture}
+\begin{axis}[
+  name=topax,width=7.1cm,height=3.4cm,
+  xmin=0.38,xmax=0.62,ymin=-2.7,ymax=1.2,
+  xticklabels=\empty,ytick={-2,-1,0,1},
+  ylabel={$10^4[s_1-s_{\mathrm{riv}}]$},axis lines=left,
+  clip=false]
+  \fill[Pool,opacity=0.14] (axis cs:0.44,-2.7) rectangle (axis cs:0.56,1.2);
+  \draw[Line,line width=0.4pt] (axis cs:0.38,0)--(axis cs:0.62,0);
+  \draw[Line,dotted] (axis cs:0.42,-2.7)--(axis cs:0.42,1.2);
+  \draw[Line,dotted] (axis cs:0.46,-2.7)--(axis cs:0.46,1.2);
+  \draw[Line,dotted] (axis cs:0.54,-2.7)--(axis cs:0.54,1.2);
+  \draw[Line,dotted] (axis cs:0.58,-2.7)--(axis cs:0.58,1.2);
+  \node[font=\scriptsize,anchor=south] at (axis cs:0.42,1.15) {$v_1$};
+  \node[font=\scriptsize,anchor=south] at (axis cs:0.46,1.15) {$v_2$};
+  \node[font=\scriptsize,anchor=south] at (axis cs:0.54,1.15) {$v_3$};
+  \node[font=\scriptsize,anchor=south] at (axis cs:0.58,1.15) {$v_4$};
+  \addplot[Ink,line width=1.1pt] coordinates {(0.38,0) (0.42,0)};
+  \addplot[Ink,line width=1.1pt,domain=0.42:0.44,samples=20] {-5000*(x-0.42)^2};
+  \addplot[Ink,line width=1.1pt,domain=0.44:0.46,samples=20] {-5000*(0.46-x)^2};
+  \addplot[Ink,line width=1.1pt] coordinates {(0.46,0) (0.54,0)};
+  \addplot[Ink,line width=1.1pt,domain=0.54:0.56,samples=20] {-5000*(x-0.54)^2};
+  \addplot[Ink,line width=1.1pt,domain=0.56:0.58,samples=20] {-5000*(0.58-x)^2};
+  \addplot[Ink,line width=1.1pt] coordinates {(0.58,0) (0.62,0)};
+  \node[slab,text=Pool] at (axis cs:0.50,-2.15) {pool $(\alpha,\beta)$};
+\end{axis}
+\begin{axis}[
+  at={(topax.below south west)},anchor=above north west,yshift=0.5mm,
+  width=7.1cm,height=2.8cm,
+  xmin=0.38,xmax=0.62,ymin=-0.08,ymax=1.15,
+  xtick={0.40,0.45,0.50,0.55,0.60},ytick={0,0.5,1},yticklabels={$0$,$\frac1m$,$1$},
+  xlabel={$v$},ylabel={$\theta_1(v)$},axis lines=left]
+  \fill[Pool,opacity=0.14] (axis cs:0.44,-0.08) rectangle (axis cs:0.56,1.15);
+  \draw[Line,dashed] (axis cs:0.38,0.5)--(axis cs:0.62,0.5);
+  \draw[Line,dotted] (axis cs:0.42,-0.08)--(axis cs:0.42,1.15);
+  \draw[Line,dotted] (axis cs:0.46,-0.08)--(axis cs:0.46,1.15);
+  \draw[Line,dotted] (axis cs:0.54,-0.08)--(axis cs:0.54,1.15);
+  \draw[Line,dotted] (axis cs:0.58,-0.08)--(axis cs:0.58,1.15);
+  \addplot[Ink,line width=1.2pt] coordinates {(0.38,0.5) (0.42,0.5)};
+  \addplot[Ink,line width=1.2pt] coordinates {(0.42,0) (0.46,0)};
+  \addplot[Ink,line width=1.2pt] coordinates {(0.46,1) (0.54,1)};
+  \addplot[Ink,line width=1.2pt] coordinates {(0.54,0) (0.58,0)};
+  \addplot[Ink,line width=1.2pt] coordinates {(0.58,0.5) (0.62,0.5)};
+\end{axis}
+\end{tikzpicture}
 
-{\scriptsize Uniform $F$, $m=n=2$, pool $(0.44,0.56)$. Predicted band points $(0.42,0.46,0.54,0.58)$ match the equilibrium solver.}
+{\scriptsize Uniform $F$, $m=n=2$, pool $(0.44,0.56)$, band $(0.42,0.46,0.54,0.58)$: exact surplus gap and discontinuous step function $\theta_1(v)\in\{0,\frac1m,1\}$.}
 \end{column}
 \end{columns}
 \end{frame}
@@ -914,16 +971,19 @@ Intuitively, the deviator faces the truncated inverse demand curve $\max\{P(z),\
   \foreach \x/\l in {0.18/r_L,0.4/r_H,0.52/w} \node[lab,above] at (\x,0.42) {$\l$};
   \foreach \x in {0.4,0.52} \draw[Line,dotted] (\x,0.42)--(\x,-0.9);
   \node[slab,anchor=north] at (0.31,-0.92) {new reserve $v_{0,n}$};
+  \node[slab,anchor=north] at (0.72,-0.92) {$v_{a,n}$};
 \end{tikzpicture}
 
-\raggedright\smallskip
+\raggedright\vspace{-1mm}
 \begin{itemize}
-\item \alert{Low-reserve seller $L$}: raises reserve to $v_{0,n}\in(r_{L,n},r_{H,n})$ and pools width $O(1/n)$ (scaled by $u>0$) across $w_n$. As $n\to\infty$, the rescaled gain converges to
+\item \alert{Low-reserve seller $L$}: raises reserve to $v_{0,n}\in(r_{L,n},r_{H,n})$ and pools an $O(1/n)$ window (half-width scaled by $u>0$) across $w_n$, holding $v_{a,n}$ fixed and insulating the shared market above $v_{a,n}$. Captive-block rents are $o(A_n^n)$, and boundary reserve terms cancel pre-limit against block revenue, leaving Myerson's trade-off:
 \[
-\lim_{n\to\infty} \frac{D_n}{(1-q_{w_n})^n} \;=\; -\frac{u^2}{6}\,\psi_1(r_H) + O(u^4) \;>\; 0
+\lim_{n\to\infty} \frac{D_n}{(1-q_{w_n})^n}
+\;=\; \underbrace{-\frac{u^2}{6}\,r_H}_{\text{lost sales}} + \underbrace{\frac{u^2}{6}\,\frac{1-F(r_H)}{f(r_H)}}_{\text{inframarginal gain}} + O(u^4)
+\;=\; -\frac{u^2}{6}\,\psi_1(r_H) + O(u^4) \;>\; 0
 \]
-for small $u>0$ whenever $\psi_1(r_H)<0$. At He's (2026) reserve ($\psi_2(r_H)=0$), the exact limit simplifies identically to $r_H\bigl(\frac{\sinh u}{u}-1\bigr) > 0$.
-\meditem \alert{High-reserve seller $H$}: by Corollary 1, cannot gain while staying smaller than $L$ ($t_0\le q_0$).
+for small $u>0$ whenever $\psi_1(r_H)<0$. At He's (2026) reserve ($\psi_2(r_H)=0$), the exact limit simplifies to $r_H\bigl(\frac{\sinh u}{u}-1\bigr) > 0$.
+\item \alert{High-reserve seller $H$}: by Corollary 1, cannot gain while staying smaller than $L$ ($t_0\le q_0$).
 \end{itemize}
 \end{frame}
 

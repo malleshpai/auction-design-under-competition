@@ -8251,4 +8251,1082 @@ theorem theorem4_asymmetric_duopoly_fails (M : Market) (hm : M.m = 2) (ha : M.a 
 
 end Theorem4
 
+/-! ### Simplifications 3 & 4: Clean Sale-Probability Proof of Theorem 3 and Two-Line Block / Pre-Limit Cancellation for Theorem 4 -/
+
+section Simplifications3And4
+
+/-! #### Simplification 3 — Theorem 3 ("Extra Sale Probability × Reserve Price" Identity & Proof) -/
+
+/-- Canonical inverse demand `P(z) = F⁻¹(1 - z)` induced by `M : Market`. -/
+noncomputable def br_invDemand (M : Market) (z : ℝ) : ℝ :=
+  M.invF (1 - z)
+
+lemma br_invDemand_mem (M : Market) {z : ℝ} (hz : z ∈ Icc (0 : ℝ) 1) :
+    br_invDemand M z ∈ Icc M.a 1 :=
+  M.invF_mem (by linarith [hz.2]) (by linarith [hz.1])
+
+lemma br_invDemand_F (M : Market) {v : ℝ} (hv : v ∈ Icc M.a 1) :
+    br_invDemand M (1 - M.F v) = v := by
+  unfold br_invDemand
+  rw [sub_sub_cancel]
+  exact M.invF_F hv
+
+lemma br_invDemand_eq_of_InverseDemand (M : Market) (inv : M.InverseDemand)
+    {z : ℝ} (hz : z ∈ Icc (0 : ℝ) 1) :
+    br_invDemand M z = inv.P z := by
+  unfold br_invDemand
+  rw [← inv.hP_right z hz]
+  exact M.invF_F (inv.hP_mem z hz)
+
+lemma br_invDemand_continuousOn (M : Market) :
+    ContinuousOn (br_invDemand M) (Icc (0 : ℝ) 1) := by
+  unfold br_invDemand
+  refine M.invF_continuousOn.comp (continuousOn_const.sub continuousOn_id) ?_
+  intro z hz
+  exact ⟨by linarith [hz.2], by linarith [hz.1]⟩
+
+/-- Lipschitz bound on `br_invDemand M`: `|P(z₁) - P(z₂)| ≤ |z₁ - z₂| / fmin`. -/
+lemma br_invDemand_lipschitz (M : Market) {fmin : ℝ} (hfmin : 0 < fmin)
+    (hlo : ∀ v ∈ Icc M.a 1, fmin ≤ M.f v) {z₁ z₂ : ℝ}
+    (hz₁ : z₁ ∈ Icc (0 : ℝ) 1) (hz₂ : z₂ ∈ Icc (0 : ℝ) 1) :
+    |br_invDemand M z₁ - br_invDemand M z₂| ≤ |z₁ - z₂| / fmin := by
+  obtain ⟨fmax, _, hhi⟩ := M.exists_f_max
+  have hy₁ : 1 - z₁ ∈ Icc (0 : ℝ) 1 := ⟨by linarith [hz₁.2], by linarith [hz₁.1]⟩
+  have hy₂ : 1 - z₂ ∈ Icc (0 : ℝ) 1 := ⟨by linarith [hz₂.2], by linarith [hz₂.1]⟩
+  have hm₁ := M.invF_mem hy₁.1 hy₁.2
+  have hm₂ := M.invF_mem hy₂.1 hy₂.2
+  have hmul : fmin * |br_invDemand M z₁ - br_invDemand M z₂| ≤ |z₁ - z₂| := by
+    unfold br_invDemand
+    rcases le_total (M.invF (1 - z₁)) (M.invF (1 - z₂)) with hle | hle
+    · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hle)]
+      have h := (M.F_lipschitz_bounds hm₁ hm₂ hle hlo hhi).1
+      rw [M.F_invF hy₂.1 hy₂.2, M.F_invF hy₁.1 hy₁.2] at h
+      have heq : (1 - z₂) - (1 - z₁) = z₁ - z₂ := by ring
+      rw [heq] at h
+      exact le_trans h (le_abs_self _)
+    · rw [abs_of_nonneg (sub_nonneg.mpr hle)]
+      have h := (M.F_lipschitz_bounds hm₂ hm₁ hle hlo hhi).1
+      rw [M.F_invF hy₁.1 hy₁.2, M.F_invF hy₂.1 hy₂.2] at h
+      have heq : (1 - z₁) - (1 - z₂) = -(z₁ - z₂) := by ring
+      rw [heq] at h
+      exact le_trans h (by rw [← abs_neg]; exact le_abs_self _)
+  exact (le_div_iff₀ hfmin).mpr (by linarith)
+
+/-- Change of variables for a decreasing `C¹` map `φ : [a, b] → [c, d]` with `φ' = -ψ`. -/
+lemma br_integral_subst_anti {a b c d : ℝ} (hab : a ≤ b) (hcd : c ≤ d)
+    {g φ ψ : ℝ → ℝ}
+    (hg : ContinuousOn g (Icc c d))
+    (hφ_cont : ContinuousOn φ (Icc a b))
+    (hψ_cont : ContinuousOn ψ (Icc a b))
+    (hφ_deriv : ∀ v ∈ Ioo a b, HasDerivAt φ (-ψ v) v)
+    (hφ_Icc : ∀ v ∈ Icc a b, φ v ∈ Icc c d)
+    (hφ_Ioo : ∀ v ∈ Ioo a b, φ v ∈ Ioo c d) :
+    ∫ v in a..b, g (φ v) * ψ v = ∫ q in φ b..φ a, g q := by
+  let G : ℝ → ℝ := fun q => ∫ u in c..q, g u
+  have hG_cont : ContinuousOn G (Icc c d) := continuousOn_primitive_Icc hcd hg
+  have hGφ_cont : ContinuousOn (G ∘ φ) (Icc a b) := hG_cont.comp hφ_cont hφ_Icc
+  have hGφ_deriv : ∀ v ∈ Ioo a b, HasDerivAt (G ∘ φ) (-(g (φ v) * ψ v)) v := by
+    intro v hv
+    have h1 := integral_hasDerivAt_right_of_continuousOn hg (hφ_Ioo v hv)
+    have h2 := h1.comp v (hφ_deriv v hv)
+    convert h2 using 1
+    ring
+  have hcomp_cont : ContinuousOn (fun v => g (φ v) * ψ v) (Icc a b) :=
+    (hg.comp hφ_cont hφ_Icc).mul hψ_cont
+  have hint_neg : IntervalIntegrable (fun v => -(g (φ v) * ψ v)) volume a b :=
+    (hcomp_cont.neg.mono (by rw [uIcc_of_le hab])).intervalIntegrable
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hab hGφ_cont hGφ_deriv hint_neg
+  rw [intervalIntegral.integral_neg] at hftc
+  have hφa : φ a ∈ Icc c d := hφ_Icc a (left_mem_Icc.mpr hab)
+  have hφb : φ b ∈ Icc c d := hφ_Icc b (right_mem_Icc.mpr hab)
+  have hi1 : IntervalIntegrable g volume c (φ b) :=
+    (hg.mono (by rw [uIcc_of_le hφb.1]; exact Icc_subset_Icc le_rfl hφb.2)).intervalIntegrable
+  have hi2 : IntervalIntegrable g volume (φ b) (φ a) :=
+    (hg.mono (uIcc_subset_Icc hφb hφa)).intervalIntegrable
+  have hadj := intervalIntegral.integral_add_adjacent_intervals hi1 hi2
+  dsimp [G, Function.comp] at hftc
+  linarith
+
+/-- **Simplification 3 (Exact Pure-`ρ` Collapse Identity)**:
+Under the pool indifference identity
+`n * (t0 - q1) * (1 - q0)^(n - 1) = (1 - q1)^n - (1 - t0)^n`,
+the boundary reserve gain plus the pure-`ρ` Cournot integrals collapse identically
+(zero error!) to `ρ * ((1 - q_rho)^n - (1 - t0)^n)`, i.e., reserve price times
+the extra sale probability. -/
+lemma br_asking_pure_rho_collapse (M : Market) (ρ q_rho q1 q0 t0 : ℝ)
+    (hind : (M.n : ℝ) * (t0 - q1) * (1 - q0) ^ (M.n - 1) = (1 - q1) ^ M.n - (1 - t0) ^ M.n) :
+    (M.n : ℝ) * ρ * (t0 * (1 - q0) ^ (M.n - 1) - q_rho * (1 - q_rho) ^ (M.n - 1)) +
+      (∫ q in q1..q0, (q1 * ρ) * M.W q) -
+      (∫ q in q1..q_rho, (q * ρ) * M.W q) =
+    ρ * ((1 - q_rho) ^ M.n - (1 - t0) ^ M.n) := by
+  have hn2 : 2 ≤ M.n := M.hn
+  have hcast1 : ((M.n - 1 : ℕ) : ℝ) = (M.n : ℝ) - 1 := by
+    rw [Nat.cast_sub (by omega), Nat.cast_one]
+  have hsub2 : M.n - 1 - 1 = M.n - 2 := by omega
+  have hpow_d : ∀ q : ℝ, HasDerivAt (fun x => (1 - x) ^ (M.n - 1))
+      (-(((M.n : ℝ) - 1) * (1 - q) ^ (M.n - 2))) q := by
+    intro q
+    have h := ((hasDerivAt_const q (1 : ℝ)).sub (hasDerivAt_id q)).pow (M.n - 1)
+    rw [hcast1, hsub2] at h
+    convert h using 1
+    · ext x; simp
+    · simp
+  have hF1_d : ∀ q : ℝ, HasDerivAt (fun x => -(M.n : ℝ) * (1 - x) ^ (M.n - 1)) (M.W q) q := by
+    intro q
+    have h := (hpow_d q).const_mul (-(M.n : ℝ))
+    convert h using 1
+    unfold Market.W; ring
+  have hF2_d : ∀ q : ℝ, HasDerivAt (fun x => -(M.n : ℝ) * x * (1 - x) ^ (M.n - 1) - (1 - x) ^ M.n)
+      (q * M.W q) q := by
+    intro q
+    have ha : HasDerivAt (fun x => -(M.n : ℝ) * x) (-(M.n : ℝ)) q := by
+      simpa using (hasDerivAt_id q).const_mul (-(M.n : ℝ))
+    have hb := ha.mul (hpow_d q)
+    have hc : HasDerivAt (fun x => (1 - x) ^ M.n) (-((M.n : ℝ) * (1 - q) ^ (M.n - 1))) q := by
+      have h := ((hasDerivAt_const q (1 : ℝ)).sub (hasDerivAt_id q)).pow M.n
+      convert h using 1
+      · ext x; simp
+      · simp
+    have hd := hb.sub hc
+    convert hd using 1
+    unfold Market.W; ring
+  have hW_cont : Continuous M.W := by unfold Market.W; fun_prop
+  have hI1 : ∫ q in q1..q0, (q1 * ρ) * M.W q =
+      (q1 * ρ) * (-(M.n : ℝ) * (1 - q0) ^ (M.n - 1) - (-(M.n : ℝ) * (1 - q1) ^ (M.n - 1))) := by
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun q _ => hF1_d q)
+        (hW_cont.intervalIntegrable q1 q0)]
+  have hI2 : ∫ q in q1..q_rho, (q * ρ) * M.W q =
+      ρ * ((-(M.n : ℝ) * q_rho * (1 - q_rho) ^ (M.n - 1) - (1 - q_rho) ^ M.n) -
+        (-(M.n : ℝ) * q1 * (1 - q1) ^ (M.n - 1) - (1 - q1) ^ M.n)) := by
+    have heq : (fun q => (q * ρ) * M.W q) = fun q => ρ * (q * M.W q) := by ext q; ring
+    rw [heq, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun q _ => hF2_d q)
+        ((continuous_id.mul hW_cont).intervalIntegrable q1 q_rho)]
+  rw [hI1, hI2]
+  linear_combination ρ * hind
+
+/-- Exact decomposition of the asking-price revenue gain into:
+(1) `ρ * ((1 - q_ρ)^n - (1 - t₀)^n)` ("extra sale probability × reserve price"), plus
+(2) the `(P - ρ)` Cournot price-excess integral difference. -/
+lemma br_askingRevGain_sale_prob_decomp (M : Market) {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
+    (hρa : M.a ≤ ρ) {e : ℝ} (he0 : 0 < e) (heq : e < qRho M ρ)
+    (hρβ : ρ < askingBeta M ρ e) (hβ1 : askingBeta M ρ e ≤ 1) :
+    sellerRev M (askingMech ρ (askingBeta M ρ e) hρ0.le hρβ hβ1)
+        (askingVisit M ρ e) (seller0 M) -
+      sellerRev M (SPA ρ hρ0.le hρ1.le) (unifVisit M) (seller0 M) =
+    ρ * ((1 - qRho M ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) +
+      ((∫ q in askingQ1 M ρ e..askingQ0 M ρ e,
+          askingQ1 M ρ e * (br_invDemand M (askingQ1 M ρ e + ((M.m : ℝ) - 1) * q) - ρ) * M.W q) -
+       (∫ q in askingQ1 M ρ e..qRho M ρ,
+          q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q)) := by
+  have hc := asking_coords M hρa hρ1 he0 heq
+  rcases hc with ⟨hq1_pos, hq1_q0, hq0_qr, hqr_t0, ht0_1, hρv1, hv1v2, hv21, hFv1, hFv2, hAv2,
+    hFriv1, hFriv2, hbarx, _, _⟩
+  set q_ρ := qRho M ρ
+  set q₁ := askingQ1 M ρ e
+  set q₀ := askingQ0 M ρ e
+  set t₀ := askingT0 M ρ e
+  set v₁ := askingV1 M ρ e
+  set v₂ := askingV2 M ρ e
+  have hm := M.m_pos_real
+  have hm1 := M.m_sub_one_pos_real
+  have hn := M.n_pos_real
+  have hFρ_mem := M.F_mem_Icc ⟨hρa, hρ1.le⟩
+  have hmq_ρ : (M.m : ℝ) * q_ρ = 1 - M.F ρ := by unfold q_ρ qRho; field_simp [hm.ne']
+  have hFv2_q1 : M.F v₂ = 1 - (M.m : ℝ) * q₁ := by
+    have : q₁ = q_ρ - askingY M ρ e := rfl
+    rw [hFv2, this]; linarith [hmq_ρ]
+  have hW_cont : Continuous M.W := by unfold Market.W; fun_prop
+  -- 1. Pool indifference identity in product form
+  have hind : (M.n : ℝ) * (t₀ - q₁) * (1 - q₀) ^ (M.n - 1) = (1 - q₁) ^ M.n - (1 - t₀) ^ M.n := by
+    have hneq : 1 - t₀ ≠ 1 - q₁ := by linarith
+    have hpool : askingBarX M ρ e = ((1 - q₁) ^ M.n - (1 - t₀) ^ M.n) /
+        ((M.n : ℝ) * ((1 - q₁) - (1 - t₀))) := by
+      rw [hbarx]; unfold poolAvg; simp [hneq]
+    have hbar : askingBarX M ρ e = (1 - q₀) ^ (M.n - 1) := rfl
+    rw [hbar] at hpool
+    have hden : (M.n : ℝ) * ((1 - q₁) - (1 - t₀)) ≠ 0 :=
+      mul_ne_zero hn.ne' (by linarith)
+    have hmul := (eq_div_iff hden).mp hpool
+    linarith [hmul]
+  -- 2. Substitution for first integral: v ∈ [v₁, v₂] ↔ q ∈ [q₁, q₀]
+  have hsub1 : (M.n : ℝ) * ((M.n : ℝ) - 1) * q₁ *
+      (∫ v in v₁..v₂, v * askingFriv M ρ e v ^ (M.n - 2) * (M.f v / ((M.m : ℝ) - 1))) =
+      ∫ q in q₁..q₀, q₁ * br_invDemand M (q₁ + ((M.m : ℝ) - 1) * q) * M.W q := by
+    let φ₁ : ℝ → ℝ := fun v => 1 - askingFriv M ρ e v
+    let g₁ : ℝ → ℝ := fun q => q₁ * br_invDemand M (q₁ + ((M.m : ℝ) - 1) * q) * M.W q
+    have hmap1 : ∀ q ∈ Icc q₁ q₀, q₁ + ((M.m : ℝ) - 1) * q ∈ Icc (0 : ℝ) 1 := by
+      intro q hq
+      constructor
+      · nlinarith only [hq1_pos, hq.1, hm1]
+      · nlinarith only [hq1_q0, hq0_qr, hq.2, hmq_ρ, hFρ_mem.1, hm1]
+    have hg1_cont : ContinuousOn g₁ (Icc q₁ q₀) :=
+      (continuousOn_const.mul ((br_invDemand_continuousOn M).comp
+        (continuousOn_const.add (continuousOn_const.mul continuousOn_id)) hmap1)).mul hW_cont.continuousOn
+    have hφ1_eq : ∀ v, φ₁ v = q₁ + (M.F v₂ - M.F v) / ((M.m : ℝ) - 1) := by
+      intro v; dsimp [φ₁]; unfold askingFriv; ring
+    have hφ1_v1 : φ₁ v₁ = q₀ := by dsimp [φ₁]; rw [hFriv1]; ring
+    have hφ1_v2 : φ₁ v₂ = q₁ := by dsimp [φ₁]; rw [hFriv2]; ring
+    have hφ1_cont : ContinuousOn φ₁ (Icc v₁ v₂) := by
+      have : φ₁ = fun v => q₁ + (M.F v₂ - M.F v) / ((M.m : ℝ) - 1) := funext hφ1_eq
+      rw [this]
+      exact continuousOn_const.add
+        ((continuousOn_const.sub (M.F_continuousOn.mono (Icc_subset_Icc (by linarith) hv21.le))).div_const _)
+    have hφ1_deriv : ∀ v ∈ Ioo v₁ v₂, HasDerivAt φ₁ (-(M.f v / ((M.m : ℝ) - 1))) v := by
+      intro v hv
+      have h : φ₁ = fun x => q₁ + (M.F v₂ - M.F x) / ((M.m : ℝ) - 1) := funext hφ1_eq
+      rw [h]
+      have hd := (((hasDerivAt_const v (M.F v₂)).sub
+        (M.hF_deriv_open v ⟨by linarith [hv.1], lt_trans hv.2 hv21⟩)).div_const ((M.m : ℝ) - 1)).const_add q₁
+      convert hd using 1; ring
+    have hv1_a : M.a ≤ v₁ := le_trans hρa hρv1.le
+    have hv1_1 : v₁ ≤ 1 := le_trans hv1v2.le hv21.le
+    have hv2_a : M.a ≤ v₂ := le_trans hv1_a hv1v2.le
+    have hφ1_Icc : ∀ v ∈ Icc v₁ v₂, φ₁ v ∈ Icc q₁ q₀ := by
+      intro v hv
+      have hv_mem : v ∈ Icc M.a 1 := ⟨le_trans hv1_a hv.1, le_trans hv.2 hv21.le⟩
+      have hF1 := M.F_strictMonoOn.monotoneOn ⟨hv1_a, hv1_1⟩ hv_mem hv.1
+      have hF2 := M.F_strictMonoOn.monotoneOn hv_mem ⟨hv2_a, hv21.le⟩ hv.2
+      rw [hφ1_eq]
+      constructor
+      · have h0 : 0 ≤ (M.F v₂ - M.F v) / ((M.m : ℝ) - 1) := div_nonneg (by linarith only [hF2]) hm1.le
+        linarith only [h0]
+      · have hle : (M.F v₂ - M.F v) / ((M.m : ℝ) - 1) ≤ (M.F v₂ - M.F v₁) / ((M.m : ℝ) - 1) :=
+          div_le_div_of_nonneg_right (by linarith only [hF1]) hm1.le
+        have hq0_eq : q₁ + (M.F v₂ - M.F v₁) / ((M.m : ℝ) - 1) = q₀ := by
+          rw [← hφ1_eq v₁, hφ1_v1]
+        linarith only [hle, hq0_eq]
+    have hφ1_Ioo : ∀ v ∈ Ioo v₁ v₂, φ₁ v ∈ Ioo q₁ q₀ := by
+      intro v hv
+      have hv_mem : v ∈ Icc M.a 1 := ⟨le_trans hv1_a hv.1.le, le_trans hv.2.le hv21.le⟩
+      have hF1 := M.F_strictMonoOn ⟨hv1_a, hv1_1⟩ hv_mem hv.1
+      have hF2 := M.F_strictMonoOn hv_mem ⟨hv2_a, hv21.le⟩ hv.2
+      rw [hφ1_eq]
+      constructor
+      · have h0 : 0 < (M.F v₂ - M.F v) / ((M.m : ℝ) - 1) := div_pos (by linarith only [hF2]) hm1
+        linarith only [h0]
+      · have hlt : (M.F v₂ - M.F v) / ((M.m : ℝ) - 1) < (M.F v₂ - M.F v₁) / ((M.m : ℝ) - 1) :=
+          div_lt_div_of_pos_right (by linarith only [hF1]) hm1
+        have hq0_eq : q₁ + (M.F v₂ - M.F v₁) / ((M.m : ℝ) - 1) = q₀ := by
+          rw [← hφ1_eq v₁, hφ1_v1]
+        linarith only [hlt, hq0_eq]
+    have hs := br_integral_subst_anti hv1v2.le hq1_q0.le hg1_cont hφ1_cont
+      ((M.hf_cont.mono (Icc_subset_Icc (by linarith) hv21.le)).div_const _)
+      hφ1_deriv hφ1_Icc hφ1_Ioo
+    rw [hφ1_v2, hφ1_v1] at hs
+    rw [← hs, ← intervalIntegral.integral_const_mul]
+    apply intervalIntegral_congr_Ioo hv1v2.le
+    intro v hv
+    have harg : q₁ + ((M.m : ℝ) - 1) * φ₁ v = 1 - M.F v := by
+      rw [hφ1_eq, mul_add, mul_div_cancel₀ _ hm1.ne', hFv2_q1]; ring
+    have hP : br_invDemand M (q₁ + ((M.m : ℝ) - 1) * φ₁ v) = v := by
+      rw [harg]; exact br_invDemand_F M ⟨by linarith [hv.1], by linarith [hv.2]⟩
+    have h1φ : 1 - φ₁ v = askingFriv M ρ e v := by dsimp [φ₁]; ring
+    dsimp [g₁]
+    rw [hP]; unfold Market.W; rw [h1φ]; ring
+  -- 3. Substitution for second integral: v ∈ [ρ, v₂] ↔ q ∈ [q₁, q_ρ]
+  have hsub2 : (M.n : ℝ) * ((M.n : ℝ) - 1) *
+      (∫ v in ρ..v₂, v * (1 - M.A v) * M.A v ^ (M.n - 2) * (M.f v / (M.m : ℝ))) =
+      ∫ q in q₁..q_ρ, q * br_invDemand M ((M.m : ℝ) * q) * M.W q := by
+    let φ₂ : ℝ → ℝ := fun v => 1 - M.A v
+    let g₂ : ℝ → ℝ := fun q => q * br_invDemand M ((M.m : ℝ) * q) * M.W q
+    have hmap2 : ∀ q ∈ Icc q₁ q_ρ, (M.m : ℝ) * q ∈ Icc (0 : ℝ) 1 := by
+      intro q hq
+      constructor
+      · nlinarith only [hq1_pos, hq.1, hm]
+      · nlinarith only [hq.2, hmq_ρ, hFρ_mem.1, hm]
+    have hg2_cont : ContinuousOn g₂ (Icc q₁ q_ρ) :=
+      (continuousOn_id.mul ((br_invDemand_continuousOn M).comp
+        (continuousOn_const.mul continuousOn_id) hmap2)).mul hW_cont.continuousOn
+    have hφ2_eq : ∀ v, φ₂ v = (1 - M.F v) / (M.m : ℝ) := by
+      intro v; dsimp [φ₂]; unfold Market.A; ring
+    have hφ2_ρ : φ₂ ρ = q_ρ := by rw [hφ2_eq]; rfl
+    have hφ2_v2 : φ₂ v₂ = q₁ := by dsimp [φ₂]; rw [hAv2]; ring
+    have hρv2 : ρ < v₂ := lt_trans hρv1 hv1v2
+    have hq1_qr : q₁ < q_ρ := lt_trans hq1_q0 hq0_qr
+    have hφ2_cont : ContinuousOn φ₂ (Icc ρ v₂) :=
+      continuousOn_const.sub (M.A_continuousOn.mono (Icc_subset_Icc hρa hv21.le))
+    have hφ2_deriv : ∀ v ∈ Ioo ρ v₂, HasDerivAt φ₂ (-(M.f v / (M.m : ℝ))) v := by
+      intro v hv
+      have h := (hasDerivAt_const v (1 : ℝ)).sub (M.A_deriv_open ⟨lt_of_le_of_lt hρa hv.1, lt_trans hv.2 hv21⟩)
+      convert h using 1; ring
+    have hφ2_Icc : ∀ v ∈ Icc ρ v₂, φ₂ v ∈ Icc q₁ q_ρ := by
+      intro v hv
+      have hv_mem : v ∈ Icc M.a 1 := ⟨le_trans hρa hv.1, le_trans hv.2 hv21.le⟩
+      have hv2_mem : v₂ ∈ Icc M.a 1 := ⟨le_trans hρa hρv2.le, hv21.le⟩
+      have hF1 := M.F_strictMonoOn.monotoneOn ⟨hρa, hρ1.le⟩ hv_mem hv.1
+      have hF2 := M.F_strictMonoOn.monotoneOn hv_mem hv2_mem hv.2
+      rw [hφ2_eq]
+      constructor
+      · have hq1_eq : (1 - M.F v₂) / (M.m : ℝ) = q₁ := by rw [← hφ2_eq v₂, hφ2_v2]
+        rw [← hq1_eq]; exact div_le_div_of_nonneg_right (by linarith only [hF2]) hm.le
+      · have hqρ_eq : (1 - M.F ρ) / (M.m : ℝ) = q_ρ := rfl
+        rw [← hqρ_eq]; exact div_le_div_of_nonneg_right (by linarith only [hF1]) hm.le
+    have hφ2_Ioo : ∀ v ∈ Ioo ρ v₂, φ₂ v ∈ Ioo q₁ q_ρ := by
+      intro v hv
+      have hv_mem : v ∈ Icc M.a 1 := ⟨le_trans hρa hv.1.le, le_trans hv.2.le hv21.le⟩
+      have hv2_mem : v₂ ∈ Icc M.a 1 := ⟨le_trans hρa hρv2.le, hv21.le⟩
+      have hF1 := M.F_strictMonoOn ⟨hρa, hρ1.le⟩ hv_mem hv.1
+      have hF2 := M.F_strictMonoOn hv_mem hv2_mem hv.2
+      rw [hφ2_eq]
+      constructor
+      · have hq1_eq : (1 - M.F v₂) / (M.m : ℝ) = q₁ := by rw [← hφ2_eq v₂, hφ2_v2]
+        rw [← hq1_eq]; exact div_lt_div_of_pos_right (by linarith only [hF2]) hm
+      · have hqρ_eq : (1 - M.F ρ) / (M.m : ℝ) = q_ρ := rfl
+        rw [← hqρ_eq]; exact div_lt_div_of_pos_right (by linarith only [hF1]) hm
+    have hs := br_integral_subst_anti hρv2.le hq1_qr.le hg2_cont hφ2_cont
+      ((M.hf_cont.mono (Icc_subset_Icc hρa hv21.le)).div_const _)
+      hφ2_deriv hφ2_Icc hφ2_Ioo
+    rw [hφ2_v2, hφ2_ρ] at hs
+    rw [← hs, ← intervalIntegral.integral_const_mul]
+    apply intervalIntegral_congr_Ioo hρv2.le
+    intro v hv
+    have harg : (M.m : ℝ) * φ₂ v = 1 - M.F v := by
+      rw [hφ2_eq]; field_simp [hm.ne']
+    have hP : br_invDemand M ((M.m : ℝ) * φ₂ v) = v := by
+      rw [harg]; exact br_invDemand_F M ⟨by linarith [hv.1], by linarith [hv.2]⟩
+    have h1φ : 1 - φ₂ v = M.A v := by dsimp [φ₂]; ring
+    dsimp [g₂]
+    rw [hP]; unfold Market.W; rw [h1φ]; dsimp [φ₂]; ring
+  -- 4. Split P = ρ + (P - ρ) in both integrals and apply `br_asking_pure_rho_collapse`!
+  have hmap1 : ∀ q ∈ Icc q₁ q₀, q₁ + ((M.m : ℝ) - 1) * q ∈ Icc (0 : ℝ) 1 := by
+    intro q hq
+    exact ⟨by nlinarith only [hq1_pos, hq.1, hm1], by nlinarith only [hq1_q0, hq0_qr, hq.2, hmq_ρ, hFρ_mem.1, hm1]⟩
+  have hmap2 : ∀ q ∈ Icc q₁ q_ρ, (M.m : ℝ) * q ∈ Icc (0 : ℝ) 1 := by
+    intro q hq
+    exact ⟨by nlinarith only [hq1_pos, hq.1, hm], by nlinarith only [hq.2, hmq_ρ, hFρ_mem.1, hm]⟩
+  have hP1_cont : ContinuousOn (fun q => br_invDemand M (q₁ + ((M.m : ℝ) - 1) * q)) (Icc q₁ q₀) :=
+    (br_invDemand_continuousOn M).comp (continuousOn_const.add (continuousOn_const.mul continuousOn_id)) hmap1
+  have hP2_cont : ContinuousOn (fun q => br_invDemand M ((M.m : ℝ) * q)) (Icc q₁ q_ρ) :=
+    (br_invDemand_continuousOn M).comp (continuousOn_const.mul continuousOn_id) hmap2
+  have hsplit1 : ∫ q in q₁..q₀, q₁ * br_invDemand M (q₁ + ((M.m : ℝ) - 1) * q) * M.W q =
+      (∫ q in q₁..q₀, (q₁ * ρ) * M.W q) +
+      (∫ q in q₁..q₀, q₁ * (br_invDemand M (q₁ + ((M.m : ℝ) - 1) * q) - ρ) * M.W q) := by
+    have hi_a : IntervalIntegrable (fun q => (q₁ * ρ) * M.W q) volume q₁ q₀ :=
+      (continuous_const.mul hW_cont).intervalIntegrable q₁ q₀
+    have hi_b : IntervalIntegrable (fun q => q₁ * (br_invDemand M (q₁ + ((M.m : ℝ) - 1) * q) - ρ) * M.W q) volume q₁ q₀ :=
+      (((continuousOn_const.mul (hP1_cont.sub continuousOn_const)).mul hW_cont.continuousOn).mono
+        (by rw [uIcc_of_le hq1_q0.le])).intervalIntegrable
+    rw [← intervalIntegral.integral_add hi_a hi_b]
+    congr 1; ext q; ring
+  have hsplit2 : ∫ q in q₁..q_ρ, q * br_invDemand M ((M.m : ℝ) * q) * M.W q =
+      (∫ q in q₁..q_ρ, (q * ρ) * M.W q) +
+      (∫ q in q₁..q_ρ, q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q) := by
+    have hi_a : IntervalIntegrable (fun q => (q * ρ) * M.W q) volume q₁ q_ρ :=
+      ((continuous_id.mul continuous_const).mul hW_cont).intervalIntegrable q₁ q_ρ
+    have hi_b : IntervalIntegrable (fun q => q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q) volume q₁ q_ρ :=
+      (((continuousOn_id.mul (hP2_cont.sub continuousOn_const)).mul hW_cont.continuousOn).mono
+        (by rw [uIcc_of_le (lt_trans hq1_q0 hq0_qr).le])).intervalIntegrable
+    rw [← intervalIntegral.integral_add hi_a hi_b]
+    congr 1; ext q; ring
+  rw [askingRevGain_eq M hρ0 hρ1 hρa he0 heq hρβ hβ1, hsub1, hsub2, hsplit1, hsplit2]
+  have hcol := br_asking_pure_rho_collapse M ρ q_ρ q₁ q₀ t₀ hind
+  linarith
+
+/-- **Simplification 3 (`O(e²)` Bound on the Price-Excess Integral Difference)**:
+Using Lipschitz continuity of `br_invDemand M` (`|P(z) - ρ| ≤ |z - m q_ρ| / fmin`) over
+intervals of length `≤ e`, the remaining `(P - ρ)` integral difference is bounded by
+`(2 m n (n - 1) / fmin) * e²`. -/
+lemma br_asking_price_excess_O_e_sq (M : Market) {ρ fmin : ℝ}
+    (hρa : M.a ≤ ρ) (hρ1 : ρ ≤ 1) (hfmin : 0 < fmin)
+    (hlo : ∀ v ∈ Icc M.a 1, fmin ≤ M.f v)
+    {q1 q0 e : ℝ} (hq1_nn : 0 ≤ q1) (hq1_q0 : q1 ≤ q0) (hq0_qr : q0 ≤ qRho M ρ)
+    (he_gap : qRho M ρ - q1 ≤ e) (he_nn : 0 ≤ e) :
+    |(∫ q in q1..q0, q1 * (br_invDemand M (q1 + ((M.m : ℝ) - 1) * q) - ρ) * M.W q) -
+     (∫ q in q1..qRho M ρ, q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q)| ≤
+    (2 * (M.m : ℝ) * (M.n : ℝ) * ((M.n : ℝ) - 1) / fmin) * e ^ 2 := by
+  set q_ρ := qRho M ρ
+  have hm := M.m_pos_real
+  have hm1 := M.m_sub_one_pos_real
+  have hn := M.n_pos_real
+  have hn1 := M.n_sub_one_pos_real
+  have hqhalf := qRho_le_half M hρa hρ1
+  have hFρ_mem := M.F_mem_Icc ⟨hρa, hρ1⟩
+  have hmq_ρ : (M.m : ℝ) * q_ρ = 1 - M.F ρ := by unfold q_ρ qRho; field_simp [hm.ne']
+  have hmq_mem : (M.m : ℝ) * q_ρ ∈ Icc (0 : ℝ) 1 := by
+    rw [hmq_ρ]; exact ⟨by linarith [hFρ_mem.2], by linarith [hFρ_mem.1]⟩
+  have hP_ρ : br_invDemand M ((M.m : ℝ) * q_ρ) = ρ := by
+    rw [hmq_ρ]; exact br_invDemand_F M ⟨hρa, hρ1⟩
+  have hW_bound : ∀ q ∈ Icc (0 : ℝ) 1, |M.W q| ≤ (M.n : ℝ) * ((M.n : ℝ) - 1) := by
+    intro q hq
+    unfold Market.W
+    have h1q : 0 ≤ 1 - q := by linarith [hq.2]
+    have h1q1 : 1 - q ≤ 1 := by linarith [hq.1]
+    have hpow : (1 - q) ^ (M.n - 2) ≤ 1 := pow_le_one₀ h1q h1q1
+    have hnn : 0 ≤ (M.n : ℝ) * ((M.n : ℝ) - 1) * (1 - q) ^ (M.n - 2) := by positivity
+    rw [abs_of_nonneg hnn]
+    nlinarith [mul_pos hn hn1]
+  let B : ℝ := ((M.m : ℝ) * (M.n : ℝ) * ((M.n : ℝ) - 1) / fmin) * e
+  have hB_nn : 0 ≤ B := by positivity
+  -- Bound first integral on [q1, q0]
+  have hb1 : |∫ q in q1..q0, q1 * (br_invDemand M (q1 + ((M.m : ℝ) - 1) * q) - ρ) * M.W q| ≤
+      B * (q0 - q1) := by
+    have hpt : ∀ q ∈ Ioc q1 q0,
+        ‖q1 * (br_invDemand M (q1 + ((M.m : ℝ) - 1) * q) - ρ) * M.W q‖ ≤ B := by
+      intro q hq
+      rw [Real.norm_eq_abs, abs_mul, abs_mul]
+      have hz_mem : q1 + ((M.m : ℝ) - 1) * q ∈ Icc (0 : ℝ) 1 := by
+        constructor
+        · nlinarith [hq1_nn, hq.1, hm1]
+        · nlinarith [hq1_q0, hq0_qr, hq.2, hmq_ρ, hFρ_mem.1, hm1]
+      have hlip : |br_invDemand M (q1 + ((M.m : ℝ) - 1) * q) - ρ| ≤ (M.m : ℝ) * e / fmin := by
+        rw [← hP_ρ]
+        have h1 := br_invDemand_lipschitz M hfmin hlo hz_mem hmq_mem
+        have hdiff : |(q1 + ((M.m : ℝ) - 1) * q) - (M.m : ℝ) * q_ρ| ≤ (M.m : ℝ) * e := by
+          have hneg : (q1 + ((M.m : ℝ) - 1) * q) - (M.m : ℝ) * q_ρ ≤ 0 := by
+            nlinarith [hq1_q0, hq0_qr, hq.2, hm1]
+          rw [abs_of_nonpos hneg]
+          nlinarith [hq.1, he_gap, hm1]
+        exact le_trans h1 (div_le_div_of_nonneg_right hdiff hfmin.le)
+      have hq1_le1 : |q1| ≤ 1 := by rw [abs_of_nonneg hq1_nn]; linarith [hq1_q0, hq0_qr, hqhalf]
+      have hWb : |M.W q| ≤ (M.n : ℝ) * ((M.n : ℝ) - 1) :=
+        hW_bound q ⟨by linarith [hq1_nn, hq.1], by linarith [hq.2, hq0_qr, hqhalf]⟩
+      calc |q1| * |br_invDemand M (q1 + ((M.m : ℝ) - 1) * q) - ρ| * |M.W q|
+          ≤ 1 * ((M.m : ℝ) * e / fmin) * ((M.n : ℝ) * ((M.n : ℝ) - 1)) := by
+            gcongr
+        _ = B := by dsimp [B]; ring
+    have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const (a := q1) (b := q0)
+      (f := fun q => q1 * (br_invDemand M (q1 + ((M.m : ℝ) - 1) * q) - ρ) * M.W q)
+      (C := B) (fun q hq => hpt q (by rwa [uIoc_of_le hq1_q0] at hq))
+    rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hq1_q0)] at hnorm
+    exact hnorm
+  -- Bound second integral on [q1, q_ρ]
+  have hb2 : |∫ q in q1..q_ρ, q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q| ≤
+      B * (q_ρ - q1) := by
+    have hq1_qr : q1 ≤ q_ρ := le_trans hq1_q0 hq0_qr
+    have hpt : ∀ q ∈ Ioc q1 q_ρ,
+        ‖q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q‖ ≤ B := by
+      intro q hq
+      rw [Real.norm_eq_abs, abs_mul, abs_mul]
+      have hz_mem : (M.m : ℝ) * q ∈ Icc (0 : ℝ) 1 := by
+        constructor
+        · nlinarith [hq1_nn, hq.1, hm]
+        · nlinarith [hq.2, hmq_ρ, hFρ_mem.1, hm]
+      have hlip : |br_invDemand M ((M.m : ℝ) * q) - ρ| ≤ (M.m : ℝ) * e / fmin := by
+        rw [← hP_ρ]
+        have h1 := br_invDemand_lipschitz M hfmin hlo hz_mem hmq_mem
+        have hdiff : |(M.m : ℝ) * q - (M.m : ℝ) * q_ρ| ≤ (M.m : ℝ) * e := by
+          have hneg : (M.m : ℝ) * q - (M.m : ℝ) * q_ρ ≤ 0 := by nlinarith [hq.2, hm]
+          rw [abs_of_nonpos hneg]
+          nlinarith [hq.1, he_gap, hm]
+        exact le_trans h1 (div_le_div_of_nonneg_right hdiff hfmin.le)
+      have hq_le1 : |q| ≤ 1 := by
+        rw [abs_of_nonneg (by linarith [hq1_nn, hq.1])]; linarith [hq.2, hqhalf]
+      have hWb : |M.W q| ≤ (M.n : ℝ) * ((M.n : ℝ) - 1) :=
+        hW_bound q ⟨by linarith [hq1_nn, hq.1], by linarith [hq.2, hqhalf]⟩
+      calc |q| * |br_invDemand M ((M.m : ℝ) * q) - ρ| * |M.W q|
+          ≤ 1 * ((M.m : ℝ) * e / fmin) * ((M.n : ℝ) * ((M.n : ℝ) - 1)) := by
+            gcongr
+        _ = B := by dsimp [B]; ring
+    have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const (a := q1) (b := q_ρ)
+      (f := fun q => q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q)
+      (C := B) (fun q hq => hpt q (by rwa [uIoc_of_le hq1_qr] at hq))
+    rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hq1_qr)] at hnorm
+    exact hnorm
+  -- Combine via triangle inequality
+  have htri : |(∫ q in q1..q0, q1 * (br_invDemand M (q1 + ((M.m : ℝ) - 1) * q) - ρ) * M.W q) -
+      (∫ q in q1..q_ρ, q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q)| ≤
+      |∫ q in q1..q0, q1 * (br_invDemand M (q1 + ((M.m : ℝ) - 1) * q) - ρ) * M.W q| +
+      |∫ q in q1..q_ρ, q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q| := by
+    simpa [sub_zero, zero_sub, abs_neg] using
+      abs_sub_le (∫ q in q1..q0, q1 * (br_invDemand M (q1 + ((M.m : ℝ) - 1) * q) - ρ) * M.W q)
+        0 (∫ q in q1..q_ρ, q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q)
+  have hlen1 : B * (q0 - q1) ≤ B * e := mul_le_mul_of_nonneg_left (by linarith) hB_nn
+  have hlen2 : B * (q_ρ - q1) ≤ B * e := mul_le_mul_of_nonneg_left he_gap hB_nn
+  have h2B : B * e + B * e = (2 * (M.m : ℝ) * (M.n : ℝ) * ((M.n : ℝ) - 1) / fmin) * e ^ 2 := by
+    dsimp [B]; ring
+  linarith
+
+/-- **Simplification 3 (Transparent "Extra Sale Probability × Reserve Price" Proof of Theorem 3)**:
+Combining `br_asking_pure_rho_collapse` (via `br_askingRevGain_sale_prob_decomp`),
+`br_asking_price_excess_O_e_sq`, and `t₀ - q_ρ = ((m - 1) / (2m)) e + O(e²)` (from `exists_unique_askingY`)
+yields the leading asking-price revenue gain `D(e) = (n (m - 1) / (2m)) ρ A(ρ)^(n - 1) e + O(e²)`
+and strict profitability for all sufficiently small `β > ρ`. -/
+theorem br_theorem3_sale_prob_proof (M : Market) {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
+    (hρa : M.a ≤ ρ) :
+    (∃ C ≥ 0, ∀ (e : ℝ) (_ : 0 < e) (_ : e < qRho M ρ),
+      |(askingT0 M ρ e - qRho M ρ) - (((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * e| ≤ C * e ^ 2) ∧
+    (∃ C ≥ 0, ∀ (e : ℝ) (_ : 0 < e) (_ : e < qRho M ρ)
+      (hρβ : ρ < askingBeta M ρ e) (hβ1 : askingBeta M ρ e ≤ 1),
+      |(sellerRev M (askingMech ρ (askingBeta M ρ e) hρ0.le hρβ hβ1)
+          (askingVisit M ρ e) (seller0 M) -
+        sellerRev M (SPA ρ hρ0.le hρ1.le) (unifVisit M) (seller0 M)) -
+        ((M.n : ℝ) * ((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * ρ * M.A ρ ^ (M.n - 1) * e| ≤
+        C * e ^ 2) ∧
+    (∃ e₀ ∈ Ioo (0 : ℝ) (qRho M ρ), ∀ e ∈ Ioo (0 : ℝ) e₀,
+      ∃ (hρβ : ρ < askingBeta M ρ e) (hβ1 : askingBeta M ρ e ≤ 1),
+        0 < sellerRev M (askingMech ρ (askingBeta M ρ e) hρ0.le hρβ hβ1)
+          (askingVisit M ρ e) (seller0 M) -
+          sellerRev M (SPA ρ hρ0.le hρ1.le) (unifVisit M) (seller0 M)) ∧
+    (∃ β₀ ∈ Ioo ρ 1, ∀ β ∈ Ioo ρ β₀,
+      ∃ e ∈ Ioo (0 : ℝ) (qRho M ρ), askingBeta M ρ e = β ∧
+        ∀ (hρβ : ρ < β) (hβ1 : β ≤ 1),
+          IsSR M (askingProfile M ρ β hρ0.le hρβ hβ1) (askingVisit M ρ e) ∧
+          0 < sellerRev M (askingMech ρ β hρ0.le hρβ hβ1)
+            (askingVisit M ρ e) (seller0 M) -
+            sellerRev M (SPA ρ hρ0.le hρ1.le) (unifVisit M) (seller0 M)) := by
+  set q_ρ := qRho M ρ
+  set A := 1 - q_ρ
+  have hA_eq : M.A ρ = A := rfl
+  have hqpos := qRho_pos M hρa hρ1
+  have hqhalf := qRho_le_half M hρa hρ1.le
+  have hApos : 0 < A := by linarith
+  have hm := M.m_pos_real
+  have hm1 := M.m_sub_one_pos_real
+  have hn := M.n_pos_real
+  have hn1 := M.n_sub_one_pos_real
+  obtain ⟨fmin, hfmin, hf_lo⟩ := M.exists_f_min
+  obtain ⟨Cy, hCy, hy_asym⟩ := askingY_asymptotic M hρa hρ1
+  obtain ⟨Cp, hCp, hpow⟩ := pow_first_order_bound M.n A
+  -- Part 1: t0 - q_rho = (m - 1)/(2*m) * e + O(e^2)
+  have ht0_asym : ∀ (e : ℝ), 0 < e → e < q_ρ →
+      |(askingT0 M ρ e - q_ρ) - (((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * e| ≤ Cy * e ^ 2 := by
+    intro e he0 heq
+    have hid : (askingT0 M ρ e - q_ρ) - (((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * e =
+        -(askingY M ρ e - (((M.m : ℝ) + 1) / (2 * (M.m : ℝ))) * e) := by
+      unfold askingT0 askingQ1; field_simp [hm.ne']; ring
+    rw [hid, abs_neg]
+    exact hy_asym e ⟨he0, heq⟩
+  -- Part 2: D(e) = (n*(m-1)/(2*m)) * ρ * A(ρ)^(n-1) * e + O(e^2)
+  let C_ex : ℝ := 2 * (M.m : ℝ) * (M.n : ℝ) * ((M.n : ℝ) - 1) / fmin
+  let C_D : ℝ := ρ * (Cp + (M.n : ℝ) * A ^ (M.n - 1) * Cy) + C_ex
+  have hCD_nn : 0 ≤ C_D := by positivity
+  have hD_O2 : ∀ (e : ℝ) (_ : 0 < e) (_ : e < q_ρ)
+      (hρβ : ρ < askingBeta M ρ e) (hβ1 : askingBeta M ρ e ≤ 1),
+      |(sellerRev M (askingMech ρ (askingBeta M ρ e) hρ0.le hρβ hβ1)
+          (askingVisit M ρ e) (seller0 M) -
+        sellerRev M (SPA ρ hρ0.le hρ1.le) (unifVisit M) (seller0 M)) -
+        ((M.n : ℝ) * ((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * ρ * M.A ρ ^ (M.n - 1) * e| ≤
+        C_D * e ^ 2 := by
+    intro e he0 heq hρβ hβ1
+    rw [br_askingRevGain_sale_prob_decomp M hρ0 hρ1 hρa he0 heq hρβ hβ1]
+    have hc := asking_coords M hρa hρ1 he0 heq
+    have hys := askingY_spec M hρa hρ1 he0 heq
+    have hq_gap : q_ρ - askingQ1 M ρ e ≤ e := by
+      unfold askingQ1; linarith [hys.1.2]
+    have hex := br_asking_price_excess_O_e_sq M hρa hρ1.le hfmin hf_lo
+      hc.1.le hc.2.1.le hc.2.2.1.le hq_gap he0.le
+    set h := -(askingT0 M ρ e - q_ρ)
+    have hh_abs : |h| ≤ e := by
+      have hpos : 0 < askingT0 M ρ e - q_ρ := by linarith [hc.2.2.2.1]
+      have hle : askingT0 M ρ e - q_ρ ≤ e := by
+        unfold askingT0 askingQ1
+        have hy0 : 0 < askingY M ρ e := lt_trans (div_pos he0 hm) hys.1.1
+        linarith
+      dsimp [h]; rw [abs_neg, abs_of_pos hpos]; exact hle
+    have hh_le1 : |h| ≤ 1 := by linarith [heq, hqhalf]
+    have hpow_h := hpow h hh_le1
+    have hAh : A + h = 1 - askingT0 M ρ e := by dsimp [A, h]; ring
+    rw [hAh] at hpow_h
+    have hpow_e : |((1 - q_ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) -
+        (M.n : ℝ) * A ^ (M.n - 1) * (askingT0 M ρ e - q_ρ)| ≤ Cp * e ^ 2 := by
+      have hid : ((1 - q_ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) -
+          (M.n : ℝ) * A ^ (M.n - 1) * (askingT0 M ρ e - q_ρ) =
+          -((1 - askingT0 M ρ e) ^ M.n - A ^ M.n - (M.n : ℝ) * A ^ (M.n - 1) * h) := by
+        dsimp [A, h]; ring
+      rw [hid, abs_neg]
+      calc _ ≤ Cp * h ^ 2 := hpow_h
+        _ = Cp * |h| ^ 2 := by rw [sq_abs]
+        _ ≤ Cp * e ^ 2 := by gcongr
+    have hprob_e : |((1 - q_ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) -
+        ((M.n : ℝ) * ((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * A ^ (M.n - 1) * e| ≤
+        (Cp + (M.n : ℝ) * A ^ (M.n - 1) * Cy) * e ^ 2 := by
+      have hid : ((1 - q_ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) -
+          ((M.n : ℝ) * ((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * A ^ (M.n - 1) * e =
+          (((1 - q_ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) -
+            (M.n : ℝ) * A ^ (M.n - 1) * (askingT0 M ρ e - q_ρ)) +
+          (M.n : ℝ) * A ^ (M.n - 1) *
+            ((askingT0 M ρ e - q_ρ) - (((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * e) := by ring
+      rw [hid]
+      have htri := abs_add_le
+        (((1 - q_ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) -
+          (M.n : ℝ) * A ^ (M.n - 1) * (askingT0 M ρ e - q_ρ))
+        ((M.n : ℝ) * A ^ (M.n - 1) *
+          ((askingT0 M ρ e - q_ρ) - (((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * e))
+      have hterm2 : |(M.n : ℝ) * A ^ (M.n - 1) *
+          ((askingT0 M ρ e - q_ρ) - (((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * e)| ≤
+          (M.n : ℝ) * A ^ (M.n - 1) * (Cy * e ^ 2) := by
+        rw [abs_mul, abs_of_pos (by positivity : 0 < (M.n : ℝ) * A ^ (M.n - 1))]
+        exact mul_le_mul_of_nonneg_left (ht0_asym e he0 heq) (by positivity)
+      linarith
+    set P_ex := (∫ q in askingQ1 M ρ e..askingQ0 M ρ e,
+          askingQ1 M ρ e * (br_invDemand M (askingQ1 M ρ e + ((M.m : ℝ) - 1) * q) - ρ) * M.W q) -
+        (∫ q in askingQ1 M ρ e..q_ρ,
+          q * (br_invDemand M ((M.m : ℝ) * q) - ρ) * M.W q)
+    have hsplit : ρ * ((1 - q_ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) + P_ex -
+        ((M.n : ℝ) * ((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * ρ * M.A ρ ^ (M.n - 1) * e =
+        ρ * (((1 - q_ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) -
+          ((M.n : ℝ) * ((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * A ^ (M.n - 1) * e) + P_ex := by
+      rw [hA_eq]; ring
+    rw [hsplit]
+    have htri := abs_add_le
+      (ρ * (((1 - q_ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) -
+        ((M.n : ℝ) * ((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * A ^ (M.n - 1) * e))
+      P_ex
+    have h1 : |ρ * (((1 - q_ρ) ^ M.n - (1 - askingT0 M ρ e) ^ M.n) -
+        ((M.n : ℝ) * ((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * A ^ (M.n - 1) * e)| ≤
+        ρ * ((Cp + (M.n : ℝ) * A ^ (M.n - 1) * Cy) * e ^ 2) := by
+      rw [abs_mul, abs_of_pos hρ0]
+      exact mul_le_mul_of_nonneg_left hprob_e hρ0.le
+    dsimp [C_D, C_ex] at hex ⊢
+    linarith
+  -- Part 3: Strict positivity for all e ∈ (0, e₀)
+  let c₀ : ℝ := ((M.n : ℝ) * ((M.m : ℝ) - 1) / (2 * (M.m : ℝ))) * ρ * M.A ρ ^ (M.n - 1)
+  have hc₀_pos : 0 < c₀ := by dsimp [c₀]; rw [hA_eq]; positivity
+  let e₀ : ℝ := min (q_ρ / 2) (c₀ / (C_D + 1))
+  have he₀_pos : 0 < e₀ := lt_min (by positivity) (div_pos hc₀_pos (by linarith))
+  have he₀_lt : e₀ < q_ρ := lt_of_le_of_lt (min_le_left _ _) (by linarith)
+  have hpos_e : ∀ e ∈ Ioo (0 : ℝ) e₀,
+      ∃ (hρβ : ρ < askingBeta M ρ e) (hβ1 : askingBeta M ρ e ≤ 1),
+        0 < sellerRev M (askingMech ρ (askingBeta M ρ e) hρ0.le hρβ hβ1)
+          (askingVisit M ρ e) (seller0 M) -
+          sellerRev M (SPA ρ hρ0.le hρ1.le) (unifVisit M) (seller0 M) := by
+    intro e he
+    have heq : e < q_ρ := lt_trans he.2 he₀_lt
+    have hc := asking_coords M hρa hρ1 he.1 heq
+    have hρβ : ρ < askingBeta M ρ e :=
+      lt_trans hc.2.2.2.2.2.1 hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    have hβ1 : askingBeta M ρ e ≤ 1 :=
+      le_trans hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.le hc.2.2.2.2.2.2.2.1.le
+    refine ⟨hρβ, hβ1, ?_⟩
+    have hbd := hD_O2 e he.1 heq hρβ hβ1
+    have hlo : c₀ * e - C_D * e ^ 2 ≤
+        sellerRev M (askingMech ρ (askingBeta M ρ e) hρ0.le hρβ hβ1)
+          (askingVisit M ρ e) (seller0 M) -
+          sellerRev M (SPA ρ hρ0.le hρ1.le) (unifVisit M) (seller0 M) := by
+      linarith [(abs_le.mp hbd).1]
+    have he_c : e < c₀ / (C_D + 1) := lt_of_lt_of_le he.2 (min_le_right _ _)
+    have hmul : e * (C_D + 1) < c₀ := (lt_div_iff₀ (by linarith)).mp he_c
+    nlinarith [he.1]
+  -- Part 4: Realization and strict positivity for all β ∈ (ρ, β₀)
+  let e_hi : ℝ := e₀ / 2
+  have he_hi_pos : 0 < e_hi := by positivity
+  have he_hi_lt_e0 : e_hi < e₀ := by dsimp [e_hi]; linarith
+  have he_hi_lt_q : e_hi < q_ρ := lt_trans he_hi_lt_e0 he₀_lt
+  have hc_hi := asking_coords M hρa hρ1 he_hi_pos he_hi_lt_q
+  let β₀ : ℝ := askingBeta M ρ e_hi
+  have hβ₀_mem : β₀ ∈ Ioo ρ 1 :=
+    ⟨lt_trans hc_hi.2.2.2.2.2.1 hc_hi.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
+     lt_trans hc_hi.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 hc_hi.2.2.2.2.2.2.2.1⟩
+  have hβ_lim0 : Tendsto (askingBeta M ρ) (𝓝[>] 0) (nhds ρ) := by
+    have hβ_sub := (askingBeta_asymptotic M hρa hρ1).2
+    have h0 : Tendsto (fun e => e * ((askingBeta M ρ e - ρ) / e) + ρ) (𝓝[>] 0)
+        (nhds (0 * (((M.m : ℝ) + 3) / (4 * M.f ρ)) + ρ)) :=
+      ((tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).mul hβ_sub).add tendsto_const_nhds
+    rw [zero_mul, zero_add] at h0
+    refine h0.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with e he
+    rw [mul_div_cancel₀ _ (ne_of_gt he)]; ring
+  refine ⟨⟨Cy, hCy, ht0_asym⟩, ⟨C_D, hCD_nn, hD_O2⟩, ⟨e₀, ⟨he₀_pos, he₀_lt⟩, hpos_e⟩,
+    ⟨β₀, hβ₀_mem, fun β hβ => ?_⟩⟩
+  have hnear := Metric.tendsto_nhds.mp hβ_lim0 (β - ρ) (by linarith [hβ.1])
+  obtain ⟨δ, hδ, hδ_prop⟩ := Metric.mem_nhdsWithin_iff.mp hnear
+  let e_lo : ℝ := min (e_hi / 2) (δ / 2)
+  have he_lo_pos : 0 < e_lo := lt_min (by positivity) (by positivity)
+  have he_lo_lt : e_lo < e_hi := lt_of_le_of_lt (min_le_left _ _) (by linarith)
+  have hβ_lo : askingBeta M ρ e_lo < β := by
+    have hmem : e_lo ∈ Metric.ball (0 : ℝ) δ ∩ Ioi 0 :=
+      ⟨by rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos he_lo_pos]
+          exact lt_of_le_of_lt (min_le_right _ _) (by linarith), he_lo_pos⟩
+    have h : dist (askingBeta M ρ e_lo) ρ < β - ρ := hδ_prop hmem
+    rw [Real.dist_eq] at h
+    linarith [(abs_lt.mp h).2]
+  have hcont : ContinuousOn (askingBeta M ρ) (Icc e_lo e_hi) :=
+    (askingBeta_continuousOn M hρa hρ1).mono (Icc_subset_Ioo he_lo_pos he_hi_lt_q)
+  obtain ⟨e, he_icc, hβe⟩ := intermediate_value_Icc he_lo_lt.le hcont ⟨hβ_lo.le, hβ.2.le⟩
+  have he_lt_e0 : e < e₀ := lt_of_le_of_lt he_icc.2 he_hi_lt_e0
+  have he_pos : 0 < e := lt_of_lt_of_le he_lo_pos he_icc.1
+  have he_lt_q : e < q_ρ := lt_trans he_lt_e0 he₀_lt
+  refine ⟨e, ⟨he_pos, he_lt_q⟩, hβe, fun hρβ hβ1 => ?_⟩
+  constructor
+  · have hsr := theorem3_asking_price_sr M hρ0 hρ1 hρa he_pos he_lt_q
+      (by rw [hβe]; exact hρβ) (by rw [hβe]; exact hβ1)
+    have hprof_eq := askingProfile_eq_of_eq M hβe hρ0.le
+      (by rw [hβe]; exact hρβ) (by rw [hβe]; exact hβ1) hρβ hβ1
+    rwa [hprof_eq] at hsr
+  · obtain ⟨hρβ', hβ1', hgain⟩ := hpos_e e ⟨he_pos, he_lt_e0⟩
+    have hmech_eq := askingMech_eq_of_eq hβe hρ0.le hρβ' hβ1' hρβ hβ1
+    rwa [hmech_eq] at hgain
+
+/-! #### Simplification 4 — Theorem 4 (Two-Line Exclusive Block Bound & Exact Pre-Limit Cancellation) -/
+
+/-- **Simplification 4 (Two-Line Exclusive Block Revenue Bound)**:
+For any exclusive efficient block `[b0, b1] ⊆ [M.a, 1]` with `C¹` effective CDF `G` satisfying
+`G' = M.f` on `(b0, b1)`, `0 ≤ G b0`, `fmin ≤ M.f` on `[b0, b1]`, and buyer surplus
+`s(v) = ∫ u in b0..v, G(u)^(n - 1)`:
+1. Pointwise surplus bound: `0 ≤ s(v) ≤ G(v)^n / (n * fmin)`.
+2. Total buyer rent bound: `0 ≤ n ∫_{b0}^{b1} s(v) f(v) dv ≤ G(b1)^(n + 1) / ((n + 1) * fmin)`.
+3. Sharp non-asymptotic block-revenue defect bound (note: no `(b1 - b0) G(b0)^n` term is needed!):
+   `0 ≤ b1 * (G(b1)^n - G(b0)^n) - R_block ≤ 2 * G(b1)^(n + 1) / ((n + 1) * fmin)`,
+   hence `|R_block - b1 * (G(b1)^n - G(b0)^n)| ≤ 2 * G(b1)^(n + 1) / ((n + 1) * fmin)`. -/
+lemma br_block_rev_two_line (M : Market) {b0 b1 : ℝ} (hb0a : M.a ≤ b0) (hb : b0 ≤ b1) (hb11 : b1 ≤ 1)
+    {G : ℝ → ℝ} (hG : ContinuousOn G (Icc b0 b1))
+    (hd : ∀ v ∈ Ioo b0 b1, HasDerivAt G (M.f v) v) (hG0 : 0 ≤ G b0)
+    {fmin : ℝ} (hfmin : 0 < fmin) (hf_lo : ∀ v ∈ Icc b0 b1, fmin ≤ M.f v) :
+    let s : ℝ → ℝ := fun v => ∫ u in b0..v, G u ^ (M.n - 1)
+    let R_block : ℝ := (M.n : ℝ) * ∫ v in b0..b1, (v * G v ^ (M.n - 1) - s v) * M.f v
+    (∀ v ∈ Icc b0 b1, 0 ≤ s v ∧ s v ≤ G v ^ M.n / ((M.n : ℝ) * fmin)) ∧
+    (0 ≤ (M.n : ℝ) * ∫ v in b0..b1, s v * M.f v ∧
+      (M.n : ℝ) * ∫ v in b0..b1, s v * M.f v ≤ G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin)) ∧
+    (0 ≤ b1 * (G b1 ^ M.n - G b0 ^ M.n) - R_block ∧
+      b1 * (G b1 ^ M.n - G b0 ^ M.n) - R_block ≤ 2 * G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin)) ∧
+    |R_block - b1 * (G b1 ^ M.n - G b0 ^ M.n)| ≤ 2 * G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin) := by
+  intro s R_block
+  obtain ⟨k, hk⟩ : ∃ k, M.n = k + 1 := ⟨M.n - 1, by have := M.hn; omega⟩
+  have hn_pos : (0 : ℝ) < M.n := M.n_pos_real
+  have hn1_pos : (0 : ℝ) < (M.n : ℝ) + 1 := by positivity
+  have hfc : ContinuousOn M.f (Icc b0 b1) := M.hf_cont.mono (Icc_subset_Icc hb0a hb11)
+  have hmono : MonotoneOn G (Icc b0 b1) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Icc b0 b1) hG
+    · rw [interior_Icc]; exact fun v hv => (hd v hv).differentiableAt.differentiableWithinAt
+    · rw [interior_Icc]; intro v hv
+      rw [(hd v hv).deriv]; exact le_trans hfmin.le (hf_lo v (Ioo_subset_Icc_self hv))
+  have hG_nn : ∀ v ∈ Icc b0 b1, 0 ≤ G v := fun v hv =>
+    le_trans hG0 (hmono (left_mem_Icc.mpr hb) hv hv.1)
+  have hint : ∀ {c d : ℝ} {φ : ℝ → ℝ}, b0 ≤ c → c ≤ d → d ≤ b1 →
+      ContinuousOn φ (Icc b0 b1) → IntervalIntegrable φ volume c d :=
+    fun hc hcd hd1 hφ =>
+      (hφ.mono (by rw [uIcc_of_le hcd]; exact Icc_subset_Icc hc hd1)).intervalIntegrable
+  have hGn_deriv : ∀ v ∈ Ioo b0 b1,
+      HasDerivAt (fun x => G x ^ M.n) ((M.n : ℝ) * G v ^ (M.n - 1) * M.f v) v := by
+    intro v hv
+    exact (hd v hv).pow M.n
+  have hGn1_deriv : ∀ v ∈ Ioo b0 b1,
+      HasDerivAt (fun x => G x ^ (M.n + 1) / ((M.n : ℝ) + 1)) (G v ^ M.n * M.f v) v := by
+    intro v hv
+    have h := ((hd v hv).pow (M.n + 1)).div_const ((M.n : ℝ) + 1)
+    convert h using 1
+    simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
+    field_simp [hn1_pos.ne']
+  -- Step 1: Pointwise bound on s(v)
+  have hs_bound : ∀ v ∈ Icc b0 b1, 0 ≤ s v ∧ s v ≤ G v ^ M.n / ((M.n : ℝ) * fmin) := by
+    intro v hv
+    constructor
+    · exact intervalIntegral.integral_nonneg hv.1
+        (fun u hu => pow_nonneg (hG_nn u ⟨hu.1, le_trans hu.2 hv.2⟩) _)
+    · have hle : ∫ u in b0..v, G u ^ (M.n - 1) ≤
+          ∫ u in b0..v, (G u ^ (M.n - 1) * M.f u) / fmin := by
+        apply intervalIntegral.integral_mono_on hv.1
+          (hint le_rfl hv.1 hv.2 (hG.pow _))
+          (hint le_rfl hv.1 hv.2 (((hG.pow _).mul hfc).div_const _))
+        intro u hu
+        have hgu : 0 ≤ G u ^ (M.n - 1) := pow_nonneg (hG_nn u ⟨hu.1, le_trans hu.2 hv.2⟩) _
+        have hfu : 1 ≤ M.f u / fmin := (one_le_div hfmin).mpr (hf_lo u ⟨hu.1, le_trans hu.2 hv.2⟩)
+        calc G u ^ (M.n - 1) = G u ^ (M.n - 1) * 1 := (mul_one _).symm
+          _ ≤ G u ^ (M.n - 1) * (M.f u / fmin) := mul_le_mul_of_nonneg_left hfu hgu
+          _ = (G u ^ (M.n - 1) * M.f u) / fmin := by ring
+      have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hv.1
+        ((hG.pow M.n).mono (Icc_subset_Icc le_rfl hv.2))
+        (fun u hu => hGn_deriv u ⟨hu.1, lt_of_lt_of_le hu.2 hv.2⟩)
+        (hint le_rfl hv.1 hv.2 ((continuousOn_const.mul (hG.pow _)).mul hfc))
+      have hftc' : ∫ u in b0..v, G u ^ (M.n - 1) * M.f u = (G v ^ M.n - G b0 ^ M.n) / (M.n : ℝ) := by
+        have hmul : (M.n : ℝ) * ∫ u in b0..v, G u ^ (M.n - 1) * M.f u = G v ^ M.n - G b0 ^ M.n := by
+          rw [← intervalIntegral.integral_const_mul]
+          convert hftc using 2; ext u; ring
+        exact (eq_div_iff hn_pos.ne').mpr (by linarith)
+      rw [intervalIntegral.integral_div, hftc'] at hle
+      have hG0_pow : 0 ≤ G b0 ^ M.n := pow_nonneg hG0 _
+      calc s v ≤ (G v ^ M.n - G b0 ^ M.n) / (M.n : ℝ) / fmin := hle
+        _ ≤ G v ^ M.n / (M.n : ℝ) / fmin := by gcongr; linarith
+        _ = G v ^ M.n / ((M.n : ℝ) * fmin) := by rw [div_div]
+  -- Shared FTC integral ∫_{b0}^{b1} G^n f = (G(b1)^(n+1) - G(b0)^(n+1)) / (n + 1) ≤ G(b1)^(n+1) / (n + 1)
+  have hGn_int : ∫ v in b0..b1, G v ^ M.n * M.f v ≤ G b1 ^ (M.n + 1) / ((M.n : ℝ) + 1) := by
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hb
+      ((hG.pow (M.n + 1)).div_const ((M.n : ℝ) + 1)) hGn1_deriv
+      (hint le_rfl hb le_rfl ((hG.pow M.n).mul hfc))
+    simp only [Pi.pow_apply] at hftc
+    rw [hftc]
+    have hG0_pow : 0 ≤ G b0 ^ (M.n + 1) / ((M.n : ℝ) + 1) := div_nonneg (pow_nonneg hG0 _) hn1_pos.le
+    linarith
+  -- Step 2: Total buyer rent bound
+  have hs_cont : ContinuousOn s (Icc b0 b1) := continuousOn_primitive_Icc hb (hG.pow _)
+  set E₂ : ℝ := (M.n : ℝ) * ∫ v in b0..b1, s v * M.f v
+  have hE2_bounds : 0 ≤ E₂ ∧ E₂ ≤ G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin) := by
+    constructor
+    · exact mul_nonneg hn_pos.le (intervalIntegral.integral_nonneg hb (fun v hv =>
+        mul_nonneg (hs_bound v hv).1 (le_trans hfmin.le (hf_lo v hv))))
+    · have hle : ∫ v in b0..b1, s v * M.f v ≤
+          ∫ v in b0..b1, (G v ^ M.n / ((M.n : ℝ) * fmin)) * M.f v := by
+        apply intervalIntegral.integral_mono_on hb
+          (hint le_rfl hb le_rfl (hs_cont.mul hfc))
+          (hint le_rfl hb le_rfl (((hG.pow M.n).div_const _).mul hfc))
+        intro v hv
+        exact mul_le_mul_of_nonneg_right (hs_bound v hv).2 (le_trans hfmin.le (hf_lo v hv))
+      have heq : (fun v => (G v ^ M.n / ((M.n : ℝ) * fmin)) * M.f v) =
+          fun v => (1 / ((M.n : ℝ) * fmin)) * (G v ^ M.n * M.f v) := by ext v; ring
+      rw [heq, intervalIntegral.integral_const_mul] at hle
+      have hmul := mul_le_mul_of_nonneg_left hle hn_pos.le
+      have hsimp : (M.n : ℝ) * ((1 / ((M.n : ℝ) * fmin)) * ∫ v in b0..b1, G v ^ M.n * M.f v) =
+          (∫ v in b0..b1, G v ^ M.n * M.f v) / fmin := by
+        field_simp [hn_pos.ne', hfmin.ne']
+      rw [hsimp] at hmul
+      calc E₂ ≤ (∫ v in b0..b1, G v ^ M.n * M.f v) / fmin := hmul
+        _ ≤ (G b1 ^ (M.n + 1) / ((M.n : ℝ) + 1)) / fmin := div_le_div_of_nonneg_right hGn_int hfmin.le
+        _ = G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin) := by rw [div_div]
+  -- Step 3: Value-gap integral E₁ = ∫_{b0}^{b1} (b1 - v) * n G^(n-1) f dv
+  set E₁ : ℝ := ∫ v in b0..b1, (b1 - v) * ((M.n : ℝ) * G v ^ (M.n - 1) * M.f v)
+  have hE1_nn : 0 ≤ E₁ := intervalIntegral.integral_nonneg hb (fun v hv =>
+    mul_nonneg (by linarith [hv.2])
+      (mul_nonneg (mul_nonneg hn_pos.le (pow_nonneg (hG_nn v hv) _))
+        (le_trans hfmin.le (hf_lo v hv))))
+  have hE1_hi : E₁ ≤ G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin) := by
+    have hibp := ibp_of_hasDerivAt_of_le hb
+      (continuousOn_const.sub continuousOn_id) (hG.pow M.n)
+      (fun v _ => by simpa using (hasDerivAt_const v b1).sub (hasDerivAt_id v))
+      hGn_deriv
+      (hint le_rfl hb le_rfl (continuousOn_const.mul (hG.pow M.n)))
+      (hint le_rfl hb le_rfl ((continuousOn_const.sub continuousOn_id).mul
+        ((continuousOn_const.mul (hG.pow _)).mul hfc)))
+    simp only [Pi.sub_apply, Pi.pow_apply, id_eq] at hibp
+    have hneg : ∫ x in b0..b1, (-1 : ℝ) * G x ^ M.n = -(∫ x in b0..b1, G x ^ M.n) := by
+      simp [intervalIntegral.integral_neg]
+    rw [hneg] at hibp
+    have hE1_eq : E₁ = -(b1 - b0) * G b0 ^ M.n + ∫ x in b0..b1, G x ^ M.n := by
+      dsimp [E₁]; linarith
+    have hterm_nn : 0 ≤ (b1 - b0) * G b0 ^ M.n :=
+      mul_nonneg (by linarith) (pow_nonneg hG0 _)
+    have hle_Gn : ∫ x in b0..b1, G x ^ M.n ≤ (∫ x in b0..b1, G x ^ M.n * M.f x) / fmin := by
+      rw [← intervalIntegral.integral_div]
+      apply intervalIntegral.integral_mono_on hb
+        (hint le_rfl hb le_rfl (hG.pow M.n))
+        (hint le_rfl hb le_rfl (((hG.pow M.n).mul hfc).div_const _))
+      intro v hv
+      have hgv : 0 ≤ G v ^ M.n := pow_nonneg (hG_nn v hv) _
+      have hfv : 1 ≤ M.f v / fmin := (one_le_div hfmin).mpr (hf_lo v hv)
+      calc G v ^ M.n = G v ^ M.n * 1 := (mul_one _).symm
+        _ ≤ G v ^ M.n * (M.f v / fmin) := mul_le_mul_of_nonneg_left hfv hgv
+        _ = G v ^ M.n * M.f v / fmin := by ring
+    calc E₁ ≤ ∫ x in b0..b1, G x ^ M.n := by linarith
+      _ ≤ (∫ x in b0..b1, G x ^ M.n * M.f x) / fmin := hle_Gn
+      _ ≤ (G b1 ^ (M.n + 1) / ((M.n : ℝ) + 1)) / fmin := div_le_div_of_nonneg_right hGn_int hfmin.le
+      _ = G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin) := by rw [div_div]
+  -- Step 4: Exact identity R_block = b1 * (G b1^n - G b0^n) - E₁ - E₂
+  have hR_eq : b1 * (G b1 ^ M.n - G b0 ^ M.n) - R_block = E₁ + E₂ := by
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hb
+      (hG.pow M.n) hGn_deriv
+      (hint le_rfl hb le_rfl ((continuousOn_const.mul (hG.pow _)).mul hfc))
+    simp only [Pi.pow_apply] at hftc
+    have hi_a : IntervalIntegrable (fun v => b1 * ((M.n : ℝ) * G v ^ (M.n - 1) * M.f v)) volume b0 b1 :=
+      hint le_rfl hb le_rfl (continuousOn_const.mul ((continuousOn_const.mul (hG.pow _)).mul hfc))
+    have hi_b : IntervalIntegrable (fun v => (b1 - v) * ((M.n : ℝ) * G v ^ (M.n - 1) * M.f v)) volume b0 b1 :=
+      hint le_rfl hb le_rfl ((continuousOn_const.sub continuousOn_id).mul ((continuousOn_const.mul (hG.pow _)).mul hfc))
+    have hi_c : IntervalIntegrable (fun v => (M.n : ℝ) * (s v * M.f v)) volume b0 b1 :=
+      hint le_rfl hb le_rfl (continuousOn_const.mul (hs_cont.mul hfc))
+    have hR_split : R_block =
+        (∫ v in b0..b1, b1 * ((M.n : ℝ) * G v ^ (M.n - 1) * M.f v)) - E₁ - E₂ := by
+      dsimp [R_block, E₁, E₂]
+      rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul (M.n : ℝ),
+        ← intervalIntegral.integral_sub hi_a hi_b,
+        ← intervalIntegral.integral_sub (hi_a.sub hi_b) hi_c]
+      congr 1; ext v; ring
+    rw [hR_split, intervalIntegral.integral_const_mul, hftc]
+    ring
+  have hdef_nn : 0 ≤ b1 * (G b1 ^ M.n - G b0 ^ M.n) - R_block := by linarith
+  have hdef_hi : b1 * (G b1 ^ M.n - G b0 ^ M.n) - R_block ≤
+      2 * G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin) := by
+    have : 2 * G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin) =
+        G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin) +
+        G b1 ^ (M.n + 1) / (((M.n : ℝ) + 1) * fmin) := by ring
+    linarith [hE2_bounds.2]
+  refine ⟨hs_bound, hE2_bounds, ⟨hdef_nn, hdef_hi⟩, ?_⟩
+  rw [abs_sub_comm, abs_of_nonneg hdef_nn]
+  exact hdef_hi
+
+/-- Exact pre-limit algebraic cancellation identity in Theorem 4:
+combining the above-`v_hat` pure-`ρ_n` reserve term `ρ_n * (A_n^n - (1 - T_hat_n)^n)` with
+the two exclusive-block leading terms `v_hat_n * ((1 - T_hat_n)^n - F_tilde_v0^n)` and
+`- w_n * (A_n^n - F_L_rL^n)` cancels the `O(A_n^n)` terms and isolates `-v_hat_n * F_tilde_v0^n`. -/
+lemma br_theorem4_prelimit_identity (n : ℕ) (ρ_n w_n v_hat_n A_n T_hat_n F_tilde_v0 F_L_rL : ℝ) :
+    ρ_n * (A_n ^ n - (1 - T_hat_n) ^ n) +
+      v_hat_n * ((1 - T_hat_n) ^ n - F_tilde_v0 ^ n) -
+      w_n * (A_n ^ n - F_L_rL ^ n) =
+    -v_hat_n * F_tilde_v0 ^ n +
+      (ρ_n - w_n) * A_n ^ n +
+      (v_hat_n - ρ_n) * (1 - T_hat_n) ^ n +
+      w_n * F_L_rL ^ n := by
+  ring
+
+/-- **Simplification 4 (Theorem 4 Exact Pre-Limit Cancellation & Monopoly-Tradeoff Connection)**:
+Under the Theorem 4 hypotheses (`m = 2`, `a = 0`, `r_L → rL < rH ← r_H`, feasible `u > 0`):
+1. The exact pre-limit algebraic cancellation identity holds for every `n`.
+2. `ρ_n - w_n = O(1/n)`, `v_hat_n - ρ_n = O(1/n)`, and `F_L_rL^n = o(A_n^n)`, so all three
+   remainder terms vanish relative to `A_n^n`.
+3. Both the combined pre-limit reserve-and-block expression and `-v_hat_n * F_tilde_v0^n`,
+   divided by `A_n^n`, converge to `rH * br_coeff1 u`.
+4. Adding the above-`v_hat` price-excess limit `((1 - F(rH)) / (2 f(rH))) * br_coeff2 u` yields
+   `br_asymLimit M rH u` (matching `theorem4_revenue_limit`), whose small-`u` expansion is the
+   monopoly-tradeoff formula `-(u^2 / 6) * M.psi1 rH + O(u^4)` (combining the `-(u^2 / 6) * rH`
+   lost-sale-probability cost with the `+(u^2 / 6) * (1 - F(rH)) / f(rH)` higher-price gain). -/
+theorem br_theorem4_prelimit_cancellation (M : Market) (hm : M.m = 2) (ha : M.a = 0)
+    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1)
+    (hL_lim : Tendsto r_L atTop (nhds rL)) (hH_lim : Tendsto r_H atTop (nhds rH))
+    (hL_nn : ∀ᶠ n in atTop, 0 ≤ r_L n)
+    (hu : 0 < u) (huγ : u + br_gamma u < 1)
+    (hfeas : (1 - u - br_gamma u) * Real.exp (-br_gamma u) < Real.exp (-u)) :
+    let w_n : ℕ → ℝ := asymW M r_L r_H
+    let v_hat_n : ℕ → ℝ := asymVhat M r_L r_H u
+    let A_n : ℕ → ℝ := asymAn M r_L r_H
+    let T_hat_n : ℕ → ℝ := asymThat M r_L r_H u
+    let F_tilde_v0 : ℕ → ℝ := fun n => asymQ0 M r_L r_H u n + M.F (asymV0 M r_L r_H u n)
+    let F_L_rL : ℕ → ℝ := fun n => (1 - M.F (asymW M r_L r_H n)) / 2 + M.F (r_L n)
+    (∀ n : ℕ,
+      r_H n * (A_n n ^ n - (1 - T_hat_n n) ^ n) +
+        v_hat_n n * ((1 - T_hat_n n) ^ n - F_tilde_v0 n ^ n) -
+        w_n n * (A_n n ^ n - F_L_rL n ^ n) =
+      -v_hat_n n * F_tilde_v0 n ^ n +
+        (r_H n - w_n n) * A_n n ^ n +
+        (v_hat_n n - r_H n) * (1 - T_hat_n n) ^ n +
+        w_n n * F_L_rL n ^ n) ∧
+    (∃ C ≥ 0, ∀ᶠ n : ℕ in atTop, |r_H n - w_n n| ≤ C / (n : ℝ)) ∧
+    (∃ C ≥ 0, ∀ᶠ n : ℕ in atTop, |v_hat_n n - r_H n| ≤ C / (n : ℝ)) ∧
+    Tendsto (fun n : ℕ => F_L_rL n ^ n / A_n n ^ n) atTop (nhds 0) ∧
+    Tendsto (fun n : ℕ => (-v_hat_n n * F_tilde_v0 n ^ n) / A_n n ^ n)
+      atTop (nhds (rH * br_coeff1 u)) ∧
+    Tendsto (fun n : ℕ =>
+      (r_H n * (A_n n ^ n - (1 - T_hat_n n) ^ n) +
+        v_hat_n n * ((1 - T_hat_n n) ^ n - F_tilde_v0 n ^ n) -
+        w_n n * (A_n n ^ n - F_L_rL n ^ n)) / A_n n ^ n)
+      atTop (nhds (rH * br_coeff1 u)) ∧
+    (rH * br_coeff1 u + ((1 - M.F rH) / (2 * M.f rH)) * br_coeff2 u = br_asymLimit M rH u) ∧
+    (∃ C ≥ 0, ∀ u' ∈ Ioc (0 : ℝ) (1 / 2),
+      |br_asymLimit M rH u' - (-(u' ^ 2 / 6) * M.psi1 rH)| ≤ C * u' ^ 4) := by
+  intro w_n v_hat_n A_n T_hat_n F_tilde_v0 F_L_rL
+  have hcut := theorem4_cutoff_asymptotics M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn
+  have hdev := br_dev_coords_asym M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
+  have hfH : 0 < M.f rH := M.hf_pos rH ⟨by rw [ha]; linarith, hrH1.le⟩
+  have hFH_pos : 0 < M.F rH := by
+    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨by rw [ha]; linarith, hrH1.le⟩ (by rw [ha]; linarith)
+  have hw_lim : Tendsto w_n atTop (nhds rH) := hcut.2.1
+  have hvh_lim : Tendsto v_hat_n atTop (nhds rH) := hdev.2.2.1
+  have heq21 := hdev.2.2.2.2.2
+  have hF_w : Tendsto (fun n => M.F (w_n n)) atTop (nhds (M.F rH)) :=
+    (M.F_continuousOn.continuousAt (Icc_mem_nhds (by rw [ha]; linarith) hrH1)).tendsto.comp hw_lim
+  have hqw_lim : Tendsto (asymQw M r_L r_H) atTop (nhds ((1 - M.F rH) / 2)) :=
+    (tendsto_const_nhds.sub hF_w).div_const 2
+  have hAn_lim : Tendsto A_n atTop (nhds (1 - (1 - M.F rH) / 2)) :=
+    tendsto_const_nhds.sub hqw_lim
+  have hAnH_pos : 0 < 1 - (1 - M.F rH) / 2 := by linarith
+  have hAn_half : ∀ᶠ n : ℕ in atTop, (1 / 2 : ℝ) < A_n n :=
+    hAn_lim.eventually (Ioi_mem_nhds (show (1 / 2 : ℝ) < 1 - (1 - M.F rH) / 2 by linarith))
+  have hord_r : ∀ᶠ n : ℕ in atTop, r_L n < r_H n := by
+    filter_upwards [(hH_lim.sub hL_lim).eventually (Ioi_mem_nhds (sub_pos.mpr hrLH))] with n h; linarith
+  -- 1. O(1/n) bound on |r_H n - w_n n|
+  have hnw_lim : Tendsto (fun n : ℕ => (n : ℝ) * (w_n n - r_H n))
+      atTop (nhds ((1 - (1 - M.F rH) / 2) / M.f rH)) := by
+    have h1 := hcut.2.2
+    have h2 : Tendsto (fun n : ℕ => (1 - (1 - M.F (w_n n)) / 2) / M.f rH)
+        atTop (nhds ((1 - (1 - M.F rH) / 2) / M.f rH)) :=
+      (tendsto_const_nhds.sub ((tendsto_const_nhds.sub hF_w).div_const 2)).div_const _
+    have hsum := h1.add h2
+    rw [zero_add] at hsum
+    refine hsum.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    have hnR : (n : ℝ) ≠ 0 := by positivity
+    dsimp [w_n]; field_simp [hnR, hfH.ne']; ring
+  let Cw : ℝ := (1 - (1 - M.F rH) / 2) / M.f rH + 1
+  have hCw_nn : 0 ≤ Cw := by positivity
+  have hrho_w_O : ∀ᶠ n : ℕ in atTop, |r_H n - w_n n| ≤ Cw / (n : ℝ) := by
+    filter_upwards [eventually_ge_atTop 1, hcut.1,
+      hnw_lim.eventually (Iio_mem_nhds (show (1 - (1 - M.F rH) / 2) / M.f rH < Cw by dsimp [Cw]; linarith))]
+      with n hn hcn hlt
+    have hnR : (0 : ℝ) < (n : ℝ) := by positivity
+    have hpos : 0 < w_n n - r_H n := sub_pos.mpr hcn.1.1
+    rw [abs_sub_comm, abs_of_pos hpos, le_div_iff₀ hnR, mul_comm]
+    exact hlt.le
+  -- 2. O(1/n) bound on |v_hat_n n - r_H n| (since r_H n < v_hat_n n < w_n n eventually)
+  have hvh_rho_O : ∀ᶠ n : ℕ in atTop, |v_hat_n n - r_H n| ≤ Cw / (n : ℝ) := by
+    filter_upwards [hrho_w_O, hdev.1] with n hnw hdn
+    have hpos : 0 < v_hat_n n - r_H n := sub_pos.mpr hdn.2.2.1
+    have hle : v_hat_n n - r_H n ≤ w_n n - r_H n := by linarith [hdn.2.2.2.1]
+    have hle2 : w_n n - r_H n ≤ |r_H n - w_n n| := by rw [abs_sub_comm]; exact le_abs_self _
+    rw [abs_of_pos hpos]; linarith
+  -- 3. F_L_rL^n / A_n^n → 0
+  have hFL_pow0 : Tendsto (fun n : ℕ => F_L_rL n ^ n / A_n n ^ n) atTop (nhds 0) := by
+    have hF_rL : Tendsto (fun n => M.F (r_L n)) atTop (nhds (M.F rL)) :=
+      (M.F_continuousOn.continuousWithinAt ⟨by rw [ha]; exact hrL0, by linarith⟩).tendsto.comp
+        (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hL_lim (by
+          filter_upwards [hL_nn, hH_lim.eventually (Iio_mem_nhds hrH1), hord_r]
+            with n h1 h2 h3; exact ⟨by rw [ha]; exact h1, by linarith⟩))
+    have hFL_lt : M.F rL < M.F rH :=
+      M.F_strictMonoOn ⟨by rw [ha]; exact hrL0, by linarith⟩ ⟨by rw [ha]; linarith, hrH1.le⟩ hrLH
+    have hrat_lim : Tendsto (fun n => F_L_rL n / A_n n)
+        atTop (nhds (((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2))) :=
+      (hqw_lim.add hF_rL).div hAn_lim hAnH_pos.ne'
+    let ρ_rat := (((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2) + 1) / 2
+    have hrat_lt1 : ((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2) < 1 := by
+      rw [div_lt_one hAnH_pos]; linarith
+    have hρ_lt1 : ρ_rat < 1 := by dsimp [ρ_rat]; linarith
+    have hρ_nn : 0 ≤ ρ_rat := by
+      have h1 := (M.F_mem_Icc (v := rL) ⟨by rw [ha]; exact hrL0, by linarith⟩).1
+      have h2 := (M.F_mem_Icc (v := rH) ⟨by rw [ha]; linarith, hrH1.le⟩).2
+      have : 0 ≤ ((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2) :=
+        div_nonneg (by linarith) hAnH_pos.le
+      dsimp [ρ_rat]; linarith
+    have hpow0 : Tendsto (fun n : ℕ => ρ_rat ^ n) atTop (nhds 0) :=
+      tendsto_pow_atTop_nhds_zero_of_lt_one hρ_nn hρ_lt1
+    have hbase : Tendsto (fun n : ℕ => (F_L_rL n / A_n n) ^ n) atTop (nhds 0) := by
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hpow0 ?_ ?_
+      · filter_upwards [hL_nn, hord_r, hcut.1, hAn_half] with n hLn hrLHn hcn hAn5
+        have h1 := (M.F_mem_Icc (v := r_L n) ⟨by rw [ha]; exact hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩).1
+        have h2 := (M.F_mem_Icc (v := w_n n) ⟨by rw [ha]; linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩).2
+        exact pow_nonneg (div_nonneg (by dsimp [F_L_rL]; linarith) (by linarith)) n
+      · filter_upwards [hL_nn, hord_r, hcut.1, hAn_half,
+          hrat_lim.eventually (Iio_mem_nhds (show ((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2) < ρ_rat by dsimp [ρ_rat]; linarith))]
+          with n hLn hrLHn hcn hAn5 hlt
+        have h1 := (M.F_mem_Icc (v := r_L n) ⟨by rw [ha]; exact hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩).1
+        have h2 := (M.F_mem_Icc (v := w_n n) ⟨by rw [ha]; linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩).2
+        exact pow_le_pow_left₀ (div_nonneg (by dsimp [F_L_rL]; linarith) (by linarith)) hlt.le n
+    exact hbase.congr (fun n => by rw [div_pow])
+  -- 4. Limits of (1 - T_hat_n)^n / A_n^n and (-v_hat_n * F_tilde_v0^n) / A_n^n
+  have h1T_pow : Tendsto (fun n : ℕ => (1 - T_hat_n n) ^ n / A_n n ^ n)
+      atTop (nhds (Real.exp (-u))) := by
+    refine (Real.tendsto_one_add_div_pow_exp (-u)).congr' ?_
+    filter_upwards [eventually_ge_atTop 1, hAn_half] with n hn hAn5
+    have hnR : (n : ℝ) ≠ 0 := by positivity
+    have hAn_pos : 0 < asymAn M r_L r_H n := by linarith
+    have hAn_def : asymAn M r_L r_H n = 1 - asymQw M r_L r_H n := rfl
+    rw [← div_pow]; congr 1
+    dsimp [T_hat_n, A_n]; unfold asymThat asymDelta
+    field_simp [hnR, hAn_pos.ne']; rw [hAn_def]; ring
+  have hFtilde_pow : Tendsto (fun n : ℕ => F_tilde_v0 n ^ n / A_n n ^ n)
+      atTop (nhds (-br_coeff1 u)) := by
+    have h := h1T_pow.sub heq21
+    have hval : Real.exp (-u) - (1 - u - br_gamma u) * Real.exp (-br_gamma u) = -br_coeff1 u := by
+      unfold br_coeff1; ring
+    rw [hval] at h
+    exact h.congr (fun n => by dsimp [F_tilde_v0, T_hat_n, A_n]; ring)
+  have hmain_lim : Tendsto (fun n : ℕ => (-v_hat_n n * F_tilde_v0 n ^ n) / A_n n ^ n)
+      atTop (nhds (rH * br_coeff1 u)) := by
+    have h := hvh_lim.neg.mul hFtilde_pow
+    rw [show -rH * -br_coeff1 u = rH * br_coeff1 u by ring] at h
+    exact h.congr (fun n => by ring)
+  -- 5. Combined pre-limit expression divided by A_n^n converges to rH * br_coeff1 u
+  have hcomb_lim : Tendsto (fun n : ℕ =>
+      (r_H n * (A_n n ^ n - (1 - T_hat_n n) ^ n) +
+        v_hat_n n * ((1 - T_hat_n n) ^ n - F_tilde_v0 n ^ n) -
+        w_n n * (A_n n ^ n - F_L_rL n ^ n)) / A_n n ^ n)
+      atTop (nhds (rH * br_coeff1 u)) := by
+    have hr1 : Tendsto (fun n : ℕ => r_H n - w_n n) atTop (nhds 0) := by
+      simpa using hH_lim.sub hw_lim
+    have hr2 : Tendsto (fun n : ℕ => (v_hat_n n - r_H n) * ((1 - T_hat_n n) ^ n / A_n n ^ n))
+        atTop (nhds 0) := by
+      simpa using (hvh_lim.sub hH_lim).mul h1T_pow
+    have hr3 : Tendsto (fun n : ℕ => w_n n * (F_L_rL n ^ n / A_n n ^ n)) atTop (nhds 0) := by
+      simpa using hw_lim.mul hFL_pow0
+    have hsum := ((hmain_lim.add hr1).add hr2).add hr3
+    simp only [add_zero] at hsum
+    refine hsum.congr' ?_
+    filter_upwards [hAn_half] with n hAn5
+    have hAn_ne : A_n n ^ n ≠ 0 := (pow_pos (by linarith) n).ne'
+    rw [br_theorem4_prelimit_identity]
+    field_simp [hAn_ne]
+  -- 6. Connection to -(u^2 / 6) * M.psi1 rH
+  obtain ⟨C₁, hC₁, C₂, hC₂, htay⟩ := br_asymLimit_taylor M rH
+  refine ⟨fun n => br_theorem4_prelimit_identity n (r_H n) (w_n n) (v_hat_n n) (A_n n) (T_hat_n n) (F_tilde_v0 n) (F_L_rL n),
+    ⟨Cw, hCw_nn, hrho_w_O⟩, ⟨Cw, hCw_nn, hvh_rho_O⟩, hFL_pow0, hmain_lim, hcomb_lim, rfl,
+    ⟨|rH| * C₁ + |(1 - M.F rH) / (2 * M.f rH)| * C₂, by positivity, fun u' hu' => (htay u' hu').2.2⟩⟩
+
+end Simplifications3And4
+
 end AuctionCompetition

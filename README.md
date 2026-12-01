@@ -13,7 +13,7 @@ We study $m \ge 2$ sellers, each with one unit, competing for $n \ge 2$ private-
 ## Repository Layout
 
 - `paper/` — LaTeX source (`auction-design-under-competition.tex`), compiled PDF (`auction-design-under-competition.pdf`), and figures (`figs/`).
-- `lean/` — Lean 4 (`v4.36.0`) + Mathlib formalization of the main results (503 theorems, zero `sorry`, standard axioms only). See [`lean/README.md`](lean/README.md).
+- `lean/` — Lean 4 (`v4.36.0`) + Mathlib formalization of the main results (544 theorems, zero `sorry`, standard axioms only). See [`lean/README.md`](lean/README.md).
 - `slides/` — Beamer deck (`slides.tex`, `slides.pdf`), handout (`slides-handout.pdf`), and speaker notes (`speaker-notes.txt`).
 
 ## Building

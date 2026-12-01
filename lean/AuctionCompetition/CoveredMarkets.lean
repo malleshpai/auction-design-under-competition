@@ -1916,10 +1916,238 @@ lemma Vfun_sub_nMR_eta_le_baseline (P : M.InverseDemand)
     positivity
   linarith
 
-/-- Theorem 2, Case 2 (`t0 ≥ 1 / m`, so `q0 ≤ 1 / m`): every deviation gaining traffic
-that satisfies Border's condition and Lemma B.1's covered-market rent lower bound earns
-at most `R*`. -/
-theorem theorem2_case2_gain_traffic (P : M.InverseDemand)
+/-! #### Simplification 1: Unified Case 2 Proof Without Subcase Split -/
+
+/-- Derivative of `q ↦ q * P(m q)` on the open interval `(0, 1 / m)`:
+`d/dq [q * P(m q)] = m * MR(m q) - (m - 1) * P(m q)`. -/
+theorem cm_qP_deriv (P : M.InverseDemand) {q : ℝ} (hq : q ∈ Ioo (0 : ℝ) (1 / (M.m : ℝ))) :
+    HasDerivAt (fun x => x * P.P ((M.m : ℝ) * x))
+      ((M.m : ℝ) * MR M P ((M.m : ℝ) * q) - ((M.m : ℝ) - 1) * P.P ((M.m : ℝ) * q)) q := by
+  have hm : (0 : ℝ) < M.m := M.m_pos_real
+  have hmq_open : (M.m : ℝ) * q ∈ Ioo (0 : ℝ) 1 :=
+    ⟨mul_pos hm hq.1, by have h1 := hq.2; rwa [lt_div_iff₀ hm, mul_comm] at h1⟩
+  have hmq_icc : (M.m : ℝ) * q ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self hmq_open
+  have hm_lin : HasDerivAt (fun x : ℝ => (M.m : ℝ) * x) (M.m : ℝ) q := by
+    simpa using (hasDerivAt_id' q).const_mul (M.m : ℝ)
+  have hP_comp : HasDerivAt (fun x => P.P ((M.m : ℝ) * x))
+      ((-1 / M.f (P.P ((M.m : ℝ) * q))) * (M.m : ℝ)) q :=
+    (P.hP_deriv_open _ hmq_open).comp q hm_lin
+  have hmul := (hasDerivAt_id' q).fun_mul hP_comp
+  convert hmul using 1
+  rw [MR_eq M P hmq_icc]
+  have hf : M.f (P.P ((M.m : ℝ) * q)) ≠ 0 := (M.hf_pos _ (P.hP_mem _ hmq_icc)).ne'
+  field_simp [hm.ne', hf]
+  ring
+
+/-- Endpoint-inclusive derivative of `q ↦ q * P(m q)` within `[0, 1 / m]`:
+`HasDerivWithinAt (fun x => x * P(m x)) (m * MR(m q) - (m - 1) * P(m q)) (Icc 0 (1 / m)) q`. -/
+theorem cm_qP_deriv_within (P : M.InverseDemand) {q : ℝ} (hq : q ∈ Icc (0 : ℝ) (1 / (M.m : ℝ))) :
+    HasDerivWithinAt (fun x => x * P.P ((M.m : ℝ) * x))
+      ((M.m : ℝ) * MR M P ((M.m : ℝ) * q) - ((M.m : ℝ) - 1) * P.P ((M.m : ℝ) * q))
+      (Icc (0 : ℝ) (1 / (M.m : ℝ))) q := by
+  have hm : (0 : ℝ) < M.m := M.m_pos_real
+  have hmq_icc : (M.m : ℝ) * q ∈ Icc (0 : ℝ) 1 :=
+    ⟨mul_nonneg hm.le hq.1, by have h1 := hq.2; rwa [le_div_iff₀ hm, mul_comm] at h1⟩
+  have hm_lin : HasDerivWithinAt (fun x : ℝ => (M.m : ℝ) * x) (M.m : ℝ)
+      (Icc (0 : ℝ) (1 / (M.m : ℝ))) q := by
+    simpa using ((hasDerivAt_id' q).const_mul (M.m : ℝ)).hasDerivWithinAt
+  have hmaps : MapsTo (fun x : ℝ => (M.m : ℝ) * x) (Icc (0 : ℝ) (1 / (M.m : ℝ))) (Icc (0 : ℝ) 1) := by
+    intro x hx
+    exact ⟨mul_nonneg hm.le hx.1, by have h1 := hx.2; rwa [le_div_iff₀ hm, mul_comm] at h1⟩
+  have hP_comp : HasDerivWithinAt (fun x => P.P ((M.m : ℝ) * x))
+      ((-1 / M.f (P.P ((M.m : ℝ) * q))) * (M.m : ℝ)) (Icc (0 : ℝ) (1 / (M.m : ℝ))) q :=
+    (P.hP_deriv_within _ hmq_icc).comp q hm_lin hmaps
+  have hmul := (hasDerivAt_id' q).hasDerivWithinAt.fun_mul hP_comp
+  convert hmul using 1
+  rw [MR_eq M P hmq_icc]
+  have hf : M.f (P.P ((M.m : ℝ) * q)) ≠ 0 := (M.hf_pos _ (P.hP_mem _ hmq_icc)).ne'
+  field_simp [hm.ne', hf]
+  ring
+
+/-- **Simplification 1 (Unified Pointwise Lower Bound on `q * P(m q)`)**:
+For `0 ≤ q0 ≤ q ≤ 1 / m` under monotone `ψ_m`, letting `μ := min a (MR(m q0))`,
+`q * P(m q) ≥ a / m - (m * μ - (m - 1) * a) * (1 / m - q)`.
+This single inequality simultaneously subsumes the `P ≥ a` bound (`μ = a`) and the MVT
+marginal-revenue bound (`μ = MR(m q0)`), eliminating all downstream subcase splits. -/
+theorem cm_qP_unified_lower_bound (P : M.InverseDemand)
+    (hpsi_mono : MonotoneOn M.psi (Icc M.a 1))
+    {q0 q : ℝ} (hq0 : 0 ≤ q0) (hq0_le : q0 ≤ q) (hq_le : q ≤ 1 / (M.m : ℝ)) :
+    let μ := min M.a (MR M P ((M.m : ℝ) * q0))
+    M.a / (M.m : ℝ) - ((M.m : ℝ) * μ - ((M.m : ℝ) - 1) * M.a) * (1 / (M.m : ℝ) - q) ≤
+      q * P.P ((M.m : ℝ) * q) := by
+  intro μ
+  have hm : (0 : ℝ) < M.m := M.m_pos_real
+  have hm1 : (0 : ℝ) < (M.m : ℝ) - 1 := M.m_sub_one_pos_real
+  have hq_nonneg : 0 ≤ q := hq0.trans hq0_le
+  have hmq_icc : (M.m : ℝ) * q ∈ Icc (0 : ℝ) 1 :=
+    ⟨mul_nonneg hm.le hq_nonneg, by have h1 := hq_le; rwa [le_div_iff₀ hm, mul_comm] at h1⟩
+  have hmq0_icc : (M.m : ℝ) * q0 ∈ Icc (0 : ℝ) 1 :=
+    ⟨mul_nonneg hm.le hq0, by have h1 := hq0_le.trans hq_le; rwa [le_div_iff₀ hm, mul_comm] at h1⟩
+  -- Bound 1 (at slope `m * a - (m - 1) * a = a`): directly from `P(m q) ≥ a`
+  have hbound_a :
+      M.a / (M.m : ℝ) - ((M.m : ℝ) * M.a - ((M.m : ℝ) - 1) * M.a) * (1 / (M.m : ℝ) - q) ≤
+        q * P.P ((M.m : ℝ) * q) := by
+    have hPa : M.a ≤ P.P ((M.m : ℝ) * q) := (P.hP_mem _ hmq_icc).1
+    have hmul : q * M.a ≤ q * P.P ((M.m : ℝ) * q) := mul_le_mul_of_nonneg_left hPa hq_nonneg
+    have hid : M.a / (M.m : ℝ) - ((M.m : ℝ) * M.a - ((M.m : ℝ) - 1) * M.a) * (1 / (M.m : ℝ) - q) =
+        q * M.a := by ring
+    linarith
+  -- Bound 2 (at slope `m * MR(m q0) - (m - 1) * a`): MVT on `[q, 1 / m]` using `cm_qP_deriv`
+  have hbound_MR :
+      M.a / (M.m : ℝ) -
+          ((M.m : ℝ) * MR M P ((M.m : ℝ) * q0) - ((M.m : ℝ) - 1) * M.a) * (1 / (M.m : ℝ) - q) ≤
+        q * P.P ((M.m : ℝ) * q) := by
+    rcases eq_or_lt_of_le hq_le with rfl | hlt
+    · have hm1_eq : (M.m : ℝ) * (1 / (M.m : ℝ)) = 1 := by field_simp [hm.ne']
+      rw [hm1_eq, P.hP_one, sub_self, mul_zero, sub_zero]
+      ring_nf; exact le_rfl
+    · let g : ℝ → ℝ := fun x => x * P.P ((M.m : ℝ) * x)
+      have hg_cont : ContinuousOn g (Icc q (1 / (M.m : ℝ))) := by
+        apply continuousOn_id.mul
+        apply P.hP_cont.comp (continuous_const.mul continuous_id).continuousOn
+        intro x hx
+        exact ⟨mul_nonneg hm.le (hq_nonneg.trans hx.1),
+               by have h1 := hx.2; rwa [le_div_iff₀ hm, mul_comm] at h1⟩
+      have hg_diff : DifferentiableOn ℝ g (Ioo q (1 / (M.m : ℝ))) := fun c hc =>
+        (cm_qP_deriv M P ⟨lt_of_le_of_lt hq_nonneg hc.1, hc.2⟩).differentiableAt.differentiableWithinAt
+      obtain ⟨c, hc, hslope⟩ := exists_deriv_eq_slope g hlt hg_cont hg_diff
+      have hc_open : c ∈ Ioo (0 : ℝ) (1 / (M.m : ℝ)) := ⟨lt_of_le_of_lt hq_nonneg hc.1, hc.2⟩
+      have hmc_icc : (M.m : ℝ) * c ∈ Icc (0 : ℝ) 1 :=
+        ⟨mul_nonneg hm.le hc_open.1.le, by have h1 := hc_open.2.le; rwa [le_div_iff₀ hm, mul_comm] at h1⟩
+      have hMR_le : MR M P ((M.m : ℝ) * c) ≤ MR M P ((M.m : ℝ) * q0) :=
+        MR_antitoneOn M P hpsi_mono hmq0_icc hmc_icc
+          (mul_le_mul_of_nonneg_left (hq0_le.trans hc.1.le) hm.le)
+      have hPa : M.a ≤ P.P ((M.m : ℝ) * c) := (P.hP_mem _ hmc_icc).1
+      have hderiv_le : deriv g c ≤ (M.m : ℝ) * MR M P ((M.m : ℝ) * q0) - ((M.m : ℝ) - 1) * M.a := by
+        rw [(cm_qP_deriv M P hc_open).deriv]
+        nlinarith
+      have hg_end : g (1 / (M.m : ℝ)) = M.a / (M.m : ℝ) := by
+        dsimp [g]
+        have hm1_eq : (M.m : ℝ) * (1 / (M.m : ℝ)) = 1 := by field_simp [hm.ne']
+        rw [hm1_eq, P.hP_one]; ring
+      rw [hslope, hg_end, div_le_iff₀ (sub_pos.mpr hlt)] at hderiv_le
+      dsimp [g] at hderiv_le
+      linarith
+  -- Unify via `μ = min a (MR(m q0))`
+  rcases min_cases M.a (MR M P ((M.m : ℝ) * q0)) with ⟨hμ, _⟩ | ⟨hμ, _⟩
+  · dsimp only [μ]; rw [hμ]; exact hbound_a
+  · dsimp only [μ]; rw [hμ]; exact hbound_MR
+
+/-- Closed-form baseline gap function `Δ_base(q0)` for the unified Case 2 proof. -/
+noncomputable def cm_deltaBase (M : Market) (q0 : ℝ) : ℝ :=
+  (M.a / (M.m : ℝ)) * ((1 - q0) ^ (M.n - 1) - (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1)) +
+    ((M.n : ℝ) - 1) * ((M.m : ℝ) - 1) * M.a *
+      (∫ q in q0..(1 / (M.m : ℝ)), (1 / (M.m : ℝ) - q) * (1 - q) ^ (M.n - 2)) -
+    M.rhoStar *
+      ((1 - ((M.m : ℝ) - 1) * q0) * (1 - q0) ^ (M.n - 1) -
+        (1 / (M.m : ℝ)) * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1))
+
+/-- `cm_deltaBase M (1 / m) = 0`. -/
+theorem cm_deltaBase_at_inv_m : cm_deltaBase M (1 / (M.m : ℝ)) = 0 := by
+  unfold cm_deltaBase
+  have hm : (M.m : ℝ) ≠ 0 := M.m_pos_real.ne'
+  have h1 : 1 - 1 / (M.m : ℝ) = ((M.m : ℝ) - 1) / (M.m : ℝ) := by field_simp [hm]
+  have h2 : 1 - ((M.m : ℝ) - 1) * (1 / (M.m : ℝ)) = 1 / (M.m : ℝ) := by field_simp [hm]; ring
+  rw [h1, h2, intervalIntegral.integral_same]
+  ring
+
+/-- Exact derivative of `cm_deltaBase M`:
+`d/dq0 [cm_deltaBase M q0] = - m (m - 1) (m - 2) ρ* (1/m - q0) (1 - q0)^(n - 2)`. -/
+theorem cm_deltaBase_deriv (q0 : ℝ) :
+    HasDerivAt (cm_deltaBase M)
+      (-(M.m : ℝ) * ((M.m : ℝ) - 1) * ((M.m : ℝ) - 2) * M.rhoStar *
+        (1 / (M.m : ℝ) - q0) * (1 - q0) ^ (M.n - 2)) q0 := by
+  have hm : (M.m : ℝ) ≠ 0 := M.m_pos_real.ne'
+  have hn_cast1 : ((M.n - 1 : ℕ) : ℝ) = (M.n : ℝ) - 1 := by
+    rw [Nat.cast_sub (by have := M.hn; omega), Nat.cast_one]
+  have hn_sub1 : M.n - 1 - 1 = M.n - 2 := by omega
+  have hpow1 : (1 - q0) ^ (M.n - 1) = (1 - q0) * (1 - q0) ^ (M.n - 2) := by
+    have : M.n - 1 = (M.n - 2) + 1 := by have := M.hn; omega
+    rw [this, pow_succ']
+  have h1q : HasDerivAt (fun x : ℝ => 1 - x) (-1) q0 := by
+    simpa using (hasDerivAt_const q0 (1 : ℝ)).fun_sub (hasDerivAt_id' q0)
+  have hpow_d : HasDerivAt (fun x : ℝ => (1 - x) ^ (M.n - 1))
+      (-((M.n : ℝ) - 1) * (1 - q0) ^ (M.n - 2)) q0 := by
+    have h := h1q.fun_pow (M.n - 1)
+    convert h using 1
+    rw [hn_cast1, hn_sub1]; ring
+  -- Derivative of term 1
+  have hd1 : HasDerivAt
+      (fun x => (M.a / (M.m : ℝ)) * ((1 - x) ^ (M.n - 1) - (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1)))
+      ((M.a / (M.m : ℝ)) * (-((M.n : ℝ) - 1) * (1 - q0) ^ (M.n - 2))) q0 :=
+    (hpow_d.sub_const _).const_mul _
+  -- Derivative of term 2 (integral)
+  let φ : ℝ → ℝ := fun q => (1 / (M.m : ℝ) - q) * (1 - q) ^ (M.n - 2)
+  have hφ_cont : Continuous φ :=
+    (continuous_const.sub continuous_id).mul ((continuous_const.sub continuous_id).pow _)
+  have hd_int : HasDerivAt (fun x => ∫ q in x..(1 / (M.m : ℝ)), φ q) (-φ q0) q0 :=
+    intervalIntegral.integral_hasDerivAt_left
+      (hφ_cont.intervalIntegrable q0 (1 / (M.m : ℝ)))
+      (hφ_cont.stronglyMeasurable.stronglyMeasurableAtFilter)
+      hφ_cont.continuousAt
+  have hd2 : HasDerivAt
+      (fun x => ((M.n : ℝ) - 1) * ((M.m : ℝ) - 1) * M.a * ∫ q in x..(1 / (M.m : ℝ)), φ q)
+      (((M.n : ℝ) - 1) * ((M.m : ℝ) - 1) * M.a * (-φ q0)) q0 :=
+    hd_int.const_mul _
+  -- Derivative of term 3
+  have hlin : HasDerivAt (fun x : ℝ => 1 - ((M.m : ℝ) - 1) * x) (-((M.m : ℝ) - 1)) q0 := by
+    have := (hasDerivAt_const q0 (1 : ℝ)).fun_sub ((hasDerivAt_id' q0).const_mul ((M.m : ℝ) - 1))
+    simpa using this
+  have hprod : HasDerivAt
+      (fun x => (1 - ((M.m : ℝ) - 1) * x) * (1 - x) ^ (M.n - 1))
+      (-((M.m : ℝ) - 1) * (1 - q0) ^ (M.n - 1) +
+        (1 - ((M.m : ℝ) - 1) * q0) * (-((M.n : ℝ) - 1) * (1 - q0) ^ (M.n - 2))) q0 :=
+    hlin.fun_mul hpow_d
+  have hd3 : HasDerivAt
+      (fun x => M.rhoStar * ((1 - ((M.m : ℝ) - 1) * x) * (1 - x) ^ (M.n - 1) -
+        (1 / (M.m : ℝ)) * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1)))
+      (M.rhoStar * (-((M.m : ℝ) - 1) * (1 - q0) ^ (M.n - 1) +
+        (1 - ((M.m : ℝ) - 1) * q0) * (-((M.n : ℝ) - 1) * (1 - q0) ^ (M.n - 2)))) q0 :=
+    (hprod.sub_const _).const_mul _
+  have htot := (hd1.fun_add hd2).fun_sub hd3
+  show HasDerivAt (cm_deltaBase M) _ q0
+  unfold cm_deltaBase
+  convert htot using 1
+  dsimp only [φ]
+  rw [hpow1]
+  unfold Market.rhoStar
+  have hden : ((M.m : ℝ) - 1) ^ 2 + ((M.n : ℝ) - 1) ≠ 0 := by
+    have := M.m_sub_one_pos_real; have := M.n_sub_one_pos_real; positivity
+  field_simp [hm, hden]
+  ring
+
+/-- Nonnegativity of `cm_deltaBase M q0` for all `q0 ∈ [0, 1 / m]`
+(identically `0` when `m = 2`, strictly decreasing to `0` at `1 / m` when `m ≥ 3` and `a > 0`). -/
+theorem cm_deltaBase_nonneg {q0 : ℝ} (hq0 : q0 ∈ Icc (0 : ℝ) (1 / (M.m : ℝ))) :
+    0 ≤ cm_deltaBase M q0 := by
+  have hmR : (2 : ℝ) ≤ M.m := by exact_mod_cast M.hm
+  have hanti : AntitoneOn (cm_deltaBase M) (Icc (0 : ℝ) (1 / (M.m : ℝ))) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Icc (0 : ℝ) (1 / (M.m : ℝ)))
+    · exact fun x _ => (cm_deltaBase_deriv M x).continuousAt.continuousWithinAt
+    · exact fun x _ => (cm_deltaBase_deriv M x).differentiableAt.differentiableWithinAt
+    · intro x hx
+      rw [interior_Icc] at hx
+      rw [(cm_deltaBase_deriv M x).deriv]
+      have hm_nn : (0 : ℝ) ≤ M.m := M.m_pos_real.le
+      have hm1_nn : (0 : ℝ) ≤ (M.m : ℝ) - 1 := M.m_sub_one_pos_real.le
+      have hm2_nn : (0 : ℝ) ≤ (M.m : ℝ) - 2 := by linarith
+      have hrho_nn : 0 ≤ M.rhoStar := M.rhoStar_nonneg
+      have hdx_nn : 0 ≤ 1 / (M.m : ℝ) - x := sub_nonneg.mpr hx.2.le
+      have h1x_nn : 0 ≤ (1 - x) ^ (M.n - 2) :=
+        pow_nonneg (by linarith [hx.2.le, inv_m_le_one M]) _
+      have hprod : 0 ≤ (M.m : ℝ) * ((M.m : ℝ) - 1) * ((M.m : ℝ) - 2) * M.rhoStar *
+          (1 / (M.m : ℝ) - x) * (1 - x) ^ (M.n - 2) := by positivity
+      linarith
+  have hle := hanti hq0 ⟨(inv_m_pos M).le, le_rfl⟩ hq0.2
+  rw [cm_deltaBase_at_inv_m M] at hle
+  exact hle
+
+/-- **Simplification 1 (Unified Case 2 Proof for Theorem 2 Without Subcase Split)**:
+Combining the `[0, q0]` diagonal tangent + Lemma B.1 rent bound (`≤ - n * μ * η`),
+the unified lower bound `cm_qP_unified_lower_bound` on `[q0, 1 / m]`, and Jensen's inequality
+`η ≥ m (n - 1) J0` cancels `μ = min a (MR(m q0))` in one shot, yielding
+`R* - R_1 ≥ n * cm_deltaBase M q0 ≥ 0`. -/
+theorem cm_theorem2_case2_simplified (P : M.InverseDemand)
     (hpsi_mono : MonotoneOn M.psi (Icc M.a 1))
     (hpsi_a : 0 ≤ M.psi M.a)
     {q0 t0 ℓ : ℝ} {t : ℝ → ℝ}
@@ -1947,28 +2175,30 @@ theorem theorem2_case2_gain_traffic (P : M.InverseDemand)
   have hq0_icc : q0 ∈ Icc (0 : ℝ) (1 / (M.m : ℝ)) := ⟨hq0_nonneg, hq0_le⟩
   have hq0_le_one : q0 ≤ 1 := hq0_le.trans (inv_m_le_one M)
   have ht0_eq : t0 = 1 - ((M.m : ℝ) - 1) * q0 := by linarith
-  -- Express pathRev - V(q0) = ∫_0^{q0} (Π(t, q) - Π(q, q)) W(q) dq - ℓ
-  have hdiff_V : pathRev M P.P M.rhoStar q0 t0 ℓ t - Vfun M P.P q0 =
-      (∫ q in (0 : ℝ)..q0, M.cournotRev P.P (t q) q * M.W q) -
-      (∫ q in (0 : ℝ)..q0, M.cournotRev P.P q q * M.W q) - ℓ := by
-    unfold pathRev Vfun
-    rw [ht0_eq]; ring
-  -- Integrability of both integrals on [0, q0]
+  have hmq0_icc : (M.m : ℝ) * q0 ∈ Icc (0 : ℝ) 1 :=
+    ⟨mul_nonneg hm.le hq0_nonneg, by have h1 := hq0_le; rwa [le_div_iff₀ hm, mul_comm] at h1⟩
+  let μ : ℝ := min M.a (MR M P ((M.m : ℝ) * q0))
+  have hμ_nonneg : 0 ≤ μ := le_min M.ha0 (MR_nonneg M P hpsi_mono hpsi_a hmq0_icc)
+  -- Step 1: `[0, q0]` diagonal tangent bound + Abel IBP + Lemma B.1 rent bound (`≤ -n * μ * η`)
   have ht_dom : ∀ q ∈ Icc (0 : ℝ) q0, t q + ((M.m : ℝ) - 1) * q ∈ Icc (0 : ℝ) 1 := by
     intro q hq
     exact ⟨by have := (ht_bounds q hq).1; nlinarith [hq.1],
            by have := (ht_bounds q hq).2; nlinarith [hq.2]⟩
-  have hid_dom : ∀ q ∈ Icc (0 : ℝ) q0, q + ((M.m : ℝ) - 1) * q ∈ Icc (0 : ℝ) 1 := by
+  have hid_dom_full : ∀ q ∈ Icc (0 : ℝ) (1 / (M.m : ℝ)), q + ((M.m : ℝ) - 1) * q ∈ Icc (0 : ℝ) 1 := by
     intro q hq
     have harg : q + ((M.m : ℝ) - 1) * q = (M.m : ℝ) * q := by ring
     rw [harg]
-    have hmq : (M.m : ℝ) * q ≤ 1 := by
-      have h1 := hq.2.trans hq0_le; rwa [le_div_iff₀ hm, mul_comm] at h1
+    have hmq : (M.m : ℝ) * q ≤ 1 := by have h1 := hq.2; rwa [le_div_iff₀ hm, mul_comm] at h1
     exact ⟨mul_nonneg hm.le hq.1, hmq⟩
+  have hid_dom : ∀ q ∈ Icc (0 : ℝ) q0, q + ((M.m : ℝ) - 1) * q ∈ Icc (0 : ℝ) 1 :=
+    fun q hq => hid_dom_full q ⟨hq.1, hq.2.trans hq0_le⟩
   have hint_t := monotoneOn_cournot_integrable M hq0_nonneg P ht_mono ht_dom
-  have hint_id := monotoneOn_cournot_integrable M hq0_nonneg P
-    (fun _ _ _ _ hxy => hxy) hid_dom
-  -- Apply diagonal tangent bound and Abel IBP on [0, q0]
+  have hint_id_full := monotoneOn_cournot_integrable M (inv_m_pos M).le P
+    (fun _ _ _ _ hxy => hxy) hid_dom_full
+  have hint_id_0q0 : IntervalIntegrable (fun q => M.cournotRev P.P q q * M.W q) volume 0 q0 :=
+    hint_id_full.mono_set (by rw [uIcc_of_le hq0_nonneg, uIcc_of_le (inv_m_pos M).le]; exact Icc_subset_Icc_right hq0_le)
+  have hint_id_q0m : IntervalIntegrable (fun q => M.cournotRev P.P q q * M.W q) volume q0 (1 / (M.m : ℝ)) :=
+    hint_id_full.mono_set (by rw [uIcc_of_le hq0_le, uIcc_of_le (inv_m_pos M).le]; exact Icc_subset_Icc_left hq0_nonneg)
   let ϱ : ℝ → ℝ := fun q => MR M P ((M.m : ℝ) * q)
   let h : ℝ → ℝ := fun q => ((M.n : ℝ) - 1) * (t q - q) * (1 - q) ^ (M.n - 2)
   have hϱ_cont : ContinuousOn ϱ (Icc 0 q0) := by
@@ -2008,19 +2238,19 @@ theorem theorem2_case2_gain_traffic (P : M.InverseDemand)
     unfold excessSupply
     rw [← intervalIntegral.integral_const_mul]
     apply intervalIntegral.integral_congr; intro q _; dsimp [h]; ring
-  have hint_le :
+  have h0_q0_tan :
       (∫ q in (0 : ℝ)..q0, M.cournotRev P.P (t q) q * M.W q) -
         (∫ q in (0 : ℝ)..q0, M.cournotRev P.P q q * M.W q) ≤
       (M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * excessSupply M t q0 := by
-    rw [← intervalIntegral.integral_sub hint_t hint_id]
+    rw [← intervalIntegral.integral_sub hint_t hint_id_0q0]
     have hpt : ∀ q ∈ Icc (0 : ℝ) q0,
         M.cournotRev P.P (t q) q * M.W q - M.cournotRev P.P q q * M.W q ≤
           (M.n : ℝ) * (ϱ q * h q) := by
       intro q hq
-      have hmq_icc : (M.m : ℝ) * q ∈ Icc (0 : ℝ) 1 := by
+      have hmq_icc' : (M.m : ℝ) * q ∈ Icc (0 : ℝ) 1 := by
         have := hid_dom q hq; have harg : q + ((M.m : ℝ) - 1) * q = (M.m : ℝ) * q := by ring
         rwa [harg] at this
-      have htan := cm_tangent_bound_diag M P hpsi_mono (ht_dom q hq) hmq_icc
+      have htan := cm_tangent_bound_diag M P hpsi_mono (ht_dom q hq) hmq_icc'
       have hW : 0 ≤ M.W q := cm_W_nonneg M (hq.2.trans hq0_le_one)
       calc
         M.cournotRev P.P (t q) q * M.W q - M.cournotRev P.P q q * M.W q
@@ -2030,7 +2260,7 @@ theorem theorem2_case2_gain_traffic (P : M.InverseDemand)
     calc
       (∫ q in (0 : ℝ)..q0, M.cournotRev P.P (t q) q * M.W q - M.cournotRev P.P q q * M.W q)
           ≤ ∫ q in (0 : ℝ)..q0, (M.n : ℝ) * (ϱ q * h q) :=
-            intervalIntegral.integral_mono_on hq0_nonneg (hint_t.sub hint_id) hϱh_int hpt
+            intervalIntegral.integral_mono_on hq0_nonneg (hint_t.sub hint_id_0q0) hϱh_int hpt
       _ = (M.n : ℝ) * ∫ q in (0 : ℝ)..q0, ϱ q * h q :=
             intervalIntegral.integral_const_mul _ _
       _ ≤ (M.n : ℝ) * (ϱ q0 * ∫ q in (0 : ℝ)..q0, h q) :=
@@ -2038,28 +2268,158 @@ theorem theorem2_case2_gain_traffic (P : M.InverseDemand)
               (cm_integral_antitone_mul_le hq0_nonneg hϱ_cont hϱ_anti hh_int hH_le) hn.le
       _ = (M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * excessSupply M t q0 := by
             rw [hH_q0]; dsimp [ϱ]; ring
-  -- Maximize the linear bound over E = excessSupply M t q0 ∈ [-η, 0]
+  -- Subcase-free linear combination: `MR(m q0) * E - a * (E + η) ≤ - μ * η`
   have hE_nonpos : excessSupply M t q0 ≤ 0 := by
     rw [← hH_q0]; exact hH_le q0 ⟨hq0_nonneg, le_rfl⟩
-  by_cases hcase : M.a ≤ MR M P ((M.m : ℝ) * q0)
-  · have hlin : (M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * excessSupply M t q0 -
-        (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤
-        -((M.n : ℝ) * M.a * cm_convexityGap M.n q0 t0) := by
-      have : (M.n : ℝ) * (MR M P ((M.m : ℝ) * q0) - M.a) * excessSupply M t q0 ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hn.le (sub_nonneg.mpr hcase)) hE_nonpos
-      linarith
-    have hV := Vfun_sub_na_eta_le_baseline M P hq0_icc hq0_eq
-    linarith
-  · push Not at hcase
+  have h0_q0_unified :
+      (∫ q in (0 : ℝ)..q0, M.cournotRev P.P (t q) q * M.W q) -
+        (∫ q in (0 : ℝ)..q0, M.cournotRev P.P q q * M.W q) - ℓ ≤
+      -((M.n : ℝ) * μ * cm_convexityGap M.n q0 t0) := by
+    have hterm1 : (MR M P ((M.m : ℝ) * q0) - μ) * excessSupply M t q0 ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr (min_le_right _ _)) hE_nonpos
+    have hterm2 : (μ - M.a) * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (min_le_left _ _)) hE_ge
     have hlin : (M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * excessSupply M t q0 -
         (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤
-        -((M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * cm_convexityGap M.n q0 t0) := by
-      have : (M.n : ℝ) * (MR M P ((M.m : ℝ) * q0) - M.a) *
-          (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤ 0 :=
-        mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hn.le (by linarith)) hE_ge
+        -((M.n : ℝ) * μ * cm_convexityGap M.n q0 t0) := by
+      have hid : (M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * excessSupply M t q0 -
+          (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) +
+          (M.n : ℝ) * μ * cm_convexityGap M.n q0 t0 =
+          (M.n : ℝ) * ((MR M P ((M.m : ℝ) * q0) - μ) * excessSupply M t q0 +
+            (μ - M.a) * (excessSupply M t q0 + cm_convexityGap M.n q0 t0)) := by ring
+      have hle0 : (M.n : ℝ) * ((MR M P ((M.m : ℝ) * q0) - μ) * excessSupply M t q0 +
+          (μ - M.a) * (excessSupply M t q0 + cm_convexityGap M.n q0 t0)) ≤ 0 :=
+        mul_nonpos_of_nonneg_of_nonpos hn.le (by linarith)
       linarith
-    have hV := Vfun_sub_nMR_eta_le_baseline M P hpsi_mono hpsi_a hq0_icc hq0_eq
     linarith
+  -- Step 2: Integrate `cm_qP_unified_lower_bound` over `[q0, 1 / m]`
+  have hpow_int : ∫ q in q0..(1 / (M.m : ℝ)), ((M.n : ℝ) - 1) * (1 - q) ^ (M.n - 2) =
+      (1 - q0) ^ (M.n - 1) - (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1) := by
+    have hn_cast1 : ((M.n - 1 : ℕ) : ℝ) = (M.n : ℝ) - 1 := by
+      rw [Nat.cast_sub (by have := M.hn; omega), Nat.cast_one]
+    have hn_sub1 : M.n - 1 - 1 = M.n - 2 := by omega
+    have hderiv : ∀ x, HasDerivAt (fun y : ℝ => -(1 - y) ^ (M.n - 1))
+        (((M.n : ℝ) - 1) * (1 - x) ^ (M.n - 2)) x := by
+      intro x
+      have h1 : HasDerivAt (fun y : ℝ => 1 - y) (-1) x := by
+        simpa using (hasDerivAt_const x (1 : ℝ)).fun_sub (hasDerivAt_id' x)
+      have h2 := (h1.fun_pow (M.n - 1)).fun_neg
+      convert h2 using 1
+      rw [hn_cast1, hn_sub1]; ring
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hderiv x)
+      ((continuous_const.mul ((continuous_const.sub continuous_id).pow (M.n - 2))).intervalIntegrable
+        q0 (1 / (M.m : ℝ)))
+    have h1m : 1 - 1 / (M.m : ℝ) = ((M.m : ℝ) - 1) / (M.m : ℝ) := by field_simp [hm.ne']
+    rw [hftc, h1m]; ring
+  have hJ0_comm : ∫ q in q0..(1 / (M.m : ℝ)), (1 / (M.m : ℝ) - q) * (1 - q) ^ (M.n - 2) = J0 M q0 := by
+    unfold J0
+    apply intervalIntegral.integral_congr; intro q _; ring
+  let c_slope : ℝ := (M.m : ℝ) * μ - ((M.m : ℝ) - 1) * M.a
+  have hlow_int : IntervalIntegrable
+      (fun q => (M.a / (M.m : ℝ) - c_slope * (1 / (M.m : ℝ) - q)) * M.W q)
+      volume q0 (1 / (M.m : ℝ)) := by
+    have hcont : Continuous (fun q => (M.a / (M.m : ℝ) - c_slope * (1 / (M.m : ℝ) - q)) * M.W q) :=
+      (continuous_const.sub (continuous_const.mul (continuous_const.sub continuous_id))).mul
+        (cm_W_continuous M)
+    exact hcont.intervalIntegrable q0 (1 / (M.m : ℝ))
+  have hq0_invm_ge :
+      (M.n : ℝ) * (M.a / (M.m : ℝ)) * ((1 - q0) ^ (M.n - 1) - (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1)) -
+        (M.n : ℝ) * ((M.n : ℝ) - 1) * c_slope * J0 M q0 ≤
+      ∫ q in q0..(1 / (M.m : ℝ)), M.cournotRev P.P q q * M.W q := by
+    have hlow_eval :
+        ∫ q in q0..(1 / (M.m : ℝ)), (M.a / (M.m : ℝ) - c_slope * (1 / (M.m : ℝ) - q)) * M.W q =
+        (M.n : ℝ) * (M.a / (M.m : ℝ)) * ((1 - q0) ^ (M.n - 1) - (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1)) -
+          (M.n : ℝ) * ((M.n : ℝ) - 1) * c_slope * J0 M q0 := by
+      have hrew : (fun q => (M.a / (M.m : ℝ) - c_slope * (1 / (M.m : ℝ) - q)) * M.W q) =
+          fun q => ((M.n : ℝ) * (M.a / (M.m : ℝ))) * (((M.n : ℝ) - 1) * (1 - q) ^ (M.n - 2)) -
+            ((M.n : ℝ) * ((M.n : ℝ) - 1) * c_slope) * ((1 / (M.m : ℝ) - q) * (1 - q) ^ (M.n - 2)) := by
+        ext q; unfold Market.W; ring
+      rw [hrew]
+      have hi1 : IntervalIntegrable
+          (fun q => ((M.n : ℝ) * (M.a / (M.m : ℝ))) * (((M.n : ℝ) - 1) * (1 - q) ^ (M.n - 2)))
+          volume q0 (1 / (M.m : ℝ)) :=
+        ((continuous_const.mul (continuous_const.mul ((continuous_const.sub continuous_id).pow _))).intervalIntegrable
+          q0 (1 / (M.m : ℝ)))
+      have hi2 : IntervalIntegrable
+          (fun q => ((M.n : ℝ) * ((M.n : ℝ) - 1) * c_slope) * ((1 / (M.m : ℝ) - q) * (1 - q) ^ (M.n - 2)))
+          volume q0 (1 / (M.m : ℝ)) :=
+        ((continuous_const.mul ((continuous_const.sub continuous_id).mul
+          ((continuous_const.sub continuous_id).pow _))).intervalIntegrable q0 (1 / (M.m : ℝ)))
+      rw [intervalIntegral.integral_sub hi1 hi2,
+        intervalIntegral.integral_const_mul ((M.n : ℝ) * (M.a / (M.m : ℝ))),
+        intervalIntegral.integral_const_mul ((M.n : ℝ) * ((M.n : ℝ) - 1) * c_slope),
+        hpow_int, hJ0_comm]
+    rw [← hlow_eval]
+    apply intervalIntegral.integral_mono_on hq0_le hlow_int hint_id_q0m
+    intro q hq
+    have hlb := cm_qP_unified_lower_bound M P hpsi_mono hq0_nonneg hq.1 hq.2
+    have hW_nn : 0 ≤ M.W q := cm_W_nonneg M (hq.2.trans (inv_m_le_one M))
+    have harg : M.cournotRev P.P q q = q * P.P ((M.m : ℝ) * q) := by
+      unfold Market.cournotRev
+      rw [show q + ((M.m : ℝ) - 1) * q = (M.m : ℝ) * q by ring]
+    rw [harg]
+    exact mul_le_mul_of_nonneg_right hlb hW_nn
+  -- Step 3: Split `baselineRev - pathRev` and assemble `n * cm_deltaBase M q0 + n * μ * (η - m(n-1)J0) ≥ 0`
+  have hsplit_base : (∫ q in (0 : ℝ)..(1 / (M.m : ℝ)), M.cournotRev P.P q q * M.W q) =
+      (∫ q in (0 : ℝ)..q0, M.cournotRev P.P q q * M.W q) +
+        (∫ q in q0..(1 / (M.m : ℝ)), M.cournotRev P.P q q * M.W q) :=
+    (intervalIntegral.integral_add_adjacent_intervals hint_id_0q0 hint_id_q0m).symm
+  have hbase_diff : baselineRev M P.P - pathRev M P.P M.rhoStar q0 t0 ℓ t =
+      (M.n : ℝ) * M.rhoStar *
+        ((1 / (M.m : ℝ)) * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1) -
+          (1 - ((M.m : ℝ) - 1) * q0) * (1 - q0) ^ (M.n - 1)) +
+      (∫ q in q0..(1 / (M.m : ℝ)), M.cournotRev P.P q q * M.W q) -
+      ((∫ q in (0 : ℝ)..q0, M.cournotRev P.P (t q) q * M.W q) -
+        (∫ q in (0 : ℝ)..q0, M.cournotRev P.P q q * M.W q) - ℓ) := by
+    unfold baselineRev pathRev
+    have h1m : 1 - 1 / (M.m : ℝ) = ((M.m : ℝ) - 1) / (M.m : ℝ) := by field_simp [hm.ne']
+    rw [h1m, ht0_eq]
+    have hrew_id : (∫ q in (0 : ℝ)..(1 / (M.m : ℝ)), M.cournotRev P.P (id q) q * M.W q) =
+        ∫ q in (0 : ℝ)..(1 / (M.m : ℝ)), M.cournotRev P.P q q * M.W q := rfl
+    rw [hrew_id, hsplit_base]
+    ring
+  have hcomb_ge :
+      (M.n : ℝ) * cm_deltaBase M q0 +
+        (M.n : ℝ) * μ * (cm_convexityGap M.n q0 t0 - (M.m : ℝ) * ((M.n : ℝ) - 1) * J0 M q0) ≤
+      baselineRev M P.P - pathRev M P.P M.rhoStar q0 t0 ℓ t := by
+    have hdelta_eq : (M.n : ℝ) * cm_deltaBase M q0 +
+        (M.n : ℝ) * μ * (cm_convexityGap M.n q0 t0 - (M.m : ℝ) * ((M.n : ℝ) - 1) * J0 M q0) =
+      (M.n : ℝ) * M.rhoStar *
+        ((1 / (M.m : ℝ)) * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1) -
+          (1 - ((M.m : ℝ) - 1) * q0) * (1 - q0) ^ (M.n - 1)) +
+      ((M.n : ℝ) * (M.a / (M.m : ℝ)) * ((1 - q0) ^ (M.n - 1) - (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1)) -
+        (M.n : ℝ) * ((M.n : ℝ) - 1) * c_slope * J0 M q0) +
+      (M.n : ℝ) * μ * cm_convexityGap M.n q0 t0 := by
+      unfold cm_deltaBase
+      rw [hJ0_comm]
+      dsimp only [c_slope]
+      ring
+    linarith
+  have hdelta_nn : 0 ≤ (M.n : ℝ) * cm_deltaBase M q0 :=
+    mul_nonneg hn.le (cm_deltaBase_nonneg M hq0_icc)
+  have hjensen_nn : 0 ≤ (M.n : ℝ) * μ *
+      (cm_convexityGap M.n q0 t0 - (M.m : ℝ) * ((M.n : ℝ) - 1) * J0 M q0) :=
+    mul_nonneg (mul_nonneg hn.le hμ_nonneg)
+      (sub_nonneg.mpr (m_mul_n_sub_one_mul_J0_le_convexityGap M hq0_icc hq0_eq))
+  linarith
+
+/-- Theorem 2, Case 2 (`t0 ≥ 1 / m`, so `q0 ≤ 1 / m`): every deviation gaining traffic
+that satisfies Border's condition and Lemma B.1's covered-market rent lower bound earns
+at most `R*`. Proved directly via the unified subcase-free proof `cm_theorem2_case2_simplified`. -/
+theorem theorem2_case2_gain_traffic (P : M.InverseDemand)
+    (hpsi_mono : MonotoneOn M.psi (Icc M.a 1))
+    (hpsi_a : 0 ≤ M.psi M.a)
+    {q0 t0 ℓ : ℝ} {t : ℝ → ℝ}
+    (ht0_ge : 1 / (M.m : ℝ) ≤ t0) (ht0_le_one : t0 ≤ 1)
+    (hq0_eq : t0 + ((M.m : ℝ) - 1) * q0 = 1)
+    (ht_mono : MonotoneOn t (Icc 0 q0))
+    (ht_bounds : ∀ q ∈ Icc (0 : ℝ) q0, 0 ≤ t q ∧ t q ≤ t0)
+    (hborder : BorderFeasible M q0 t)
+    (hrent : (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤ ℓ)
+    (hE_ge : 0 ≤ excessSupply M t q0 + cm_convexityGap M.n q0 t0) :
+    pathRev M P.P M.rhoStar q0 t0 ℓ t ≤ baselineRev M P.P :=
+  cm_theorem2_case2_simplified M P hpsi_mono hpsi_a ht0_ge ht0_le_one hq0_eq
+    ht_mono ht_bounds hborder hrent hE_ge
 
 end Case2
 

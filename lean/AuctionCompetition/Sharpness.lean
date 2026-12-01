@@ -3705,4 +3705,382 @@ theorem sup_mbar_infinite (m n : ℕ) (hm : 2 ≤ m) (hn : 2 ≤ n)
     linarith
   exact ⟨M, rfl, rfl, rfl, hEa, by linarith, ⟨δ, hδ_pos, hE_interval⟩, hnot_mono⟩
 
+/-! ### Simplification 6b: Power-Law Secant vs. Tangent Without `φ_X` -/
+
+/-- Power-law Cournot revenue component `g(t) = t * (t + (m - 1) q_lo)^(1 - X)`. -/
+noncomputable def sh_g (X : ℝ) (m : ℕ) (q_lo t : ℝ) : ℝ :=
+  t * (t + ((m : ℝ) - 1) * q_lo) ^ (1 - X)
+
+/-- Derivative of `sh_g` at `t = q_lo > 0`. -/
+lemma sh_g_hasDerivAt {X : ℝ} {m : ℕ} (hm : 2 ≤ m) {q_lo : ℝ} (hq_lo : 0 < q_lo) :
+    HasDerivAt (sh_g X m q_lo)
+      ((m : ℝ) ^ (-X) * ((m : ℝ) + 1 - X) * q_lo ^ (1 - X)) q_lo := by
+  have hmpos : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
+  have harg : q_lo + ((m : ℝ) - 1) * q_lo = (m : ℝ) * q_lo := by ring
+  have hmq_pos : 0 < (m : ℝ) * q_lo := mul_pos hmpos hq_lo
+  have hlin : HasDerivAt (fun t : ℝ => t + ((m : ℝ) - 1) * q_lo) 1 q_lo := by
+    simpa using (hasDerivAt_id q_lo).add_const (((m : ℝ) - 1) * q_lo)
+  have hrpow : HasDerivAt (fun t : ℝ => (t + ((m : ℝ) - 1) * q_lo) ^ (1 - X))
+      (1 * (1 - X) * (q_lo + ((m : ℝ) - 1) * q_lo) ^ ((1 - X) - 1)) q_lo :=
+    hlin.rpow_const (Or.inl (by rw [harg]; exact hmq_pos.ne'))
+  have hmul : HasDerivAt (sh_g X m q_lo)
+      (1 * (q_lo + ((m : ℝ) - 1) * q_lo) ^ (1 - X) +
+        q_lo * (1 * (1 - X) * (q_lo + ((m : ℝ) - 1) * q_lo) ^ ((1 - X) - 1))) q_lo :=
+    (hasDerivAt_id q_lo).mul hrpow
+  refine hmul.congr_deriv ?_
+  rw [harg, show (1 - X : ℝ) - 1 = -X by ring,
+    Real.mul_rpow hmpos.le hq_lo.le, Real.mul_rpow hmpos.le hq_lo.le]
+  have hm_pow : (m : ℝ) ^ (1 - X) = (m : ℝ) * (m : ℝ) ^ (-X) := by
+    rw [show (1 - X : ℝ) = 1 + (-X) by ring, Real.rpow_add hmpos, Real.rpow_one]
+  have hq_pow : q_lo * q_lo ^ (-X) = q_lo ^ (1 - X) := by
+    rw [show (1 - X : ℝ) = 1 + (-X) by ring, Real.rpow_add hq_lo, Real.rpow_one]
+  rw [hm_pow]
+  calc 1 * ((m : ℝ) * (m : ℝ) ^ (-X) * q_lo ^ (1 - X)) +
+        q_lo * (1 * (1 - X) * ((m : ℝ) ^ (-X) * q_lo ^ (-X)))
+      = (m : ℝ) * (m : ℝ) ^ (-X) * q_lo ^ (1 - X) +
+        (1 - X) * (m : ℝ) ^ (-X) * (q_lo * q_lo ^ (-X)) := by ring
+    _ = (m : ℝ) ^ (-X) * ((m : ℝ) + 1 - X) * q_lo ^ (1 - X) := by rw [hq_pow]; ring
+
+/-- At `t = q_lo > 0`, `deriv (sh_g X m q_lo) q_lo < 0` whenever `X > m + 1`. -/
+lemma sh_g_deriv_neg {X : ℝ} {m : ℕ} (hm : 2 ≤ m) (hX : (m : ℝ) + 1 < X)
+    {q_lo : ℝ} (hq_lo : 0 < q_lo) :
+    deriv (sh_g X m q_lo) q_lo = (m : ℝ) ^ (-X) * ((m : ℝ) + 1 - X) * q_lo ^ (1 - X) ∧
+      deriv (sh_g X m q_lo) q_lo < 0 := by
+  have hmpos : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
+  have hd : deriv (sh_g X m q_lo) q_lo =
+      (m : ℝ) ^ (-X) * ((m : ℝ) + 1 - X) * q_lo ^ (1 - X) :=
+    (sh_g_hasDerivAt hm hq_lo).deriv
+  refine ⟨hd, ?_⟩
+  rw [hd]
+  have h1 : (m : ℝ) ^ (-X) * ((m : ℝ) + 1 - X) < 0 :=
+    mul_neg_of_pos_of_neg (Real.rpow_pos_of_pos hmpos _) (by linarith)
+  exact mul_neg_of_neg_of_pos h1 (Real.rpow_pos_of_pos hq_lo _)
+
+/-- **Power-law secant exceeds tangent (Simplification 6b)**:
+For `m ≥ 2`, `X > m + 1`, `q_lo > 0`, and any `u ≥ 1 + m / (X - m - 1)`, the secant slope
+of `sh_g X m q_lo` from `q_lo` to `u * q_lo` strictly exceeds the tangent slope at `q_lo`,
+via the elementary lower bound `sh_g (u * q_lo) > 0` without introducing `φ_X` or limits. -/
+theorem sh_power_secant_gt_tangent {m : ℕ} (hm : 2 ≤ m) {X : ℝ} (hX : (m : ℝ) + 1 < X)
+    {q_lo u : ℝ} (hq_lo : 0 < q_lo)
+    (hu : 1 + (m : ℝ) / (X - (m : ℝ) - 1) ≤ u) :
+    deriv (sh_g X m q_lo) q_lo <
+      (sh_g X m q_lo (u * q_lo) - sh_g X m q_lo q_lo) / ((u - 1) * q_lo) := by
+  have hmpos : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
+  have hgap : 0 < X - (m : ℝ) - 1 := by linarith
+  have hu1 : 1 < u := by
+    have := div_pos hmpos hgap; linarith
+  have hden_pos : 0 < (u - 1) * q_lo := mul_pos (by linarith) hq_lo
+  have hderiv : deriv (sh_g X m q_lo) q_lo =
+      (m : ℝ) ^ (-X) * ((m : ℝ) + 1 - X) * q_lo ^ (1 - X) :=
+    (sh_g_hasDerivAt hm hq_lo).deriv
+  have hgu_pos : 0 < sh_g X m q_lo (u * q_lo) := by
+    unfold sh_g
+    have h1 : 0 < u * q_lo := mul_pos (by linarith) hq_lo
+    have h2 : 0 < u * q_lo + ((m : ℝ) - 1) * q_lo := by
+      have : u * q_lo + ((m : ℝ) - 1) * q_lo = (u + (m : ℝ) - 1) * q_lo := by ring
+      rw [this]
+      exact mul_pos (by linarith) hq_lo
+    exact mul_pos h1 (Real.rpow_pos_of_pos h2 _)
+  have hg0_eq : sh_g X m q_lo q_lo / ((u - 1) * q_lo) =
+      (m : ℝ) ^ (1 - X) * q_lo ^ (1 - X) / (u - 1) := by
+    unfold sh_g
+    rw [show q_lo + ((m : ℝ) - 1) * q_lo = (m : ℝ) * q_lo by ring,
+      Real.mul_rpow hmpos.le hq_lo.le]
+    have hqne : q_lo ≠ 0 := hq_lo.ne'
+    have hune : u - 1 ≠ 0 := by linarith
+    field_simp
+  have hsec_gt : -((m : ℝ) ^ (1 - X) * q_lo ^ (1 - X) / (u - 1)) <
+      (sh_g X m q_lo (u * q_lo) - sh_g X m q_lo q_lo) / ((u - 1) * q_lo) := by
+    rw [sub_div, hg0_eq]
+    have : 0 < sh_g X m q_lo (u * q_lo) / ((u - 1) * q_lo) := div_pos hgu_pos hden_pos
+    linarith
+  have hm_pow : (m : ℝ) ^ (1 - X) = (m : ℝ) * (m : ℝ) ^ (-X) := by
+    rw [show (1 - X : ℝ) = 1 + (-X) by ring, Real.rpow_add hmpos, Real.rpow_one]
+  have hbound : deriv (sh_g X m q_lo) q_lo ≤ -((m : ℝ) ^ (1 - X) * q_lo ^ (1 - X) / (u - 1)) := by
+    rw [hderiv, hm_pow]
+    have hcoeff : (m : ℝ) / (u - 1) ≤ X - (m : ℝ) - 1 := by
+      rw [div_le_iff₀ (by linarith)]
+      have h1 : (m : ℝ) / (X - (m : ℝ) - 1) ≤ u - 1 := by linarith
+      have h2 := (div_le_iff₀ hgap).mp h1
+      linarith
+    have hfac_pos : 0 < (m : ℝ) ^ (-X) * q_lo ^ (1 - X) :=
+      mul_pos (Real.rpow_pos_of_pos hmpos _) (Real.rpow_pos_of_pos hq_lo _)
+    have hrew1 : (m : ℝ) ^ (-X) * ((m : ℝ) + 1 - X) * q_lo ^ (1 - X) =
+        -(X - (m : ℝ) - 1) * ((m : ℝ) ^ (-X) * q_lo ^ (1 - X)) := by ring
+    have hrew2 : -((m : ℝ) * (m : ℝ) ^ (-X) * q_lo ^ (1 - X) / (u - 1)) =
+        -((m : ℝ) / (u - 1)) * ((m : ℝ) ^ (-X) * q_lo ^ (1 - X)) := by ring
+    rw [hrew1, hrew2]
+    exact mul_le_mul_of_nonneg_right (by linarith) hfac_pos.le
+  exact lt_of_le_of_lt hbound hsec_gt
+
+/-- **Simplified Proposition C.2(iii) (`sh_propC2_covered_counterexample_simple`)**:
+Direct proof of `propC2_covered_counterexample` via `sh_power_secant_gt_tangent`,
+eliminating `phiX` entirely. -/
+theorem sh_propC2_covered_counterexample_simple (m n₀ : ℕ) (hm : 2 ≤ m) (hn₀ : 2 ≤ n₀)
+    {X : ℝ} (hX : (m : ℝ) + 1 < X) :
+    ∃ (M : SmoothMarket) (inv : M.toMarket.InverseDemand) (q_lo q_hi : ℝ),
+      M.m = m ∧ M.n = n₀ ∧ 0 < M.a ∧
+      0 < M.toMarket.psi M.a ∧
+      (∀ v ∈ Icc M.a 1, curvatureE M v ∈ Icc 0 X) ∧
+      0 < q_lo ∧ q_lo < q_hi ∧ (m : ℝ) * q_hi < 1 ∧
+      0 < J_secant m inv.P (invDemandDeriv M.toMarket inv) q_lo q_hi := by
+  have hmR : (2 : ℝ) ≤ m := by exact_mod_cast hm
+  have hmpos : (0 : ℝ) < m := by linarith
+  have hXpos : 0 < X := by linarith
+  have hX1 : 0 < X - 1 := by linarith
+  have hgap : 0 < X - (m : ℝ) - 1 := by linarith
+  set u : ℝ := 2 + (m : ℝ) / (X - (m : ℝ) - 1)
+  have hu_ge : 1 + (m : ℝ) / (X - (m : ℝ) - 1) ≤ u := by simp only [u]; linarith
+  have hu1 : 1 < u := by
+    have := div_pos hmpos hgap; simp only [u]; linarith
+  set z₀ : ℝ := 1 / (2 * u)
+  have hz₀_pos : 0 < z₀ := by positivity
+  have huz₀ : u * z₀ = 1 / 2 := by simp only [z₀]; field_simp
+  set z₁ : ℝ := ((u + (m : ℝ) - 1) / (m : ℝ)) * z₀
+  have hz₀_lt_z₁ : z₀ < z₁ := by
+    simp only [z₁]
+    have h1 : (1 : ℝ) < (u + (m : ℝ) - 1) / (m : ℝ) := (one_lt_div hmpos).mpr (by linarith)
+    nlinarith
+  have hz₁_lt_half : z₁ < 1 / 2 := by
+    rw [← huz₀]; simp only [z₁]
+    have h1 : (u + (m : ℝ) - 1) / (m : ℝ) < u := by
+      rw [div_lt_iff₀ hmpos]; nlinarith
+    exact mul_lt_mul_of_pos_right h1 hz₀_pos
+  have hz₀_lt1 : z₀ < 1 := hz₀_lt_z₁.trans (by linarith)
+  -- Smoothly ramped curvature profile E_tilde(s) and continuous integrand g(s) = E_tilde(s) / max(z₀/2, s)
+  let E_tilde : ℝ → ℝ := fun s => X * min 1 (max 0 ((s - z₀ / 2) / (z₀ / 2)))
+  let g : ℝ → ℝ := fun s => E_tilde s / max (z₀ / 2) s
+  have hE_mem : ∀ s : ℝ, E_tilde s ∈ Icc 0 X := by
+    intro s
+    have h0 : 0 ≤ min 1 (max 0 ((s - z₀ / 2) / (z₀ / 2))) := le_min zero_le_one (le_max_left _ _)
+    have h1 : min 1 (max 0 ((s - z₀ / 2) / (z₀ / 2))) ≤ 1 := min_le_left _ _
+    exact ⟨mul_nonneg hXpos.le h0, mul_le_of_le_one_right hXpos.le h1⟩
+  have hE_lo : ∀ s ≤ z₀ / 2, E_tilde s = 0 := by
+    intro s hs
+    have hdiv : (s - z₀ / 2) / (z₀ / 2) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+    simp only [E_tilde, max_eq_left hdiv, min_eq_right zero_le_one, mul_zero]
+  have hE_hi : ∀ s ≥ z₀, E_tilde s = X := by
+    intro s hs
+    have hdiv : 1 ≤ (s - z₀ / 2) / (z₀ / 2) := by
+      rw [one_le_div (by linarith)]; linarith
+    have hmax : max 0 ((s - z₀ / 2) / (z₀ / 2)) = (s - z₀ / 2) / (z₀ / 2) := max_eq_right (by linarith)
+    simp only [E_tilde, hmax, min_eq_left hdiv, mul_one]
+  have hg_cont : Continuous g := by
+    have hlin : Continuous (fun s : ℝ => (s - z₀ / 2) / (z₀ / 2)) :=
+      (continuous_id.sub continuous_const).div_const (z₀ / 2)
+    have hmax : Continuous (fun s : ℝ => max (0 : ℝ) ((s - z₀ / 2) / (z₀ / 2))) :=
+      continuous_const.max hlin
+    have hmin : Continuous (fun s : ℝ => min (1 : ℝ) (max (0 : ℝ) ((s - z₀ / 2) / (z₀ / 2)))) :=
+      continuous_const.min hmax
+    have hE_cont : Continuous E_tilde := continuous_const.mul hmin
+    exact hE_cont.div (continuous_const.max continuous_id)
+      (fun s => (lt_of_lt_of_le (by linarith : 0 < z₀ / 2) (le_max_left _ _)).ne')
+  have hsg_eq : ∀ s : ℝ, 0 ≤ s → s * g s = E_tilde s := by
+    intro s _
+    by_cases hle : s ≤ z₀ / 2
+    · simp only [g, hE_lo s hle, zero_div, mul_zero]
+    · push Not at hle
+      simp only [g, max_eq_right hle.le]
+      exact mul_div_cancel₀ _ (by linarith : s ≠ 0)
+  have hg_hi : ∀ s ≥ z₀, g s = X / s := fun s hs => by
+    simp only [g, hE_hi s hs, max_eq_right (by linarith : z₀ / 2 ≤ s)]
+  let h : ℝ → ℝ := fun z => Real.exp (-(∫ s in z₀..z, g s))
+  have hh_pos : ∀ z : ℝ, 0 < h z := fun z => Real.exp_pos _
+  have hh_deriv : ∀ z : ℝ, HasDerivAt h (-g z * h z) z := by
+    intro z
+    have hint : HasDerivAt (fun x => ∫ s in z₀..x, g s) (g z) z :=
+      intervalIntegral.integral_hasDerivAt_right (hg_cont.intervalIntegrable z₀ z)
+        (hg_cont.stronglyMeasurableAtFilter volume (nhds z)) hg_cont.continuousAt
+    have h1 : HasDerivAt (fun x => Real.exp (-(∫ s in z₀..x, g s)))
+        (Real.exp (-(∫ s in z₀..z, g s)) * (-g z)) z := hint.neg.exp
+    change HasDerivAt (fun x => Real.exp (-(∫ s in z₀..x, g s))) (-g z * h z) z
+    refine h1.congr_deriv ?_
+    simp only [h]; ring
+  have hh_cont : Continuous h := continuous_iff_continuousAt.mpr fun z => (hh_deriv z).continuousAt
+  have hh_hi : ∀ z ≥ z₀, h z = z₀ ^ X * z ^ (-X) := by
+    intro z hz
+    have hlog_int : ∫ s in z₀..z, g s = X * (Real.log z - Real.log z₀) := by
+      have hcongr : ∫ s in z₀..z, g s = ∫ s in z₀..z, X / s := by
+        apply intervalIntegral.integral_congr
+        intro s hs; rw [uIcc_of_le hz] at hs; exact hg_hi s hs.1
+      rw [hcongr]
+      have hderiv : ∀ s ∈ uIcc z₀ z, HasDerivAt (fun x => X * Real.log x) (X / s) s := by
+        intro s hs; rw [uIcc_of_le hz] at hs
+        have hs_pos : 0 < s := lt_of_lt_of_le hz₀_pos hs.1
+        refine ((Real.hasDerivAt_log hs_pos.ne').const_mul X).congr_deriv ?_; ring
+      have hint : IntervalIntegrable (fun s => X / s) volume z₀ z := by
+        apply ContinuousOn.intervalIntegrable; rw [uIcc_of_le hz]
+        exact ContinuousOn.div continuousOn_const continuousOn_id
+          (fun s hs => (lt_of_lt_of_le hz₀_pos hs.1).ne')
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]; ring
+    simp only [h, hlog_int]
+    have hz_pos : 0 < z := lt_of_lt_of_le hz₀_pos hz
+    rw [Real.rpow_def_of_pos hz₀_pos, Real.rpow_def_of_pos hz_pos, ← Real.exp_add]
+    congr 1; ring
+  have hh_z₀ : h z₀ = 1 := by simp only [h, intervalIntegral.integral_same, neg_zero, Real.exp_zero]
+  set C₀ : ℝ := ∫ s in (0 : ℝ)..1, h s
+  have hC₀_pos : 0 < C₀ :=
+    intervalIntegral.integral_pos zero_lt_one hh_cont.continuousOn
+      (fun s _ => (hh_pos s).le) ⟨0, left_mem_Icc.mpr zero_le_one, hh_pos 0⟩
+  set κ : ℝ := 1 / (2 * (C₀ + h 1 / (m : ℝ)))
+  have hκ_pos : 0 < κ := by
+    have : 0 < C₀ + h 1 / (m : ℝ) := add_pos hC₀_pos (div_pos (hh_pos 1) hmpos)
+    positivity
+  let P : ℝ → ℝ := fun z => 1 - κ * ∫ s in (0 : ℝ)..z, h s
+  let P' : ℝ → ℝ := fun z => -κ * h z
+  let P'' : ℝ → ℝ := fun z => κ * g z * h z
+  have hP0 : P 0 = 1 := by simp [P]
+  have hP1 : P 1 = 1 - κ * C₀ := rfl
+  have hP1_pos : 0 < P 1 := by
+    rw [hP1]
+    have hden : 0 < C₀ + h 1 / (m : ℝ) := add_pos hC₀_pos (div_pos (hh_pos 1) hmpos)
+    have h1 : κ * C₀ < 1 / 2 := by
+      simp only [κ]
+      rw [show 1 / (2 * (C₀ + h 1 / (m : ℝ))) * C₀ = C₀ / (2 * (C₀ + h 1 / (m : ℝ))) by ring,
+        div_lt_iff₀ (by linarith)]
+      have : 0 < h 1 / (m : ℝ) := div_pos (hh_pos 1) hmpos
+      linarith
+    linarith
+  have hP1_lt1 : P 1 < 1 := by rw [hP1]; linarith [mul_pos hκ_pos hC₀_pos]
+  have hP_deriv : ∀ z : ℝ, HasDerivAt P (P' z) z := by
+    intro z
+    have hint : HasDerivAt (fun x => ∫ s in (0 : ℝ)..x, h s) (h z) z :=
+      intervalIntegral.integral_hasDerivAt_right (hh_cont.intervalIntegrable 0 z)
+        (hh_cont.stronglyMeasurableAtFilter volume (nhds z)) hh_cont.continuousAt
+    refine ((hasDerivAt_const z (1 : ℝ)).sub (hint.const_mul κ)).congr_deriv ?_
+    simp only [P']; ring
+  have hP'_deriv : ∀ z : ℝ, HasDerivAt P' (P'' z) z := fun z => by
+    refine ((hh_deriv z).const_mul (-κ)).congr_deriv ?_
+    simp only [P'']; ring
+  have hP'_neg : ∀ z ∈ Icc (0 : ℝ) 1, P' z < 0 := fun z _ => by
+    simp only [P']; exact mul_neg_of_neg_of_pos (by linarith) (hh_pos z)
+  have hP''_cont : ContinuousOn P'' (Icc 0 1) :=
+    ((continuous_const.mul hg_cont).mul hh_cont).continuousOn
+  obtain ⟨M, inv, hMm, hMn, hMa, hinvP, hf_val, _, hE_val⟩ :=
+    smoothMarket_of_invDemand m n₀ hm hn₀ P P' P'' hP0 hP1_pos hP1_lt1
+      hP_deriv hP'_deriv hP'_neg hP''_cont
+  have hpsi_a_pos : 0 < M.toMarket.psi M.a := by
+    unfold Market.psi
+    rw [M.hF_a, sub_zero, hMm, hMa, hf_val 1 (right_mem_Icc.mpr zero_le_one)]
+    have hP'1_ne : P' 1 ≠ 0 := (hP'_neg 1 (right_mem_Icc.mpr zero_le_one)).ne
+    rw [show 1 / ((m : ℝ) * (-1 / P' 1)) = -P' 1 / (m : ℝ) by field_simp]
+    simp only [P', hP1]
+    have hden : C₀ + h 1 / (m : ℝ) ≠ 0 := (add_pos hC₀_pos (div_pos (hh_pos 1) hmpos)).ne'
+    rw [show 1 - κ * C₀ - -(-κ * h 1) / (m : ℝ) = 1 - κ * (C₀ + h 1 / (m : ℝ)) by ring]
+    simp only [κ]
+    have : 1 / (2 * (C₀ + h 1 / (m : ℝ))) * (C₀ + h 1 / (m : ℝ)) = 1 / 2 := by
+      rw [one_div, mul_inv, mul_assoc, inv_mul_cancel₀ hden, mul_one, one_div]
+    linarith
+  have hE_bound : ∀ v ∈ Icc M.a 1, curvatureE M v ∈ Icc 0 X := by
+    intro v hv
+    set z := 1 - M.F v
+    have hz : z ∈ Icc (0 : ℝ) 1 := by
+      have hFv := M.toMarket.F_mem_Icc hv
+      exact ⟨by linarith [hFv.2], by linarith [hFv.1]⟩
+    have hPz : P z = v := by rw [← hinvP]; exact inv.hP_left v hv
+    rw [← hPz, hE_val z hz]
+    have hneg_eq : -z * P'' z / P' z = z * g z := by
+      simp only [P', P'']
+      have hhne : h z ≠ 0 := (hh_pos z).ne'
+      have hκne : κ ≠ 0 := hκ_pos.ne'
+      field_simp
+    rw [hneg_eq, hsg_eq z hz.1]
+    exact hE_mem z
+  -- Set q_lo = z₀ / m, q_hi = u * q_lo and reduce J_secant directly to sh_power_secant_gt_tangent
+  set q_lo : ℝ := z₀ / (m : ℝ)
+  set q_hi : ℝ := u * q_lo
+  have hq_lo_pos : 0 < q_lo := div_pos hz₀_pos hmpos
+  have hq_lt : q_lo < q_hi := by simp only [q_hi]; nlinarith
+  have hmq_lo : (m : ℝ) * q_lo = z₀ := mul_div_cancel₀ _ hmpos.ne'
+  have hmq_hi : (m : ℝ) * q_hi < 1 := by
+    rw [show (m : ℝ) * q_hi = u * z₀ by simp only [q_hi, q_lo]; field_simp, huz₀]
+    norm_num
+  have hsum_q : q_hi + ((m : ℝ) - 1) * q_lo = z₁ := by
+    simp only [q_hi, q_lo, z₁]; field_simp; ring
+  have harg1 : q_lo + ((m : ℝ) - 1) * q_lo = z₀ := by rw [← hmq_lo]; ring
+  set c : ℝ := κ * z₀ ^ X / (X - 1)
+  have hc_pos : 0 < c := div_pos (mul_pos hκ_pos (Real.rpow_pos_of_pos hz₀_pos X)) hX1
+  have hP_diff : P z₁ - P z₀ = c * (z₁ ^ (1 - X) - z₀ ^ (1 - X)) := by
+    have hsub : P z₁ - P z₀ = -κ * ∫ s in z₀..z₁, h s := by
+      simp only [P]
+      have hadd := intervalIntegral.integral_add_adjacent_intervals
+        (hh_cont.intervalIntegrable (μ := volume) 0 z₀)
+        (hh_cont.intervalIntegrable (μ := volume) z₀ z₁)
+      rw [← hadd]; ring
+    rw [hsub]
+    have hcongr : ∫ s in z₀..z₁, h s = ∫ s in z₀..z₁, z₀ ^ X * s ^ (-X) := by
+      apply intervalIntegral.integral_congr
+      intro s hs; rw [uIcc_of_le hz₀_lt_z₁.le] at hs; exact hh_hi s hs.1
+    rw [hcongr]
+    have hderiv : ∀ s ∈ uIcc z₀ z₁,
+        HasDerivAt (fun x => (z₀ ^ X / (1 - X)) * x ^ (1 - X)) (z₀ ^ X * s ^ (-X)) s := by
+      intro s hs; rw [uIcc_of_le hz₀_lt_z₁.le] at hs
+      have hs_pos : 0 < s := lt_of_lt_of_le hz₀_pos hs.1
+      refine ((Real.hasDerivAt_rpow_const (Or.inl hs_pos.ne')).const_mul
+        (z₀ ^ X / (1 - X))).congr_deriv ?_
+      have h1X : 1 - X ≠ 0 := by linarith
+      rw [show (1 - X : ℝ) - 1 = -X by ring]; field_simp
+    have hint : IntervalIntegrable (fun s => z₀ ^ X * s ^ (-X)) volume z₀ z₁ := by
+      apply ContinuousOn.intervalIntegrable; rw [uIcc_of_le hz₀_lt_z₁.le]
+      exact continuousOn_const.mul (ContinuousOn.rpow_const continuousOn_id
+        (fun s hs => Or.inl (lt_of_lt_of_le hz₀_pos hs.1).ne'))
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
+    simp only [c]
+    have h1X : 1 - X ≠ 0 := by linarith
+    have hX1' : X - 1 ≠ 0 := hX1.ne'
+    field_simp; ring
+  have hJ_pos : 0 < J_secant m inv.P (invDemandDeriv M.toMarket inv) q_lo q_hi := by
+    have hP'_at_z₀ : invDemandDeriv M.toMarket inv z₀ = -κ := by
+      unfold invDemandDeriv
+      rw [hinvP, hf_val z₀ ⟨hz₀_pos.le, hz₀_lt1.le⟩]
+      simp only [P', hh_z₀, mul_one]
+      have hκne : κ ≠ 0 := hκ_pos.ne'
+      field_simp
+    have hκ_eq : κ = c * (X - 1) * z₀ ^ (-X) := by
+      simp only [c]
+      have hz_inv : z₀ ^ X * z₀ ^ (-X) = 1 := by
+        rw [← Real.rpow_add hz₀_pos, add_neg_cancel, Real.rpow_zero]
+      have hX1' : X - 1 ≠ 0 := hX1.ne'
+      calc κ = κ * (z₀ ^ X * z₀ ^ (-X)) := by rw [hz_inv, mul_one]
+        _ = κ * z₀ ^ X / (X - 1) * (X - 1) * z₀ ^ (-X) := by field_simp
+    have hderiv_g : deriv (sh_g X m q_lo) q_lo = z₀ ^ (1 - X) + q_lo * (1 - X) * z₀ ^ (-X) := by
+      rw [(sh_g_hasDerivAt hm hq_lo_pos).deriv, ← hmq_lo,
+        Real.mul_rpow hmpos.le hq_lo_pos.le, Real.mul_rpow hmpos.le hq_lo_pos.le]
+      have hm_pow : (m : ℝ) ^ (1 - X) = (m : ℝ) * (m : ℝ) ^ (-X) := by
+        rw [show (1 - X : ℝ) = 1 + (-X) by ring, Real.rpow_add hmpos, Real.rpow_one]
+      have hq_pow : q_lo * q_lo ^ (-X) = q_lo ^ (1 - X) := by
+        rw [show (1 - X : ℝ) = 1 + (-X) by ring, Real.rpow_add hq_lo_pos, Real.rpow_one]
+      rw [hm_pow]
+      calc (m : ℝ) ^ (-X) * ((m : ℝ) + 1 - X) * q_lo ^ (1 - X)
+          = (m : ℝ) * (m : ℝ) ^ (-X) * q_lo ^ (1 - X) +
+            (1 - X) * (m : ℝ) ^ (-X) * (q_lo * q_lo ^ (-X)) := by rw [hq_pow]; ring
+        _ = (m : ℝ) * (m : ℝ) ^ (-X) * q_lo ^ (1 - X) +
+            q_lo * (1 - X) * ((m : ℝ) ^ (-X) * q_lo ^ (-X)) := by ring
+    have hJ_eq : J_secant m inv.P (invDemandDeriv M.toMarket inv) q_lo q_hi =
+        c * ((sh_g X m q_lo (u * q_lo) - sh_g X m q_lo q_lo) / ((u - 1) * q_lo) -
+          deriv (sh_g X m q_lo) q_lo) := by
+      unfold J_secant cournotRevOf d_t_Pi
+      rw [hinvP, hsum_q, harg1, hP'_at_z₀]
+      have hq_sub : q_hi - q_lo = (u - 1) * q_lo := by simp only [q_hi]; ring
+      have hq_ne : (u - 1) * q_lo ≠ 0 := (mul_pos (by linarith) hq_lo_pos).ne'
+      have hg_hi : sh_g X m q_lo (u * q_lo) = q_hi * z₁ ^ (1 - X) := by
+        unfold sh_g; rw [show u * q_lo = q_hi from rfl, hsum_q]
+      have hg_lo : sh_g X m q_lo q_lo = q_lo * z₀ ^ (1 - X) := by
+        unfold sh_g; rw [harg1]
+      rw [hq_sub, hg_hi, hg_lo, hderiv_g]
+      have hstep : (q_hi * P z₁ - q_lo * P z₀) / ((u - 1) * q_lo) - (P z₀ + q_lo * (-κ)) =
+          q_hi * (P z₁ - P z₀) / ((u - 1) * q_lo) + κ * q_lo := by
+        rw [show q_hi * P z₁ - q_lo * P z₀ = q_hi * (P z₁ - P z₀) + (q_hi - q_lo) * P z₀ by ring,
+          hq_sub, add_div, mul_div_cancel_left₀ _ hq_ne]
+        ring
+      rw [hstep, hP_diff, hκ_eq]
+      have hq_sub' : q_hi = q_lo + (u - 1) * q_lo := by simp only [q_hi]; ring
+      field_simp [hq_ne]
+      rw [hq_sub']
+      ring
+    rw [hJ_eq]
+    exact mul_pos hc_pos (sub_pos.mpr (sh_power_secant_gt_tangent hm hX hq_lo_pos hu_ge))
+  exact ⟨M, inv, q_lo, q_hi, hMm, hMn, by rw [hMa]; exact hP1_pos, hpsi_a_pos,
+    hE_bound, hq_lo_pos, hq_lt, hmq_hi, hJ_pos⟩
+
 end AuctionCompetition

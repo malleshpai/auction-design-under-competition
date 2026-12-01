@@ -294,14 +294,16 @@ and all SR strategies induce the same effective distributions on $(r_j,1]$, henc
 \end{enumerate}
 \end{proposition}
 
-Part~(ii) recovers the single-deviator cutoff of \citeasnoun{burguet} (explicitly characterized in \eqref{eq:w} and \eqref{eq:w_rev} in Appendix~\ref{app:visits}). The logic is straightforward: a buyer with value just above $r_1>\rho$ earns nearly zero surplus at seller $1$ and therefore strictly prefers a rival. Only types above the indifference cutoff $w$ visit seller $1$, and because all sellers are efficient above $w$, indifference forces equal effective distributions $F_j=A$ there.
+The proof has two steps. First, under $\SPA(r_j)$, a visitor's realized surplus equals her VCG marginal contribution to reserve-truncated welfare. Differentiating the expected truncated welfare $\Phi(\theta)$ in \eqref{eq:pot} directly via Fubini's theorem gives the directional derivative $n\sum_{j=1}^m\int_a^1(\tilde\theta_j(v)-\theta_j(v))s_j(v)f(v)\,dv$. Since each $F_j$ is affine in $\theta$ and $y\mapsto -y^n$ is strictly concave, $\Phi$ is concave; therefore a visit strategy is SR (i.e.\ places weight only on surplus-maximizing sellers) if and only if every directional derivative at $\theta$ is nonpositive, which is equivalent to maximizing $\Phi$. Existence then follows from weak-$*$ compactness, and strict concavity of $y\mapsto -y^n$ pins down unique effective distributions $F_j$ on $(r_j,1]$.
+
+Part~(ii) recovers the single-deviator cutoff of \citeasnoun{burguet} (explicitly characterized in \eqref{eq:w} and \eqref{eq:w_rev} in Appendix~\ref{app:visits}). A buyer with value just above $r_1>\rho$ earns nearly zero surplus at seller~$1$ and therefore strictly prefers a rival; only types above the indifference cutoff $w$ visit seller~$1$, where efficiency across all sellers forces $F_j=A$. Raising $w$ strictly widens seller~$1$'s surplus relative to rivals at the cutoff, so the cutoff surplus-gap equation is strictly monotone and pins down a unique $w$ that varies continuously and monotonically with $r_1$.
 
 \subsection{Uniqueness after Any Unilateral Deviation}
 
 When a seller introduces a pooling interval, a pooled buyer's winning probability depends on the mass of buyers \emph{below} her inside the pool as well as those above her. This breaks the marginal-contribution property, so the welfare potential of Proposition~\ref{prop:pot} no longer applies, and existing uniqueness proofs for competing auctions \citep{burguet,virag2010competing} do not carry over. Nevertheless, existence holds for arbitrary mechanism profiles and uniqueness still holds for any unilateral deviation in $\M$.
 
 \begin{proposition}[\textsc{Existence, Uniqueness, and Localization}]\label{prop:unique}
-After any mechanism profile in $\M^m$, an SR visit strategy exists. Moreover, if all rivals post $\SPA(\rho)$ for some $\rho\in[0,1)$ and seller $1$ posts any hierarchical mechanism $(r_1,\cP)\in\M$, then:
+After any mechanism profile in $\M^m$, an SR visit strategy exists. Further, if all rivals post $\SPA(\rho)$ for some $\rho\in[0,1)$ and seller $1$ posts any hierarchical mechanism $(r_1,\cP)\in\M$, then:
 \begin{enumerate}[(i)]
 \item In every SR continuation, all $m-1$ rivals induce the same effective distribution $F_{\mathrm{riv}}$ on $[\rho,1]$ (hence the same winning probability $x_{\mathrm{riv}}$ and surplus $s_{\mathrm{riv}}$).
 \item Every SR continuation induces the same effective distribution $F_1$ on $[\min\{r_1,\rho\},1]$ and the same $F_{\mathrm{riv}}$ on $[\rho,1]$, hence the same allocations, buyer surpluses, seller revenues, and visit probabilities almost everywhere above $\max\{\min\{r_1,\rho\},a\}$.
@@ -309,7 +311,7 @@ After any mechanism profile in $\M^m$, an SR visit strategy exists. Moreover, if
 \end{enumerate}
 \end{proposition}
 
-The uniqueness argument compares two candidate continuations $(F_1,\sigma)$ and $(\tilde F_1,\tilde\sigma)$, where $\sigma:=s_1-s_{\mathrm{riv}}$ is seller $1$'s surplus advantage. Writing $\Delta F:=\tilde F_1-F_1$ and $\Delta\sigma:=\tilde\sigma-\sigma$, we have $\Delta\sigma(\min\{r_1,\rho\})=0$ and $\Delta F(1)=0$. Off the pools, $\Delta F>0$ means seller $1$ is less congested (and rivals more congested) in the second continuation, so $\Delta\sigma'>0$; conversely, $\Delta\sigma>0$ means buyers weakly favor seller $1$ in the second continuation, so $\Delta F'\ge 0$. Thus a pair $(\Delta F,\Delta\sigma)$ in the positive quadrant $(\Delta F>0,\Delta\sigma\ge 0)$ stays positive across any gap between pools. Across a pool, the pooled winning probability $\bar x$ depends on $F_1$ at both ends of the pool, so $(\Delta F,\Delta\sigma)$ can flip sign from positive to negative, but it can never return to $(0,0)$: if $\Delta\bar x\ge 0$ it remains positive, while if $\Delta\bar x<0$ then $\Delta F$ must turn negative at the top of the pool, forcing $\Delta\sigma$ negative as well. Because $\Delta F(1)=0$, the pair cannot be signed anywhere and must remain identically zero. Localization in part~(iii) follows because $\sigma$ is convex wherever $\sigma>0$ and concave on pools and on shed gaps where $\sigma<0$ (Appendix~\ref{app:visits}, Lemma~\ref{lem:loc_detail}, records the finer sub-interval structure used in the proofs).
+To prove uniqueness, compare two SR continuations $(F_1,\sigma)$ and $(\tilde F_1,\tilde\sigma)$, where $\sigma:=s_1-s_{\mathrm{riv}}$ is seller~$1$'s surplus advantage, and set $\Delta F:=\tilde F_1-F_1$ and $\Delta\sigma:=\tilde\sigma-\sigma$ (with $\Delta\sigma(\min\{r_1,\rho\})=0$ and $\Delta F(1)=0$). The argument tracks the single product $\Psi(v):=\Delta F(v)\,\Delta\sigma(v)$. By sequential rationality, types shift weakly towards whichever continuation gives seller~$1$ a higher surplus advantage, so $\Delta F'\,\Delta\sigma\ge 0$ a.e.\ everywhere and therefore $\Psi'\ge\Delta F\,\Delta\sigma'$ a.e. Off the pools, less congestion at seller~$1$ (i.e.\ $\Delta F>0$) raises seller~$1$'s winning probability and lowers rivals', giving $\Delta F\,\Delta\sigma'>0$ strictly wherever $\Delta F\ne 0$. Hence $\Psi$ is nondecreasing across every gap between pools and turns strictly positive as soon as $\Delta F$ departs from zero. Across a pool, the pooled winning probability $\bar x$ depends on $F_1$ at both endpoints, so $(\Delta F,\Delta\sigma)$ can either stay in the same quadrant (if $\Delta\bar x>0$) or flip sign from $(+,+)$ to $(-,-)$ (if $\Delta\bar x\le 0$, forcing $\Delta F$ to cross zero inside the pool, above which $\Delta\sigma'<0$ drives $\Delta\sigma<0$ as well)---in both cases exiting the pool with $\Psi=\Delta F\,\Delta\sigma>0$. That collides with $\Psi(1)=0$, forcing $\Delta F=\Delta\sigma\equiv 0$. Localization in part~(iii) then follows because $\sigma$ is convex wherever $\sigma>0$ and concave on pools and on shed gaps where $\sigma<0$ (Appendix~\ref{app:visits}, Lemma~\ref{lem:loc_detail}, records the finer sub-interval structure used in the proofs).
 
 \subsection{Anatomy of a Single Interior Pool}
 
@@ -404,13 +406,13 @@ Suppose rivals post $\SPA(\rho)$ with $\rho\in[0,1)$, and seller $1$ deviates to
 \begin{equation}\label{eq:pathrev}
 R_1 = n\rho\,t_0(1-q_0)^{n-1} + \int_0^{q_0} \Pi\bigl(t(q),q\bigr)\,W(dq) - \ell,
 \end{equation}
-where $\ell\ge 0$ is the extra rent left to strictly preferring buyers at the bottom of the market ($\ell=0$ whenever all of seller $1$'s customers are indifferent). Moreover, Border's feasibility constraint \eqref{eq:border} together with sequential rationality implies
+where $\ell\ge 0$ is the extra rent left to strictly preferring buyers at the bottom of the market ($\ell=0$ whenever all of seller $1$'s customers are indifferent). Further, Border's feasibility constraint \eqref{eq:border} together with sequential rationality implies
 \begin{equation}\label{eq:borderq}
 \int_0^q \bigl(t(u)-u\bigr)(1-u)^{n-2}\,du \le 0 \qquad \text{for all } q\in[0,q_0].
 \end{equation}
 \end{proposition}
 
-Proposition~\ref{prop:path} follows from integrating the rent-extraction formula \eqref{eq:payoffs} by parts in $q$ (Appendix~\ref{app:interim}, where Lemma~\ref{lem:path_detail} defines $\ell$ explicitly and records the exact bottom-boundary identities used in the covered-market proof). Every customer who is indifferent between seller $1$ and a rival keeps the surplus she would earn at a rival, which depends only on the rival's quantity schedule $q(\cdot)$. Subtracting that surplus from total value created at seller $1$ leaves the Cournot rectangle $\Pi(t(q),q)$ at each rival quantity level $q$, weighted by $W(dq)$, plus the baseline revenue $n\rho\,t_0(1-q_0)^{n-1}$ collected at the rivals' reserve. The family of inequalities \eqref{eq:borderq} reflects Border's constraint \eqref{eq:border} in quantity coordinates: on weighted average, a seller with one unit cannot allocate more than his rivals to the highest types in the market.
+Proposition~\ref{prop:path} follows from a Bulow--Roberts style accounting of rival-threshold payments (Appendix~\ref{app:interim}, where Lemma~\ref{lem:path_detail} defines $\ell$ explicitly and records the exact bottom-boundary identities used in the covered-market proof). To see why, note that every indifferent visitor of type $v\ge\hat v$ at seller~$1$ (above the strict-preference segment, if any) earns the same winning probability $F_{\mathrm{riv}}(v)^{n-1}$ and surplus $s_{\mathrm{riv}}(v)$ as at a rival's $\SPA(\rho)$, and therefore makes the exact same expected payment: she pays $\rho$ whenever all $n-1$ rival draws fail to beat $\rho$ (probability $(1-q_0)^{n-1}$, since rivals receive no visitors in $[\rho,\hat v)$), and otherwise pays the highest of $n-1$ rival draws $u\in(\hat v,v]$ whenever it lands below $v$. Integrating over seller~$1$'s visitors and swapping the order of integration via Fubini's theorem conditions on the rival threshold $u$---corresponding to rival quantile $1-q$, with measure $\frac{1}{n}W(dq)$: all $T(u)=t(q)$ of seller~$1$'s visitors above $u$ pay $u=P(t(q)+(m-1)q)$, producing the Cournot revenue rectangle $\Pi(t(q),q)$, plus the baseline reserve payment $n\rho\,t_0(1-q_0)^{n-1}$ (less any extra rent $\ell\ge 0$ left to strictly preferring buyers below $\hat v$). Meanwhile, rewriting Border's inequality \eqref{eq:border} in quantity coordinates and applying the concavity of the sale-probability curve $u\mapsto 1-(1-u)^n$ gives \eqref{eq:borderq}: on weighted average, a seller with one unit cannot allocate more than his rivals to the highest types in the market.
 
 \subsection{Interior Pools}
 
@@ -431,15 +433,15 @@ where $t(q)$ is a nondecreasing staircase with $t(q)=q$ off the bands, and on ea
 \end{enumerate}
 \end{theorem}
 
-The argument for part~(ii) is short once the representation is in hand. When $\psi_m$ is nondecreasing, Cournot marginal revenue $\mathrm{MR}(z):=\psi_m(P(z))$ is nonincreasing in $z$. Because $P'(z)<0$, for any $s,q$ with $z=s+(m-1)q$ we have $\partial_t\Pi(s,q)=\mathrm{MR}(z)+\frac{m-1}{m}(s-q)P'(z)$, which lies below $\mathrm{MR}(mq)$ for $s\ge q$ and above it for $s\le q$. Integrating $s$ from $q$ to $t$ gives the diagonal tangent bound
+To see why part~(ii) holds, note that monotonicity of $\psi_m$ means Cournot marginal revenue $\mathrm{MR}(z):=\psi_m(P(z))$ is nonincreasing in total quantity $z$. Since $P'(z)<0$, for any $s,q$ with $z=s+(m-1)q$ we have $\partial_t\Pi(s,q)=\mathrm{MR}(z)+\frac{m-1}{m}(s-q)P'(z)$, which sits below $\mathrm{MR}(mq)$ for $s\ge q$ and above it for $s\le q$. Integrating $s$ from $q$ to $t$ yields the diagonal tangent bound
 \begin{equation}\label{eq:tangent_body}
 \Pi(t,q) - \Pi(q,q) \le \psi_m\bigl(P(mq)\bigr)\,\bigl(t - q\bigr).
 \end{equation}
-Writing $\mathcal E(q):=(n-1)\int_0^q (t(u)-u)(1-u)^{n-2}\,du$, we have $\mathcal E\le 0$ everywhere by \eqref{eq:borderq}, and Border's condition binds off the bands, so $\mathcal E$ vanishes at both ends of every merged band $[\underline q,\bar q]$ (which yields \eqref{eq:zeromean}). Substituting \eqref{eq:tangent_body} into \eqref{eq:cournotD} and integrating by parts on each merged band gives
+Letting $\mathcal E(q):=(n-1)\int_0^q (t(u)-u)(1-u)^{n-2}\,du$, we have $\mathcal E\le 0$ everywhere by \eqref{eq:borderq}; off the bands Border's condition binds, so $\mathcal E$ vanishes at both ends of every merged band $[\underline q,\bar q]$ (which is \eqref{eq:zeromean}). Substituting \eqref{eq:tangent_body} into \eqref{eq:cournotD} and integrating by parts on each merged band therefore gives
 \[
 D \le n\sum \int_{\underline q}^{\bar q} \psi_m\bigl(P(mq)\bigr)\,d\mathcal E(q) = -n\sum \int_{\underline q}^{\bar q} \mathcal E(q)\,d\psi_m\bigl(P(mq)\bigr) \le 0,
 \]
-since $q\mapsto\psi_m(P(mq))$ is nonincreasing. Intuitively, a pool causes the seller to supply too little against the top of each band (where marginal revenue is high) and too much against the bottom (where marginal revenue is low), with zero net change in weighted supply; under monotone Cournot marginal revenue, such misadjustments cannot pay.
+because $q\mapsto\psi_m(P(mq))$ is nonincreasing. In words, a pool makes the seller supply too little against the top of each band (where marginal revenue is high) and too much against the bottom (where marginal revenue is low), with zero net change in weighted supply; under monotone Cournot marginal revenue, such misadjustments cannot pay.
 
 The same tangent-and-Border argument applies to any deviation with $r_1\ge\rho$ that leaves seller $1$ with weakly less traffic than a rival, whether rivals' reserve is slack or binding.
 
@@ -469,11 +471,7 @@ Fix any deviation $(r_1,\cP)\in\M$ with quantity path $t(\cdot)$ ending at $(q_0
 \end{align*}
 Since $t_0\le \frac{z}{m}$ for $z=t_0+(m-1)q$ on $[t_0,q_0]$ and $P'<0$, the bracket is at least $\psi_m(P(z))\ge\psi_m(a)\ge 0$, so $R^S$ is nondecreasing on $[0,\frac{1}{m}]$ and every reserve increase loses.
 
-If $t_0>\frac{1}{m}$ (the deviation gains traffic, so $q_0<\frac{1}{m}$), applying \eqref{eq:tangent_body} along the diagonal together with a covered-market lower bound on the capture rent $\ell$ (Lemma~\ref{lem:path_detail} in Appendix~\ref{app:interim}) bounds $R_1$ by the revenue of following the diagonal to $q_0$ and capturing the remaining buyers, less a Border convexity penalty. Comparing this bound to candidate revenue $R^*$ at $\rho^*$ reduces to the elementary inequality
-\[
-\frac{m-1}{m}(1-q_0)^n + \frac{1}{m}\bigl((m-1)q_0\bigr)^n \ge \Bigl(\frac{m-1}{m}\Bigr)^n,
-\]
-which holds by Jensen's inequality. See Appendix~\ref{app:interim}.
+If $t_0>\frac{1}{m}$ (the deviation gains traffic, so $q_0<\frac{1}{m}$), applying the diagonal tangent bound \eqref{eq:tangent_body} on $[0,q_0]$ together with the covered-market rent bound $\ell\ge n a(\mathcal E(q_0)+\eta)$ (Lemma~\ref{lem:path_detail} in Appendix~\ref{app:interim}) yields an upper bound on $R_1$ penalized by $-n\mu\eta$, where $\mu:=\min\{a,\mathrm{MR}(mq_0)\}\ge 0$ and $\eta$ is the Border convexity gap at $(q_0,t_0)$. Meanwhile, on $[q_0,\frac{1}{m}]$, the derivative bound $(q P(mq))'=m\psi_m(P(mq))-(m-1)P(mq)\le m\,\mathrm{MR}(mq_0)-(m-1)a$ and the floor $P(mq)\ge a$ combine into the single lower bound $q P(mq)\ge\frac{a}{m}-[m\mu-(m-1)a](\frac{1}{m}-q)$. Integrating against $W(dq)$ and applying Jensen's inequality $\eta\ge m(n-1)\int_{q_0}^{1/m}(\frac{1}{m}-q)(1-q)^{n-2}\,dq$ cancels $\mu$ identically, leaving a closed-form baseline gap $\Delta_{\mathrm{base}}(q_0)$ that vanishes at $q_0=\frac{1}{m}$ and has derivative $-m(m-1)(m-2)\rho^*(\frac{1}{m}-q_0)(1-q_0)^{n-2}\le 0$ on $[0,\frac{1}{m}]$ (mirroring Case~1's $(m-2)$ term). See Appendix~\ref{app:interim}.
 \end{sketch}
 
 Theorem~\ref{thm:covered} requires no separate hypothesis that $\SPA(\rho^*)^m$ is an equilibrium of the reserve game: nonnegativity of $\psi_m$ on $[a,1]$ guarantees that $R^S(t_0)$ is globally nondecreasing on $[0,\frac{1}{m}]$, while the Case~2 bound for reserve cuts uses only $P\ge a$ (showing that reserve cuts never pay at $\rho^*$ in a covered market for any $F$). Thus $\psi_m\ge 0$ on $[a,1]$ alone suffices for $\SPA(\rho^*)^m$ to be an equilibrium of Vir\'ag's reserve game.
@@ -502,7 +500,7 @@ Suppose a common reserve $\rho\in[\max\{a,0\},1]$ binds. Then $\SPA(\rho)^m$ is 
 
 Why does an asking price strictly raise revenue at a positive binding reserve $\rho\in(0,1)$? Two forces combine.
 
-First, capturing marginal traffic at a binding reserve yields a first-order profit. A buyer just above $\rho$ earns virtually zero surplus at every rival, so pooling a narrow interval $(\rho,\beta)$ lets seller~$1$ serve an exclusive slice of mass $e$ just above $\rho$ at price $\rho$, while shedding a smaller mass of slightly higher types to rivals. To first order in $e$, the congestion effects on higher types cancel, leaving seller~$1$ with a net traffic gain of roughly $\frac{m-1}{2m}e$ at price $\rho$ and a first-order revenue gain of order $\frac{n(m-1)}{2m}\rho A(\rho)^{n-1}e$ (Appendix~\ref{app:interim} derives the exact leading coefficient in terms of $F(\beta)-F(\rho)$).
+First, capturing marginal traffic at a binding reserve yields a first-order profit equal (to leading order) to the reserve price times the extra probability of a sale. To see why, note that on the narrow affected region near $\rho$ (of quantile width $O(e)$), prices lie within $O(e)$ of $\rho$, so price variation above $\rho$ contributes only $O(e^2)$. Integrating the pure-$\rho$ Cournot terms in \eqref{eq:pathrev} by parts and substituting the pool indifference condition cancels all interior boundary terms identically, collapsing the entire revenue change to $\rho[(1-q_\rho)^n-(1-t_0)^n]+O(e^2)$---simply $\rho$ times the drop in the probability $(1-t_0)^n$ that seller~$1$ goes unsold. Because pooling mass $e$ just above $\rho$ sheds $\frac{m+1}{2m}e$ of slightly higher types to rivals and nets $t_0-q_\rho=\frac{m-1}{2m}e+O(e^2)$ extra traffic, the leading gain is $\frac{n(m-1)}{2m}\rho A(\rho)^{n-1}e>0$ (Appendix~\ref{app:interim} derives the exact leading coefficient in terms of $F(\beta)-F(\rho)$).
 
 Second, pooling is essential to hold that captured segment in place. If seller~$1$ keeps reserve $\rho$ without pooling and tries to attract an exclusive slice of buyers just above $\rho$, the extra traffic congests his auction and lowers the winning probability of the lowest types near $\rho$ below his rivals' winning probability; those types defect back to rivals and capture unravels from below. Pooling $(\rho,\beta)$ equalizes winning probabilities across the captured segment, matching rivals' flat winning probability and keeping the captured buyers at seller~$1$.
 
@@ -525,7 +523,9 @@ One might therefore wonder whether asymmetric standard auctions survive once poo
 Suppose $m=2$ and $a=0$. Consider any sequence of asymmetric profiles $\bigl(\SPA(r_{L,n}),\SPA(r_{H,n})\bigr)$ with $r_{L,n}\to r_L$ and $r_{H,n}\to r_H$ as $n\to\infty$, where $0\le r_L<r_H<1$ and $\psi_1(r_H)<0$. For all sufficiently large $n$, seller $L$ strictly increases his revenue by raising his reserve to some $v_{0,n}\in(r_{L,n},r_{H,n})$ and adding a single pooling interval straddling the indifference cutoff $w_n$.
 \end{theorem}
 
-For any regular distribution $F$, $\psi_1(r_H)<0$ simply means that $r_H$ lies strictly below the monopoly reserve. In particular, at the limiting asymmetric reserve equilibrium of \citeasnoun{he2026}, $\psi_2(r_H)=0$ implies $\psi_1(r_H)=-r_H<0$, so that equilibrium fails in $\M$ for every regular distribution once $n$ is sufficiently large. The economic motive echoes Theorem~\ref{thm:bind}: wherever a seller's exclusive buyers meet shared buyers at a type with negative monopoly virtual valuation, a narrow pool across the cutoff lets him raise his reserve on his captive block without losing the shared buyers near $w_n$ (Appendix~\ref{app:interim} gives the exact $O(1/n)$-scale construction and its closed-form limiting gain).
+For any regular distribution $F$, $\psi_1(r_H)<0$ simply means that $r_H$ lies strictly below the monopoly reserve. In particular, at the limiting asymmetric reserve equilibrium of \citeasnoun{he2026}, $\psi_2(r_H)=0$ implies $\psi_1(r_H)=-r_H<0$, so that equilibrium fails in $\M$ for every regular distribution once $n$ is sufficiently large.
+
+To see how the proof works---and why $\psi_1(r_H)<0$ rather than $\psi_2(r_H)$ governs the deviation---note first why a pure reserve increase fails in the reserve game: raising $r_{L,n}$ alone shifts the indifference cutoff $w_n$ upwards, leaking half of the inframarginal price increase to seller~$H$ so that the trade-off sits at $\psi_2(r_H)=0$. By contrast, seller~$L$ raises his reserve to $v_{0,n}$ (within $O(1/n)$ of $r_H$) and adds a pooling interval $(\hat v_n,\beta_n)$ of width $O(1/n)$ straddling $w_n$. The pool holds the upper band edge $v_{a,n}$ fixed and insulates the shared market above $v_{a,n}$. As $n\to\infty$, buyer rents on seller~$L$'s captive block vanish at rate $O(A_n^n/n)=o(A_n^n)$ (where $A_n:=1-q_{w_n}$), and the boundary reserve terms cancel pre-limit against the captive-block revenues at $w_n$ and $\hat v_n$. That leaves only two $O(A_n^n)$ effects: lost sales $-r_H\tilde F_{L,n}(v_{0,n})^n$ from excluding types below $v_{0,n}$, versus higher inframarginal payments from types near $r_H$. For a small scaled pool half-width $u>0$, these two effects equal $\bigl[-r_H\frac{u^2}{6}+\frac{1-F(r_H)}{f(r_H)}\frac{u^2}{6}+O(u^4)\bigr]A_n^n=-\frac{u^2}{6}\psi_1(r_H)A_n^n+O(u^4)A_n^n>0$: insulating the cutoff restores Myerson's monopoly reserve trade-off (Appendix~\ref{app:interim} gives the exact $O(1/n)$-scale construction and its closed-form limiting gain).
 
 Two qualifications are worth noting. First, the revenue gains in both Theorem~\ref{thm:bind} (scaling as $A(\rho)^{n-1}$) and Theorem~\ref{thm:asym} (scaling as $(1-q_{w_n})^n$) are strictly positive at every finite $n$ yet vanish geometrically as $n\to\infty$, reflecting the rapid disappearance of market power near the bottom when buyers are plentiful. Second, Theorem~\ref{thm:asym} leaves open asymmetric profiles with $m\ge 3$, binding asymmetric reserves when $a>0$, and sequences whose reserves converge to a common limit ($r_L=r_H$) or to a limit with $\psi_1(r_H)\ge 0$. What equilibrium replaces standard auctions when reserves bind remains an open question.
 
@@ -558,47 +558,29 @@ Several natural questions remain open for future work. Firstly, characterizing e
 
 \subsection{Standard Auctions: A Potential Game}
 
-\begin{lemma}[\textsc{Surplus Equals Marginal Contribution}]\label{lem:vcg}
-For a finite set $S$ of buyers at $\SPA(r)$ with valuations $(v_k)_{k\in S}$, define $\widetilde W(S):=(\max_{k\in S}v_k-r)^+$ (with $\widetilde W(\emptyset):=0$). Under truthful bidding, the realized surplus of $i\in S$ equals $\widetilde W(S)-\widetilde W(S\setminus\{i\})$.
-\end{lemma}
-\begin{proof}
-If $v_i<\max_{k\ne i}v_k$ or $v_i<r$, buyer $i$ neither wins nor alters the maximum above $r$, so both sides vanish. If $v_i\ge r$ equals $\max_{k\ne i}v_k$, buyer $i$ pays $v_i$ upon winning (zero surplus) and removing her leaves the maximum unchanged (both sides vanish). If $v_i\ge r$ is the unique maximum, her surplus is $v_i-\max\{r,\max_{k\ne i}v_k\}=(v_i-r)-(\max_{k\ne i}v_k-r)^+$.
-\end{proof}
-
-For possibly asymmetric visit strategies $(\theta^1,\dots,\theta^n)$, let $S_j$ be the random set of visitors at seller $j$, $\widetilde W_j(S_j):=(\max_{k\in S_j}v_k-r_j)^+$, $U_i(\theta^i,\theta^{-i})$ be buyer $i$'s ex-ante expected surplus, and $F_j^i(v):=1-\int_v^1\theta_j^i(u)f(u)\,du$. Define
-\[
-\widehat\Phi(\theta^1,\dots,\theta^n) := \EV{\textstyle\sum_{j=1}^m \widetilde W_j(S_j)} = \sum_{j=1}^m \int_{r_j}^1 \Bigl[1 - \prod_{i=1}^n F_j^i(v)\Bigr]\,dv,
-\]
-using the tail-integral identity for the maximum effective bid at seller $j$. Note that $\Phi(\theta)=\widehat\Phi(\theta,\dots,\theta)$ is \eqref{eq:pot}.
-
-\begin{lemma}[\textsc{Exact Potential}]\label{lem:potential}
-For every buyer $i$ and strategies $\theta^i,\tilde\theta^i,\theta^{-i}$, we have $U_i(\theta^i,\theta^{-i})-U_i(\tilde\theta^i,\theta^{-i})=\widehat\Phi(\theta^i,\theta^{-i})-\widehat\Phi(\tilde\theta^i,\theta^{-i})$, and $\widehat\Phi$ is affine in each coordinate.
-\end{lemma}
-\begin{proof}
-By Lemma~\ref{lem:vcg}, conditional on valuations and rivals' visits, buyer $i$'s surplus is $\sum_j[\widetilde W_j(S_j)-\widetilde W_j(S_j\setminus\{i\})]$. Taking expectations gives $U_i(\theta^i,\theta^{-i})=\widehat\Phi(\theta^i,\theta^{-i})-C_{-i}(\theta^{-i})$, where $C_{-i}$ does not depend on $\theta^i$. Subtracting the same identity at $\tilde\theta^i$ gives the first claim; affinity is immediate because each $F_j^i$ is affine in $\theta^i$ and enters each product linearly.
-\end{proof}
-
-\begin{lemma}[\textsc{Derivative and Concavity}]\label{lem:deriv}
-$\Phi$ is concave, with directional derivative
+\begin{lemma}[\textsc{Concavity and Directional Derivative of $\Phi$}]\label{lem:deriv}
+The potential $\Phi$ in \eqref{eq:pot} is concave on the set of symmetric visit strategies, with directional derivative
 \[
 \frac{d}{d\epsilon}\Phi\bigl(\theta+\epsilon(\tilde\theta-\theta)\bigr)\Big|_{\epsilon=0^+} = n\sum_{j=1}^m \int_a^1 \bigl(\tilde\theta_j(v)-\theta_j(v)\bigr)\,s_j(v)\,f(v)\,dv.
 \]
 If $\theta$ and $\theta'$ induce $F_j\ne F_j'$ on a positive-measure subset of $(r_j,1)$ for some $j$, then $\Phi(\frac{\theta+\theta'}{2})>\frac{1}{2}\Phi(\theta)+\frac{1}{2}\Phi(\theta')$.
 \end{lemma}
 \begin{proof}
-Each $F_j$ is affine in $\theta$ and $y\mapsto -y^n$ is strictly concave on $[0,\infty)$, yielding concavity and the strict midpoint inequality. Writing $H_j(v):=\int_v^1(\tilde\theta_j(u)-\theta_j(u))f(u)\,du$,
+Each $F_j$ is affine in $\theta$ and $y\mapsto -y^n$ is strictly concave on $[0,\infty)$ (as $n\ge 2$), yielding concavity and the strict midpoint inequality. Writing $H_j(v):=\int_v^1(\tilde\theta_j(u)-\theta_j(u))f(u)\,du$, we have $F_j^{\theta+\epsilon(\tilde\theta-\theta)}=F_j-\epsilon H_j$, so differentiating under the integral sign and applying Fubini's theorem gives
 \begin{align*}
 \frac{d}{d\epsilon}\Bigl[-\int_{r_j}^1(F_j-\epsilon H_j)^n\,dv\Bigr]\Big|_{\epsilon=0^+}
 &= n\int_{r_j}^1 F_j(v)^{n-1}H_j(v)\,dv \\
-&= n\int_a^1\bigl(\tilde\theta_j(u)-\theta_j(u)\bigr)\,f(u)\Bigl[\int_{r_j}^{\max\{u,r_j\}} F_j(v)^{n-1}\,dv\Bigr]\,du
+&= n\int_a^1\bigl(\tilde\theta_j(u)-\theta_j(u)\bigr)\,f(u)\Bigl[\int_{r_j}^{\max\{u,r_j\}} F_j(v)^{n-1}\,dv\Bigr]\,du,
 \end{align*}
-by Fubini's theorem, and the inner bracket equals $s_j(u)$.
+and under $\SPA(r_j)$ the inner bracket equals $s_j(u)$.
 \end{proof}
 
 \begin{proof}[Proof of Proposition~\ref{prop:pot}]
-\emph{Sufficiency.} If $\theta$ maximizes $\Phi$ and buyer $i$ deviates to $\tilde\theta^i$, then by symmetry and coordinate-wise affinity of $\widehat\Phi$ the right derivative of $\epsilon\mapsto\Phi(\theta+\epsilon(\tilde\theta^i-\theta))$ at $0$ equals $n[\widehat\Phi(\tilde\theta^i,\theta,\dots,\theta)-\widehat\Phi(\theta,\dots,\theta)]\le 0$. By Lemma~\ref{lem:potential}, no buyer can profitably deviate, so $\theta$ is SR.
-
-\emph{Necessity.} If $\theta$ is SR, then $\sum_j\tilde\theta_j(v)s_j(v)\le\max_k s_k(v)=\sum_j\theta_j(v)s_j(v)$ for almost every $v$, so every directional derivative of the concave functional $\Phi$ at $\theta$ is nonpositive by Lemma~\ref{lem:deriv}. Hence $\theta$ maximizes $\Phi$.
+\emph{Equivalence with maximizing $\Phi$.} If $\theta$ is SR, then for any measurable $\tilde\theta:[a,1]\to\Delta^m$ we have $\sum_j\tilde\theta_j(v)s_j(v)\le\max_k s_k(v)=\sum_j\theta_j(v)s_j(v)$ for almost every $v$, so every directional derivative of $\Phi$ at $\theta$ is nonpositive by Lemma~\ref{lem:deriv}; concavity of $\Phi$ then implies that $\theta$ maximizes $\Phi$. Conversely, if $\theta$ maximizes $\Phi$, let $\tilde\theta:[a,1]\to\Delta^m$ be a measurable selection putting weight $1$ on a seller in $\arg\max_k s_k(v)$ (e.g.\ the lowest-indexed maximizer, measurable by continuity of each $s_k$). Evaluating the directional derivative in direction $\tilde\theta-\theta$ via Lemma~\ref{lem:deriv} gives
+\[
+n\int_a^1\Bigl[\max_k s_k(v)-\sum_{j=1}^m\theta_j(v)s_j(v)\Bigr]\,f(v)\,dv \le 0.
+\]
+Since the bracket is nonnegative everywhere and $f>0$ on $[a,1]$, we obtain $\sum_j\theta_j(v)s_j(v)=\max_k s_k(v)$ for almost every $v\in[a,1]$, i.e.\ $\theta$ is SR.
 
 \emph{Existence and uniqueness.} Equip $\Theta:=\{\theta:[a,1]\to\Delta^m\text{ measurable}\}$ with the weak-$*$ topology of $L^\infty([a,1],\Re^m)$; it is convex, compact, and metrizable. If $\theta^\ell\to\theta$, then $F_j^\ell\to F_j$ pointwise and hence uniformly by equicontinuity ($|F_j^\ell(v)-F_j^\ell(v')|\le|F(v)-F(v')|$), so $\Phi(\theta^\ell)\to\Phi(\theta)$ by dominated convergence. Thus $\Phi$ attains a maximum on $\Theta$. If two maximizers differed in $F_j$ on a positive-measure subset of $(r_j,1)$, their midpoint would achieve strictly higher $\Phi$ by Lemma~\ref{lem:deriv}, a contradiction.
 
@@ -626,7 +608,7 @@ Writing $\tilde h(w):=(w-\rho)A(w)^{n-1}-\int_{r_1}^w F_1(v;w)^{n-1}\,dv$, we ha
 We pair Proposition~\ref{prop:unique} with the finer sub-interval properties used in subsequent proofs.
 
 \begin{lemma}[\textsc{Sub-Interval Structure}]\label{lem:loc_detail}
-In the unique SR continuation of Proposition~\ref{prop:unique}, each maximal non-uniform interval above $\max\{r_1,\rho,a\}$ is a finite union of sub-intervals with constant $\theta_1\in\{0,1\}$. Moreover, every sub-interval on which seller $1$'s customers are indifferent and visit him exclusively lies inside a single pool, at most one per pool.
+In the unique SR continuation of Proposition~\ref{prop:unique}, each maximal non-uniform interval above $\max\{r_1,\rho,a\}$ is a finite union of sub-intervals with constant $\theta_1\in\{0,1\}$. Further, every sub-interval on which seller $1$'s customers are indifferent and visit him exclusively lies inside a single pool, at most one per pool.
 \end{lemma}
 
 \begin{proof}[Proof of Proposition~\ref{prop:unique} and Lemma~\ref{lem:loc_detail}]
@@ -659,24 +641,21 @@ Compare two SR continuations (denoting the second with tildes) and set $\Delta F
 \item By monotonicity of $g$, $\Delta\bar x_i>0$ if $\Delta F(\alpha_i)\ge 0$ and $\Delta F(\beta_i)\ge 0$ with one strict; $\Delta\bar x_i<0$ in the mirror case; and $\Delta\bar x_i=0$ if both vanish.
 \end{enumerate}
 
-Call $(\Delta F,\Delta\sigma)$ \emph{positive} at $v$ if $\Delta F(v)>0$ and $\Delta\sigma(v)\ge 0$, \emph{strictly positive} if both are strict, \emph{negative} / \emph{strictly negative} symmetrically, \emph{signed} if it is positive or negative, and \emph{at rest} if both vanish. Each step below has a mirror image by swapping the two continuations.
+Define the absolutely continuous product $\Psi(v):=\Delta F(v)\,\Delta\sigma(v)$ on $[\underline r,1]$. By property~(b), $\Delta F'\,\Delta\sigma=(\tilde\theta_1-\theta_1)f\,\Delta\sigma\ge 0$ a.e.\ unconditionally on $[\underline r,1]$, and therefore
+\[
+\Psi' = \Delta F'\,\Delta\sigma + \Delta F\,\Delta\sigma' \ge \Delta F\,\Delta\sigma' \qquad \text{a.e.\ on }[\underline r,1].
+\]
 
-\emph{Step 1 (gaps preserve sign).} Suppose $[u_1,u_2]$ meets no pool and $(\Delta F,\Delta\sigma)$ is positive at $u_1$, i.e.\ $\Delta F(u_1)>0$ and $\Delta\sigma(u_1)\ge 0$. Let $c:=\sup\{v\le u_2:\Delta F>0\text{ on }[u_1,v]\}$. By property~(c), $\Delta\sigma$ strictly increases on $[u_1,c)$, so $\Delta\sigma>0$ throughout $(u_1,c)$. By property~(b), $\Delta F$ is therefore nondecreasing on $[u_1,c)$, which yields $\Delta F(c)\ge\Delta F(u_1)>0$. Hence we cannot have $c<u_2$ (otherwise continuity of $\Delta F$ would contradict the definition of $c$), so $c=u_2$ and the pair is strictly positive at $u_2$ whenever $u_2>u_1$.
+\emph{Across any gap.} Let $[u_1,u_2]\subset[\underline r,1]$ ($u_1<u_2$) meet no pool, and suppose that at $u_1$ either $\Psi(u_1)>0$ or $\Delta\sigma(u_1)=0$ (so in particular $\Psi(u_1)\ge 0$). By property~(c), $\Delta F\,\Delta\sigma'\ge 0$ everywhere on $[u_1,u_2]$, with strict inequality wherever $\Delta F\ne 0$. Integrating gives $\Psi(u_2)-\Psi(u_1)\ge\int_{u_1}^{u_2}\Delta F\,\Delta\sigma'\,dv\ge 0$. Hence if $\Psi(u_1)>0$, or if $\Delta\sigma(u_1)=0$ and $\Delta F$ is not identically zero on $[u_1,u_2]$, then $\Psi(u_2)>0$; otherwise $\Delta\sigma(u_1)=0$ and $\Delta F\equiv 0$ on $[u_1,u_2]$, in which case property~(c) gives $\Delta\sigma\equiv 0$ on $[u_1,u_2]$ as well.
 
-\emph{Step 2 (pools cannot bring a signed pair to rest).} Suppose $(\Delta F,\Delta\sigma)$ is positive at $\alpha_i$. There are two cases depending on the sign of $\Delta\bar x_i$.
+\emph{Across any pool.} Consider a pool $[\alpha_i,\beta_i]$, and suppose that at $\alpha_i$ either $\Psi(\alpha_i)>0$ or $\Delta\sigma(\alpha_i)=0$. By swapping the two continuations if needed (which leaves $\Psi$ unchanged), assume without loss of generality that $\Delta F(\alpha_i)\ge 0$, and if $\Delta F(\alpha_i)=0$ also $\Delta F(\beta_i)\ge 0$. Note that if $\Delta F(\alpha_i)=0$ then $\Psi(\alpha_i)=0$ and hence $\Delta\sigma(\alpha_i)=0$, while if $\Delta F(\alpha_i)>0$ then either $\Psi(\alpha_i)>0$ or $\Delta\sigma(\alpha_i)=0$ gives $\Delta\sigma(\alpha_i)\ge 0$. There are three exhaustive cases:
+\begin{enumerate}[(1)]
+\item \emph{$\Delta F(\alpha_i)=\Delta F(\beta_i)=0$ (with $\Delta\sigma(\alpha_i)=0$).} Property~(e) gives $\Delta\bar x_i=0$, so $\Delta\sigma'=\varphi$ and $\Psi'\ge\Delta F\,\varphi\ge 0$ a.e.\ on $[\alpha_i,\beta_i]$ by property~(d). Since $\Psi(\alpha_i)=\Psi(\beta_i)=0$, we obtain $\int_{\alpha_i}^{\beta_i}\Delta F\,\varphi\,dv=0$, which forces $\Delta F\equiv 0$ on $[\max\{\alpha_i,\rho\},\beta_i]$. Because $\Delta F$ is constant on $[\alpha_i,\min\{\beta_i,\rho\}]$ by property~(a) and $\Delta F(\alpha_i)=0$, we have $\Delta F\equiv 0$ and hence $\Delta\sigma\equiv 0$ throughout $[\alpha_i,\beta_i]$.
+\item \emph{$\Delta\bar x_i>0$.} We first verify that $\Delta F\ge 0$ on $[\alpha_i,\beta_i]$. If not, let $p_0:=\inf\{v\in(\alpha_i,\beta_i]:\Delta F(v)<0\}$; by continuity $\Delta F(p_0)=0$ (with $p_0<\beta_i$) and $\Delta F\ge 0$ on $[\alpha_i,p_0]$, so property~(d) gives $\Delta\sigma'\ge\Delta\bar x_i>0$ on $[\alpha_i,p_0]$ and $\Delta\sigma(p_0)\ge\Delta\sigma(\alpha_i)\ge 0$. Because $|\varphi|\le\frac{n-1}{m-1}|\Delta F|$ and $\Delta F(p_0)=0$, continuity yields $\Delta\sigma'\ge\frac{1}{2}\Delta\bar x_i>0$ on $[p_0,p_0+\epsilon]$ for small $\epsilon>0$, forcing $\Delta\sigma>0$ and hence $\Delta F'\ge 0$ (so $\Delta F\ge 0$) on $(p_0,p_0+\epsilon]$, contradicting the definition of $p_0$. Thus $\Delta F\ge 0$ and $\Delta\sigma'\ge\Delta\bar x_i>0$ throughout $[\alpha_i,\beta_i]$, so $\Delta\sigma>0$ on $(\alpha_i,\beta_i]$ (in particular $\Delta\sigma(\beta_i)>0$) and $\Delta F$ is nondecreasing by property~(b). Since either $\Delta F(\alpha_i)>0$ (giving $\Delta F(\beta_i)\ge\Delta F(\alpha_i)>0$) or $\Delta F(\alpha_i)=0$ and $\Delta F(\beta_i)>0$ (as $\Delta\bar x_i>0$ rules out case~(1)), we conclude that $\Psi(\beta_i)>0$.
+\item \emph{$\Delta\bar x_i\le 0$ and not case~(1).} Since $\Delta F(\alpha_i)=0$ with $\Delta F(\beta_i)>0$ would give $\Delta\bar x_i>0$ by property~(e), we must have $\Delta F(\alpha_i)>0$, and then property~(e) forces $\Delta F(\beta_i)<0$. Let $z_0$ be the largest zero of $\Delta F$ on $[\alpha_i,\beta_i]$. Because $\Delta F$ is constant on $[\alpha_i,\min\{\beta_i,\rho\}]$ by property~(a) and $\Delta F(\alpha_i)>0>\Delta F(\beta_i)$, we have $\beta_i>\rho$ and $z_0>\rho$. On $(z_0,\beta_i]$, $\Delta F<0$ and $v>\rho$, so property~(d) gives $\varphi<0$ and hence $\Delta\sigma'=\Delta\bar x_i+\varphi<0$, making $\Delta F\,\Delta\sigma'>0$ strictly. Integrating $\Psi'\ge\Delta F\,\Delta\sigma'$ from $z_0$ (where $\Psi(z_0)=0$) to $\beta_i$ yields $\Psi(\beta_i)\ge\int_{z_0}^{\beta_i}\Delta F\,\Delta\sigma'\,dv>0$.
+\end{enumerate}
 
-\emph{Subcase 2a: $\Delta\bar x_i\ge 0$.} Define $c:=\sup\{v\le\beta_i:\Delta F>0\text{ on }[\alpha_i,v]\}$. By property~(d), $\Delta\sigma'=\Delta\bar x_i+\varphi\ge 0$ on $[\alpha_i,c)$, with strict inequality above $\rho$. Therefore $\Delta\sigma>0$ on $(\max\{\alpha_i,\rho\},c)$, so $\Delta F$ is nondecreasing there by property~(b); meanwhile, on $[\alpha_i,\rho]$, $\Delta F$ is constant by property~(a). Combining these gives $\Delta F(c)\ge\Delta F(\alpha_i)>0$, which forces $c=\beta_i$ and $\Delta F(\beta_i)>0$. Property~(e) then gives $\Delta\bar x_i>0$, so $\Delta\sigma'\ge\Delta\bar x_i>0$ on the pool and the pair is strictly positive at $\beta_i$.
-
-\emph{Subcase 2b: $\Delta\bar x_i<0$.} By property~(e), we must have $\Delta F(\beta_i)<0$ (since $\Delta F(\alpha_i)>0$). Let $z_0$ be the largest zero of $\Delta F$ on $[\alpha_i,\beta_i]$, so that $\Delta F<0$ on $(z_0,\beta_i]$; note that $z_0\ge\max\{\rho,a\}$ by property~(a). On $(z_0,\beta_i)$, property~(d) gives $\Delta\sigma'=\Delta\bar x_i+\varphi<0$. If $\Delta\sigma$ remained positive throughout $(z_0,\beta_i)$, then $\Delta F$ would be nondecreasing there by property~(b), contradicting $\Delta F(z_0)=0>\Delta F(\beta_i)$. Therefore $\Delta\sigma$ must turn nonpositive before $\beta_i$, and since $\Delta\sigma'<0$ on $(z_0,\beta_i)$, it is strictly negative at $\beta_i$.
-
-\emph{Step 3 (from rest across a gap).} Suppose $[u_1,u_2]$ meets no pool and $(\Delta F,\Delta\sigma)$ is at rest at $u_1$. If $\Delta F\equiv 0$ on $[u_1,u_2]$, then $\Delta\sigma\equiv 0$ there by property~(c). Otherwise, suppose without loss of generality that $\Delta F(v_0)>0$ for some $v_0\in(u_1,u_2]$, and let $J=(y_1,y_2)$ be the maximal open interval in $[u_1,u_2]$ containing $v_0$ on which $\Delta F>0$ (so $\Delta F(y_1)=0$). By property~(c), $\Delta\sigma$ strictly increases on $J$. Notice that $\Delta\sigma$ cannot be negative anywhere in $J$: if $\Delta\sigma(s)<0$ for some $s\in J$, then monotonicity of $\Delta\sigma$ would force $\Delta\sigma<0$ on $(y_1,s]$, making $\Delta F$ nonincreasing there by property~(b) and contradicting $\Delta F(s)>0=\Delta F(y_1)$. Therefore $\Delta\sigma>0$ throughout $J$, which makes $\Delta F$ nondecreasing on $J$; this forces $y_2=u_2$ and leaves the pair strictly positive at $u_2$.
-
-\emph{Step 4 (from rest across a pool).} Suppose the pair is at rest at $\alpha_i$.
-If $\Delta F(\beta_i)>0$, then $\Delta\bar x_i>0$ by property~(e). We claim $\Delta F\ge 0$ throughout $[\alpha_i,\beta_i]$. Suppose to the contrary that $\Delta F$ turns negative on $(\alpha_i,\beta_i)$, and set $p_0:=\inf\{v\in(\alpha_i,\beta_i):\Delta F(v)<0\}$. Then $\Delta F(p_0)=0$ and $\Delta F\ge 0$ on $[\alpha_i,p_0]$, so $\Delta\sigma(p_0)\ge 0$ by property~(d). Because $|\varphi|\le\frac{n-1}{m-1}|\Delta F|$ and $\Delta F(p_0)=0$, continuity implies $\Delta\sigma'\ge\frac{1}{2}\Delta\bar x_i>0$ on a neighborhood of $p_0$; this forces $\Delta\sigma>0$ and hence $\Delta F$ nondecreasing (so $\Delta F\ge 0$) on $(p_0,p_0+\epsilon)$ for small $\epsilon>0$, contradicting the definition of $p_0$. Thus $\Delta F\ge 0$ and $\Delta\sigma'\ge\Delta\bar x_i>0$ throughout $[\alpha_i,\beta_i]$, leaving the pair strictly positive at $\beta_i$. The case $\Delta F(\beta_i)<0$ is symmetric.
-
-Finally, if $\Delta F(\beta_i)=0$, then $\Delta\bar x_i=0$ by property~(e) and $\Delta\sigma'=\varphi$. Any maximal interval $J=(y_1,y_2)\subset(\alpha_i,\beta_i)$ where $\Delta F>0$ must satisfy $y_1\ge\max\{\rho,a\}$ (by property~(a)) and $\Delta F(y_1)=\Delta F(y_2)=0$, yielding the exact same contradiction as in Step~3. Hence $\Delta F=\Delta\sigma=0$ on $[\alpha_i,\beta_i]$.
-
-\emph{Step 5 (putting the pieces together).} The points $\underline r\le\alpha_1<\beta_1\le\cdots\le\alpha_{\mathcal N}<\beta_{\mathcal N}\le 1$ partition $[\underline r,1]$ into finitely many gaps and pools. At $\underline r$, we have $\Delta\sigma(\underline r)=0$, so the pair starts either at rest or signed. Steps~1--4 map $\{\text{at rest},\text{signed}\}$ into $\{\text{at rest},\text{strictly signed}\}$, so mixed quadrants never arise at partition points. If the pair were signed at any partition point, Steps~1--2 would keep it signed all the way to $v=1$, contradicting $\Delta F(1)=0$. Therefore it starts at rest at $\underline r$ and remains at rest at every partition point; applying Steps~3--4 sequentially gives $\Delta F=\Delta\sigma=0$ everywhere on $[\underline r,1]$. Rival symmetry then gives $\tilde F_{\mathrm{riv}}=F_{\mathrm{riv}}$ on $[\rho,1]$, and differentiating yields $\theta_j=F_j'/f$ a.e.\ above $\max\{\underline r,a\}$.
+\emph{Conclusion.} The points $\underline r\le\alpha_1<\beta_1\le\cdots\le\alpha_{\mathcal N}<\beta_{\mathcal N}\le 1$ partition $[\underline r,1]$ into finitely many gaps and pools. At $\underline r$, $\Delta\sigma(\underline r)=0$. By the gap and pool steps above, at every partition point $v$ either $\Psi(v)>0$ or $\Delta\sigma(v)=0$, and if $\Delta F$ were nonzero anywhere on $[\underline r,1]$, then $\Psi$ would turn strictly positive at the right endpoint of the first gap or pool where $\Delta F\not\equiv 0$ and remain strictly positive at every subsequent partition point up to $v=1$, contradicting $\Psi(1)=\Delta F(1)\Delta\sigma(1)=0$. Therefore $\Delta F=\Delta\sigma=0$ everywhere on $[\underline r,1]$. Rival symmetry gives $\tilde F_{\mathrm{riv}}=F_{\mathrm{riv}}$ on $[\rho,1]$, and differentiating yields $\tilde\theta_j=\theta_j$ a.e.\ above $\max\{\underline r,a\}$.
 
 \emph{(iii) Localization and Lemma~\ref{lem:loc_detail}.} On $(\bar r,1]$, $\sigma'=x_1-F_{\mathrm{riv}}^{n-1}$ with both $x_1$ and $F_{\mathrm{riv}}$ nondecreasing.
 First, let $(y_1,y_2)$ be a maximal open interval in $(\underline r,1)$ on which $\sigma>0$. If $y_1\ge\bar r$, then $\sigma(y_1)=0$ and $\theta_1=1$ a.e.\ on $(y_1,y_2)$, so $F_{\mathrm{riv}}$ is constant and $\sigma$ is convex on $[y_1,y_2]$. Since a convex function vanishing at both ends cannot be positive inside, we must have $y_2=1$ and $\sigma(1)>0$; but then $F_{\mathrm{riv}}\equiv 1$ on $[y_1,1]$, so $\sigma'=x_1-1\le 0$ and $\sigma\le\sigma(y_1)=0$, a contradiction. Thus $y_1<\bar r$. If $r_1\ge\rho$, then $\sigma=-s_{\mathrm{riv}}\le 0$ on $[\rho,r_1]$ so no such interval exists. If $r_1<\rho$, then on $(\max\{r_1,a\},\rho)$ we already proved $s_1>0=s_{\mathrm{riv}}$, so $\sigma>0$ there; hence there is at most one interval on which $\sigma>0$ above $\max\{\underline r,a\}$, and when nonempty it begins at $\max\{\underline r,a\}$.
@@ -712,7 +691,7 @@ Because $x_1$ is constant on $(\alpha,\beta)$ (Definition~\ref{def:purestrat}), 
 
 Now consider the lower outer segment $(v_1,v_2)$. We have $\sigma(v_1)=\sigma(v_2)=0$, while $\sigma'=A_1^{n-1}-F_{\mathrm{riv}}^{n-1}<0$ below $\alpha$ and $\sigma'=(1-q^*)^{n-1}-F_{\mathrm{riv}}^{n-1}>0$ above $\alpha$. Because $\sigma$ must switch from decreasing to increasing inside $(v_1,v_2)$, we get $v_1<\alpha<v_2$, and integrating $\sigma'=0$ over $[v_1,v_2]$ by parts yields the formula for $\alpha$ in \eqref{eq:poolends}. The symmetric argument on $(v_3,v_4)$ gives $v_3<\beta<v_4$ and the formula for $\beta$ in \eqref{eq:poolends}. At $n=2$, $\frac{A_4^2-A_1^2}{2d}=A_4-\frac{d}{2}$ gives $y=\frac{d}{2}$ exactly; for $n>2$, Taylor expansion in $d$ yields $y=\frac{d}{2}-\frac{(n-2)d^2}{24A_4}+O(d^3)$, so $G_4-G_3=\frac{(m-1)\Delta}{2m}+O(\Delta^2)$.
 
-\emph{Part~(iii) (bijection) and top-reaching bands.} Take any interior band $[v_1,v_4]$ with $\max\{\rho,a\}<v_1<v_4<1$. Define $q^*$ by \eqref{eq:qstar}, $(v_2,v_3)$ by $F(v_2)=G_1+(m-1)(\bar q-q^*)$ and $F(v_3)=G_4-(m-1)(q^*-\underline q)$, and $(\alpha,\beta)$ by \eqref{eq:poolends}. Since $F_{\mathrm{riv}}$ strictly increases on $(v_1,v_2)$ and $(v_3,v_4)$, these points satisfy $v_1<\alpha<v_2<v_3<\beta<v_4$. Under the split $\theta_1=1$ on $(v_2,v_3)$, $\theta_1=0$ on $(v_1,v_2)\cup(v_3,v_4)$, and $\theta_1=\frac{1}{m}$ outside $[v_1,v_4]$, direct checking confirms that $\sigma\equiv 0$ outside $[v_1,v_4]$ and on $[v_2,v_3]$, while $\sigma<0$ on both outer segments (since $\sigma$ decreases then increases between zero endpoints on each). Therefore this split is SR for $(\rho,\{(\alpha,\beta)\})$, and by Proposition~\ref{prop:unique}(ii) it is the unique SR continuation. Every interior band is thus induced by a unique pool $(\alpha,\beta)$, and conversely Proposition~\ref{prop:unique}(ii) ensures that no pool induces two distinct bands.
+\emph{Part~(iii) (bijection) and top-reaching bands.} Fix any interior band $[v_1,v_4]$, so $\max\{\rho,a\}<v_1<v_4<1$. Define $q^*$ by \eqref{eq:qstar}, let $v_2,v_3$ satisfy $F(v_2)=G_1+(m-1)(\bar q-q^*)$ and $F(v_3)=G_4-(m-1)(q^*-\underline q)$, and define $(\alpha,\beta)$ by \eqref{eq:poolends}. Since $F_{\mathrm{riv}}$ strictly increases on $(v_1,v_2)$ and $(v_3,v_4)$, these points satisfy $v_1<\alpha<v_2<v_3<\beta<v_4$. Under the split $\theta_1=1$ on $(v_2,v_3)$, $\theta_1=0$ on $(v_1,v_2)\cup(v_3,v_4)$, and $\theta_1=\frac{1}{m}$ outside $[v_1,v_4]$, direct checking confirms that $\sigma\equiv 0$ outside $[v_1,v_4]$ and on $[v_2,v_3]$, while $\sigma<0$ on both outer segments (since $\sigma$ decreases then increases between zero endpoints on each). Therefore this split is SR for $(\rho,\{(\alpha,\beta)\})$, and by Proposition~\ref{prop:unique}(ii) it is the unique SR continuation. Every interior band is thus induced by a unique pool $(\alpha,\beta)$, and conversely Proposition~\ref{prop:unique}(ii) ensures that no pool induces two distinct bands.
 
 Finally, if a band reaches the top of the support ($v_4=1$, so $A_4=1$), the exact same derivation applies with $\underline q=0$, except that $\sigma(1)\le 0$ replaces $\sigma(v_4)=0$, permitting any $\beta\in[\beta_0,1]$ (where $\beta_0$ is the right-hand formula in \eqref{eq:poolends}).
 \end{proof}
@@ -739,14 +718,20 @@ In Proposition~\ref{prop:path}, let $[\max\{\underline r,a\},\hat v)$ be the ini
 \end{lemma}
 
 \begin{proof}[Proof of Proposition~\ref{prop:path} and Lemma~\ref{lem:path_detail}]
-Set $c_0:=(1-q_0)^{n-1}$ and $\underline v:=\max\{\underline r,a\}$. By Proposition~\ref{prop:unique}(iii), seller $1$'s customers strictly prefer him on at most one initial segment $[\underline v,\hat v)$, where $\theta_1=1$ a.e.\ and $F_{\mathrm{riv}}\equiv 1-q_0$ on $[\max\{\rho,\underline v\},\hat v]$. If $\hat v<1$, continuity gives $s_1(\hat v)=s_{\mathrm{riv}}(\hat v)=(\hat v-\rho)c_0$ (note $\hat v\ge\rho$ whenever the segment is nonempty because $s_1>0=s_{\mathrm{riv}}$ on $(\underline v,\rho)$); if $\hat v=1$, then $T(\hat v)=0$ and $s_1(1)\ge s_{\mathrm{riv}}(1)=(1-\rho)c_0$. Above $\hat v$, $s_1=s_{\mathrm{riv}}$ on the support of $F_1$, so $x_1=F_{\mathrm{riv}}^{n-1}$ a.e.\ on that support.
+Set $c_0:=(1-q_0)^{n-1}$ and $\underline v:=\max\{\underline r,a\}$. By Proposition~\ref{prop:unique}(iii), seller~$1$'s customers strictly prefer him on at most one initial segment $[\underline v,\hat v)$, where $\theta_1=1$ a.e. Notice that $\hat v\ge\rho$ in every case: if $\rho<a$ then $\hat v\ge\underline v=a>\rho$, while if $\rho\ge a$ then either $r_1\ge\rho$ (so $\hat v=\underline v=\rho$) or $r_1<\rho$ (where $s_1>0=s_{\mathrm{riv}}$ on $(\underline v,\rho)$ forces $\hat v\ge\rho$). Further, $F_{\mathrm{riv}}\equiv 1-q_0$ throughout $[\rho,\hat v]$ (since $F\equiv 0$ below $a$ and $\theta_1=1$ a.e.\ on $[\underline v,\hat v)$). If $\hat v<1$, continuity gives $s_1(\hat v)=s_{\mathrm{riv}}(\hat v)=(\hat v-\rho)c_0$; if $\hat v=1$, then $T(\hat v)=q_0=0$ and $s_1(1)\ge s_{\mathrm{riv}}(1)=(1-\rho)c_0$. Above $\hat v$, $s_1=s_{\mathrm{riv}}$ on the support of $F_1$, so $x_1=F_{\mathrm{riv}}^{n-1}$ a.e.\ on that support.
 
-\emph{Above $\hat v$.} By \eqref{eq:payoffs}, seller $1$'s revenue from types above $\hat v$ is $n\int_{\hat v}^1(v F_{\mathrm{riv}}^{n-1}-s_{\mathrm{riv}})\,dF_1$. Integrating $\int_{\hat v}^1 s_{\mathrm{riv}}\,dF_1=s_{\mathrm{riv}}(\hat v)T(\hat v)+\int_{\hat v}^1 T F_{\mathrm{riv}}^{n-1}\,dv$ by parts and substituting $dF_1=-dT$ gives
+\emph{Above $\hat v$.} For every $v\in[\hat v,1]$, $F_{\mathrm{riv}}\equiv 1-q_0$ on $[\rho,\hat v]$ gives $s_{\mathrm{riv}}(v)=\int_\rho^v F_{\mathrm{riv}}(u)^{n-1}\,du=(\hat v-\rho)c_0+\int_{\hat v}^v F_{\mathrm{riv}}(u)^{n-1}\,du$. Therefore an indifferent visitor of type $v\in[\hat v,1]$ at seller~$1$ makes the exact same expected payment as at a rival's $\SPA(\rho)$:
 \[
--n\int_{\hat v}^1 F_{\mathrm{riv}}^{n-1}\,d(vT) - n\,s_{\mathrm{riv}}(\hat v)T(\hat v)
-= n\rho\,c_0\,T(\hat v) + n\int_{\hat v}^1 v\,T\,d\bigl(F_{\mathrm{riv}}^{n-1}\bigr).
+\pi_{\mathrm{riv}}(v) := v F_{\mathrm{riv}}(v)^{n-1} - s_{\mathrm{riv}}(v)
+= \rho c_0 + \int_{(\hat v,v]} u\,d\bigl(F_{\mathrm{riv}}(u)^{n-1}\bigr),
 \]
-Since $d(F_{\mathrm{riv}}^{n-1})=(n-1)(1-q)^{n-2}\,|dq|$ and $v=P(T+(m-1)q)$, the last integral equals $\int_0^{q_0}\Pi(t(q),q)\,W(dq)$.
+where the second equality follows from integrating $u\,d(F_{\mathrm{riv}}(u)^{n-1})$ by parts on $(\hat v,v]$ (using $F_{\mathrm{riv}}(\hat v)^{n-1}=c_0$). Integrating $n\pi_{\mathrm{riv}}(v)\,dF_1(v)$ over $[\hat v,1]$ and swapping the order of integration by Fubini's theorem yields
+\begin{align*}
+n\int_{[\hat v,1]} \pi_{\mathrm{riv}}(v)\,dF_1(v)
+&= n\rho c_0\,T(\hat v) + n\int_{(\hat v,1]} u\,T(u)\,d\bigl(F_{\mathrm{riv}}(u)^{n-1}\bigr) \\
+&= n\rho c_0\,T(\hat v) + \int_0^{q_0} \Pi\bigl(t(q),q\bigr)\,W(dq).
+\end{align*}
+Here the last equality pushes forward $n\,d(F_{\mathrm{riv}}(u)^{n-1})$ under $u\mapsto q(u)=1-F_{\mathrm{riv}}(u)$ to $W(dq)$ on $[0,q_0]$: on any segment where $\theta_1=1$ a.e.\ (vertical jumps of $t$), $F_{\mathrm{riv}}$ is constant and $d(F_{\mathrm{riv}}^{n-1})$ assigns zero mass, so $T(u)=t(q(u))$ holds $d(F_{\mathrm{riv}}^{n-1})$-a.e.\ and $u=P(t(q(u))+(m-1)q(u))$.
 
 \emph{Below $\hat v$.} On $[\underline v,\hat v)$, define $\delta(v):=c_0-x_1(v)$. If $\hat v<1$, then $\sigma\ge 0$ on $[\underline v,\hat v)$ with $\sigma(\hat v)=0$ and $s_{\mathrm{riv}}'=c_0$ on $[\rho,\hat v)$ while $x_1$ is nondecreasing, forcing $x_1(v)\le c_0$ on $[\underline v,\hat v)$; if $\hat v=1$, then $q_0=0$ and $c_0=1\ge x_1(v)$. Thus $\delta\ge 0$ in all cases. For $v\in[\max\{\rho,\underline v\},\hat v)$, $s_1(v)=s_1(\hat v)-\int_v^{\hat v}x_1(u)\,du\ge (\hat v-\rho)c_0-\int_v^{\hat v}x_1(u)\,du$, so a buyer pays
 \[
@@ -820,43 +805,46 @@ with $z=t_0+(m-1)q$. Substituting $a-\rho^*=\frac{(m-1)^2}{n-1}\rho^*$ from \eqr
 \]
 using $1=t_0+(m-1)q_0$. Inside the integral, $q\ge t_0$ implies $t_0\le\frac{z}{m}$; since $P'<0$, $P(z)+t_0 P'(z)\ge P(z)+\frac{z}{m}P'(z)=\mathrm{MR}(z)\ge\psi_m(a)\ge 0$. Hence $\frac{dR^S}{dt_0}\ge 0$ on $(0,\frac{1}{m})$, and by continuity $R^S(t_0)\le R^S(\frac{1}{m})=R^*$ on $[0,\frac{1}{m}]$.
 
-\emph{Case 2: $t_0>\frac{1}{m}$.} Since $t_0+(m-1)q_0=1$, we have $q_0<\frac{1}{m}$. Applying \eqref{eq:tangent_app} along the diagonal ($t'=q$) and integrating by parts using $\mathrm{MR}(mq)$ nonincreasing and nonnegative yields
+\emph{Case 2: $t_0>\frac{1}{m}$.} Since $t_0+(m-1)q_0=1$, we have $q_0<\frac{1}{m}$. Set $\mu:=\min\{a,\mathrm{MR}(mq_0)\}\ge 0$. Applying \eqref{eq:tangent_app} along the diagonal ($t'=q$) and integrating by parts using $\mathrm{MR}(mq)$ nonincreasing gives $\int_0^{q_0}[\Pi(t(q),q)-\Pi(q,q)]\,W(dq)\le n\,\mathrm{MR}(mq_0)\mathcal E(q_0)$. Combining this with Lemma~\ref{lem:path_detail}(ii) ($\mathcal E(q_0)\in[-\eta,0]$ and $\ell\ge na(\mathcal E(q_0)+\eta)$) yields
 \[
-\int_0^{q_0}\bigl[\Pi(t(q),q)-\Pi(q,q)\bigr]\,W(dq) \le n\,\mathrm{MR}(mq_0)\mathcal E(q_0).
+\int_0^{q_0}\bigl[\Pi(t(q),q)-\Pi(q,q)\bigr]\,W(dq) - \ell
+\le n\,\mathrm{MR}(mq_0)\mathcal E(q_0) - n\,a\bigl(\mathcal E(q_0)+\eta\bigr)
+\le -n\mu\,\eta,
 \]
-Define the baseline function $V(q):=n\rho^*(1-(m-1)q)(1-q)^{n-1}+\int_0^q\Pi(u,u)\,W(du)$, so that $V(\frac{1}{m})=R^*$. By Lemma~\ref{lem:path_detail}(ii), we have $\mathcal E(q_0)\in[-\eta,0]$ and $\ell\ge n\,a(\mathcal E(q_0)+\eta)$. Substituting both bounds into Proposition~\ref{prop:path} gives
-\[
-R_1 \le V(q_0) + n\,\mathrm{MR}(mq_0)\mathcal E(q_0) - n\,a\bigl(\mathcal E(q_0)+\eta\bigr) \le V(q_0) - n\min\bigl\{a,\mathrm{MR}(mq_0)\bigr\}\,\eta,
-\]
-where the second inequality maximizes the linear function of $\mathcal E(q_0)$ over $[-\eta,0]$.
+where the second inequality maximizes the linear function of $\mathcal E(q_0)$ over $[-\eta,0]$. Subtracting Proposition~\ref{prop:path} from $R^*=n\rho^*\frac{1}{m}(\frac{m-1}{m})^{n-1}+\int_0^{1/m}\Pi(q,q)\,W(dq)$ therefore gives
+\begin{equation}\label{eq:case2_gap}
+R^* - R_1 \ge n\rho^*\Bigl[\frac{1}{m}\Bigl(\frac{m-1}{m}\Bigr)^{n-1} - t_0(1-q_0)^{n-1}\Bigr] + \int_{q_0}^{1/m} q P(mq)\,W(dq) + n\mu\,\eta.
+\end{equation}
 
-To compare $V(q_0)$ against $R^*=V(\frac{1}{m})$, differentiate $V$: we obtain $V'(q)=n(1-q)^{n-2}\mathcal Y(q)$, where
+Under Assumption~\ref{a:one}, $P\in C^1([0,1])$, and for $q\in[q_0,\frac{1}{m}]$ we have
 \[
-\mathcal Y(q) := (n-1)q P(mq) - \rho^*\bigl[(m-1)(1-q)+(n-1)(1-(m-1)q)\bigr]
+\frac{d}{dq}\bigl[q P(mq)\bigr] = P(mq) + mq P'(mq) = m\psi_m\bigl(P(mq)\bigr) - (m-1)P(mq) \le m\,\mathrm{MR}(mq_0) - (m-1)a,
 \]
-vanishes at $q=\frac{1}{m}$ by the definition \eqref{eq:rhostar} of $\rho^*$. Set
+since $\psi_m(P(mq))\le\mathrm{MR}(mq_0)$ and $P(mq)\ge a$. Because $\frac{1}{m}P(1)=\frac{a}{m}$, integrating from $q$ to $\frac{1}{m}$ gives $q P(mq)\ge\frac{a}{m}-[m\,\mathrm{MR}(mq_0)-(m-1)a](\frac{1}{m}-q)$; meanwhile, $P(mq)\ge a$ directly gives $q P(mq)\ge aq=\frac{a}{m}-[ma-(m-1)a](\frac{1}{m}-q)$. Since $\mu=\min\{a,\mathrm{MR}(mq_0)\}$, both cases satisfy the single lower bound
 \[
-J_0 := \int_{q_0}^{1/m}(1-q)^{n-2}\Bigl(\frac{1}{m}-q\Bigr)\,dq \qquad \text{and} \qquad \varkappa_0 := (m-1)^2 + n - 1 \ge n.
+q P(mq) \ge \frac{a}{m} - \bigl[m\mu - (m-1)a\bigr]\Bigl(\frac{1}{m}-q\Bigr) \qquad \text{for all } q\in\Bigl[q_0,\frac{1}{m}\Bigr].
 \]
-We now bound $R^*-V(q_0)=\int_{q_0}^{1/m}V'(q)\,dq$ in two subcases:
-\begin{itemize}
-\item If $\mathrm{MR}(mq_0)\ge a$, then using $P\ge a$ directly gives $\mathcal Y(q)\ge -(\frac{1}{m}-q)[(n-1)a+n(m-1)\rho^*]$ on $[q_0,\frac{1}{m}]$, so
+Set $J_0:=\int_{q_0}^{1/m}(\frac{1}{m}-q)(1-q)^{n-2}\,dq$. Integrating this lower bound against $W(dq)=n(n-1)(1-q)^{n-2}\,dq$ over $[q_0,\frac{1}{m}]$ yields
 \[
-R^* - V(q_0) \ge -nJ_0(n-1)a\Bigl(1+\frac{n(m-1)}{\varkappa_0}\Bigr).
+\int_{q_0}^{1/m} q P(mq)\,W(dq) \ge n\,\frac{a}{m}\Bigl[(1-q_0)^{n-1}-\Bigl(\frac{m-1}{m}\Bigr)^{n-1}\Bigr] - n(n-1)\bigl[m\mu-(m-1)a\bigr]J_0.
 \]
-\item If $\mathrm{MR}(mq_0)<a$, note that $\mathcal Y'(q)=(n-1)\psi_1(P(mq))+n(m-1)\rho^*$. Using the identity $\psi_1=m\psi_m-(m-1)v$ together with $\psi_m(P(mq))\le\mathrm{MR}(mq_0)$ and $P(mq)\ge a$ gives $\mathcal Y'(q)\le (n-1)[m\,\mathrm{MR}(mq_0)-(m-1)a]+n(m-1)\rho^*=:\mathcal Z$ on $[q_0,\frac{1}{m}]$. Since $\mathcal Y(\frac{1}{m})=0$, integrating gives $\mathcal Y(q)\ge -(\frac{1}{m}-q)\max\{\mathcal Z,0\}$, so $R^*-V(q_0)\ge -nJ_0\max\{\mathcal Z,0\}$.
-\end{itemize}
-In both subcases, if $\eta\ge m(n-1)J_0$, then substituting $\min\{a,\mathrm{MR}(mq_0)\}$ yields
+Now note that $\eta\ge m(n-1)J_0$: indeed, direct integration using $t_0-q_0=m(\frac{1}{m}-q_0)$ and $1-t_0=(m-1)q_0$ gives
 \[
-R^* - V(q_0) + n\min\bigl\{a,\mathrm{MR}(mq_0)\bigr\}\,\eta \ge nJ_0(n-1)(m-1)a\Bigl(1-\frac{n}{\varkappa_0}\Bigr) \ge 0
+\eta - m(n-1)J_0 = \frac{m}{n}\Bigl[\frac{m-1}{m}(1-q_0)^n + \frac{1}{m}\bigl((m-1)q_0\bigr)^n - \Bigl(\frac{m-1}{m}\Bigr)^n\Bigr] \ge 0
 \]
-(or nonnegative term by term when $\mathcal Z\le 0$), which proves $R_1\le R^*$.
-
-It remains only to verify that $\eta\ge m(n-1)J_0$. Direct integration using $t_0-q_0=m(\frac{1}{m}-q_0)$ gives
-\[
-\eta - m(n-1)J_0 = \frac{m}{n}\Bigl[\frac{m-1}{m}(1-q_0)^n + \frac{1}{m}\bigl((m-1)q_0\bigr)^n - \Bigl(\frac{m-1}{m}\Bigr)^n\Bigr] \ge 0,
-\]
-which holds by Jensen's inequality since $x\mapsto x^n$ is convex and $\frac{m-1}{m}(1-q_0)+\frac{1}{m}(m-1)q_0=\frac{m-1}{m}$.
+by Jensen's inequality (as $x\mapsto x^n$ is convex and $\frac{m-1}{m}(1-q_0)+\frac{1}{m}(m-1)q_0=\frac{m-1}{m}$). Since $\mu\ge 0$, substituting both bounds into \eqref{eq:case2_gap} cancels the $\mu$ terms identically and leaves $R^*-R_1\ge n\,\Delta_{\mathrm{base}}(q_0)$, where (with $t_0=1-(m-1)q_0$)
+\begin{align*}
+\Delta_{\mathrm{base}}(q_0) &:= \frac{a}{m}\Bigl[(1-q_0)^{n-1}-\Bigl(\frac{m-1}{m}\Bigr)^{n-1}\Bigr] + (n-1)(m-1)a\,J_0 \\
+&\qquad - \rho^*\Bigl[\bigl(1-(m-1)q_0\bigr)(1-q_0)^{n-1}-\frac{1}{m}\Bigl(\frac{m-1}{m}\Bigr)^{n-1}\Bigr].
+\end{align*}
+Clearly $\Delta_{\mathrm{base}}(\frac{1}{m})=0$. Differentiating with respect to $q_0\in[0,\frac{1}{m}]$ (using $J_0'(q_0)=-(\frac{1}{m}-q_0)(1-q_0)^{n-2}$) and substituting $(n-1)a=[(m-1)^2+n-1]\rho^*$ from \eqref{eq:rhostar} gives
+\begin{align*}
+\frac{\Delta_{\mathrm{base}}'(q_0)}{\rho^*(1-q_0)^{n-2}}
+&= -\bigl[(m-1)^2+n-1\bigr]\bigl(1-(m-1)q_0\bigr) \\
+&\qquad + (m-1)(1-q_0) + (n-1)\bigl(1-(m-1)q_0\bigr) \\
+&= -(m-1)(m-2)(1-mq_0) = -m(m-1)(m-2)\Bigl(\frac{1}{m}-q_0\Bigr) \le 0,
+\end{align*}
+mirroring Case~1's $(m-2)$ boundary reserve term. Hence $\Delta_{\mathrm{base}}(q_0)\ge\Delta_{\mathrm{base}}(\frac{1}{m})=0$ on $[0,\frac{1}{m}]$, so $R_1\le R^*$.
 \end{proof}
 
 \paragraph{Worked Computation for Example~\ref{ex:pareto}.}
@@ -873,44 +861,42 @@ D = \frac{2n(m-1)}{m(m+3)}\,\rho\,A(\rho)^{n-1}\,\bigl(F(\beta)-F(\rho)\bigr) + 
 \end{equation}
 which is strictly positive for all $\beta$ sufficiently close to $\rho$.
 
-\emph{Step 1: constructing the continuation split.} Write $q_{\rho}:=\frac{1-F(\rho)}{m}$, so $A(\rho)=1-q_{\rho}$. Fix a small served pooled mass $e>0$ and define $v_1$ by $F(v_1)=F(\rho)+e$. For $y$ near $0$, set
+\emph{Step 1: constructing the continuation split.} Write $q_{\rho}:=\frac{1-F(\rho)}{m}$, so $A(\rho)=1-q_{\rho}$. Fix $y\in(0,q_{\rho})$ and set $q_1:=q_{\rho}-y\in(0,q_{\rho})$. For $t_0\in[q_{\rho},q_{\rho}+(m-1)y]$, define
 \[
-q_1 := q_{\rho}-y, \qquad t_0 := q_1+e, \qquad q_0 := \frac{m q_{\rho}-t_0}{m-1}, \qquad v_2 := P(mq_1) > v_1.
+q_0(t_0) := \frac{m q_{\rho}-t_0}{m-1}, \qquad \bar x(t_0) := \frac{(1-q_1)^n - (1-t_0)^n}{n(t_0-q_1)}.
 \]
-Consider the visit split that sends $[\rho,v_1]$ exclusively to seller~$1$, sends $(v_1,v_2)$ symmetrically to the $m-1$ rivals, and splits $[v_2,1]$ uniformly across all $m$ sellers. Under this split, seller~$1$'s pooled winning probability on $[\rho,v_1]$ is $\bar x:=\frac{(1-q_1)^n-(1-t_0)^n}{ne}$, while each rival's winning probability on $[\rho,v_1]$ is $(1-q_0)^{n-1}$. Indifference on $[\rho,v_1]$ therefore requires
+As $t_0$ increases across $[q_{\rho},q_{\rho}+(m-1)y]$, $q_0(t_0)$ decreases strictly from $q_{\rho}$ to $q_1$, so $(1-q_0(t_0))^{n-1}$ increases strictly from $(1-q_{\rho})^{n-1}$ to $(1-q_1)^{n-1}$. Meanwhile, $\bar x(t_0)$ (the average of $u\mapsto(1-u)^{n-1}$ over $[q_1,t_0]$) decreases strictly in $t_0$, taking a value strictly above $(1-q_{\rho})^{n-1}$ at $t_0=q_{\rho}$ (as $q_1<q_{\rho}$) and strictly below $(1-q_1)^{n-1}$ at $t_0=q_{\rho}+(m-1)y$. By continuity and strict monotonicity, there is a unique solution $t_0(y)\in(q_{\rho},q_{\rho}+(m-1)y)$ to the pool indifference equation
+\begin{equation}\label{eq:ask_indiff}
+\bigl(1-q_0(t_0)\bigr)^{n-1} = \bar x(t_0),
+\end{equation}
+varying continuously with $y$ and satisfying $t_0(y)\to q_{\rho}$ as $y\downarrow 0$. Set $e(y):=t_0(y)-q_1\in(y,my)$, $q_0:=q_0(t_0(y))\in(q_1,q_{\rho})$, $v_1:=P(1-F(\rho)-e(y))$, and $v_2:=P(mq_1)$ (so $\rho<v_1<v_2<1$ since $e(y)<my<mq_{\rho}=1-F(\rho)$). Expanding the average $\bar x(t_0)=(1-\frac{q_1+t_0}{2})^{n-1}+O(y^2)$ in \eqref{eq:ask_indiff} immediately yields $q_0=\frac{q_1+t_0}{2}+O(y^2)$; substituting $q_0=\frac{mq_{\rho}-t_0}{m-1}$ and $q_1=q_{\rho}-y$ gives
 \[
-(1-q_0)^{n-1} = \frac{(1-q_1)^n - (1-t_0)^n}{ne} = \Bigl(1-q_1-\frac{e}{2}\Bigr)^{n-1} + O(e^2).
+t_0(y) - q_{\rho} = \frac{m-1}{m+1}y + O(y^2), \qquad e(y) = \frac{2m}{m+1}y + O(y^2),
 \]
-Since $q_0-q_1=\frac{my-e}{m-1}$, the implicit function theorem gives a locally unique $C^1$ solution
-\[
-y(e) = \frac{m+1}{2m}e + O(e^2), \qquad q_0 = q_{\rho} - \frac{e}{2m} + O(e^2), \qquad t_0 = q_{\rho} + \frac{m-1}{2m}e + O(e^2).
-\]
-Notice that seller~$1$'s net traffic gain is $t_0-q_{\rho}=\frac{m-1}{2m}e+O(e^2)$: serving mass $e$ on $[\rho,v_1]$ costs him roughly $\frac{m+1}{2m}e$ of traffic on $(v_1,v_2)$.
+and hence $y=\frac{m+1}{2m}e+O(e^2)$ and $t_0-q_{\rho}=\frac{m-1}{2m}e+O(e^2)$ as $y\downarrow 0$.
 
-Next, define $\beta(e)\in(v_1,v_2)$ by
+Consider the visit split that sends $[\rho,v_1]$ exclusively to seller~$1$, sends $(v_1,v_2)$ symmetrically to the $m-1$ rivals, and splits $[v_2,1]$ uniformly across all $m$ sellers. Under this split, seller~$1$'s pooled winning probability on $[\rho,v_1]$ is $\bar x(t_0(y))$, matching each rival's winning probability $(1-q_0)^{n-1}$ by \eqref{eq:ask_indiff}. Next, define $\beta(y)\in(v_1,v_2)$ by
 \[
-\bigl[(1-q_1)^{n-1}-\bar x\bigr]\bigl(v_2-\beta(e)\bigr) = \int_{v_1}^{v_2}\bigl[(1-q(v))^{n-1}-\bar x\bigr]\,dv,
+\bigl[(1-q_1)^{n-1}-\bar x\bigr]\bigl(v_2-\beta(y)\bigr) = \int_{v_1}^{v_2}\bigl[(1-q(v))^{n-1}-\bar x\bigr]\,dv,
 \]
-where $q(v)=q_1+\frac{F(v_2)-F(v)}{m-1}$ on $(v_1,v_2)$. When seller~$1$ posts $(\rho,\{(\rho,\beta(e))\})$, the surplus gap $\sigma=s_1-s_{\mathrm{riv}}$ vanishes on $[\rho,v_1]$, decreases on $(v_1,\beta(e))$, increases on $(\beta(e),v_2)$, vanishes at $v_2$, and remains zero above $v_2$; below $\rho$ all surpluses vanish. Hence this split is SR, and by Proposition~\ref{prop:unique}(ii) it is the unique SR continuation.
+where $q(v)=q_1+\frac{F(v_2)-F(v)}{m-1}$ decreases from $q_0$ to $q_1$ on $(v_1,v_2)$. When seller~$1$ posts $(\rho,\{(\rho,\beta(y))\})$, the surplus gap $\sigma=s_1-s_{\mathrm{riv}}$ vanishes on $[\rho,v_1]$, decreases on $(v_1,\beta(y))$, increases on $(\beta(y),v_2)$, vanishes at $v_2$, and remains zero above $v_2$; below $\rho$ all surpluses vanish. Hence this split is SR, and by Proposition~\ref{prop:unique}(ii) it is the unique SR continuation.
 
-To relate $\beta(e)$ back to $e$, note that to first order the integrand above is linear in $v$, which gives $\beta(e)-v_1=\frac{v_2-v_1}{2}+o(e)$. Consequently,
+To relate $\beta(y)$ back to $e=e(y)$, note that to first order the integrand above is linear in $v$, which gives $\beta(y)-v_1=\frac{v_2-v_1}{2}+o(e)$. Consequently,
 \[
-F(\beta(e))-F(\rho) = e + \frac{my(e)-e}{2} + o(e) = \frac{m+3}{4}e + o(e).
+F(\beta(y))-F(\rho) = e + \frac{my-e}{2} + o(e) = \frac{m+3}{4}e + o(e).
 \]
-Because $e\mapsto\beta(e)$ is continuous with $\beta(e)\to\rho$ as $e\downarrow 0$, the intermediate value theorem implies that every $\beta$ sufficiently close to $\rho$ equals $\beta(e)$ for some $e=\frac{4}{m+3}(F(\beta)-F(\rho))+o(\beta-\rho)$; by Proposition~\ref{prop:unique}(ii), this $e$ is the served pooled mass of the unique continuation.
+Because $y\mapsto\beta(y)$ is continuous with $\beta(y)\downarrow\rho$ as $y\downarrow 0$, the intermediate value theorem implies that every $\beta$ sufficiently close to $\rho$ equals $\beta(y)$ for some $y$ with $e=e(y)=\frac{4}{m+3}(F(\beta)-F(\rho))+o(\beta-\rho)$; by Proposition~\ref{prop:unique}(ii), this $e$ is the served pooled mass of the unique continuation.
 
 \emph{Step 2: computing the revenue gain.} Since all of seller~$1$'s customers are indifferent ($\ell=0$) and the quantity path is $t(q)=q$ on $[0,q_1]$ and $t(q)=q_1$ on $(q_1,q_0]$, Proposition~\ref{prop:path} gives
 \[
 D = n\rho\bigl[t_0(1-q_0)^{n-1}-q_{\rho}(1-q_{\rho})^{n-1}\bigr] + \int_{q_1}^{q_0}\Pi(q_1,q)\,W(dq) - \int_{q_1}^{q_{\rho}}\Pi(q,q)\,W(dq).
 \]
-Expanding the boundary term in $e$ gives
-\[
-n\rho(1-q_{\rho})^{n-2}\Bigl[\frac{m-1}{2m}(1-q_{\rho})+\frac{n-1}{2m}q_{\rho}\Bigr]e + O(e^2).
-\]
-On both short intervals $[q_1,q_0]$ and $[q_1,q_{\rho}]$, we have $\Pi=q_{\rho}\rho+o(1)$ and $W$'s density is $n(n-1)(1-q_{\rho})^{n-2}+o(1)$, while the difference in interval lengths is $(q_0-q_1)-(q_{\rho}-q_1)=q_0-q_{\rho}=-\frac{e}{2m}+O(e^2)$. The two integrals therefore contribute $-\frac{n(n-1)}{2m}q_{\rho}\rho(1-q_{\rho})^{n-2}e+o(e)$, which cancels the second term inside the bracket above. Adding the pieces yields
-\[
-D = \frac{n(m-1)}{2m}\,\rho\,A(\rho)^{n-1}\,e + o(e),
-\]
+Decompose $\Pi(t,q)=t\rho+t\bigl(P(t+(m-1)q)-\rho\bigr)$. On both $[q_1,q_0]$ (with $t=q_1$) and $[q_1,q_{\rho}]$ (with $t=q$), the argument $t+(m-1)q$ stays within $O(e)$ of $mq_{\rho}=1-F(\rho)$ where $P(mq_{\rho})=\rho$; since $P'=-1/f$ is bounded by $1/\underline f$ under Assumption~\ref{a:one}, $|P-\rho|=O(e)$ across intervals of length $O(e)$, so the two $(P-\rho)$ integrals contribute $O(e^2)$. For the pure-$\rho$ terms, integrating $\int_{q_1}^{q_0}q_1\,W(dq)=nq_1[(1-q_1)^{n-1}-(1-q_0)^{n-1}]$ and $\int_{q_1}^{q_{\rho}}q\,W(dq)=nq_1(1-q_1)^{n-1}-nq_{\rho}(1-q_{\rho})^{n-1}+(1-q_1)^n-(1-q_{\rho})^n$ by parts and substituting the indifference identity $n(t_0-q_1)(1-q_0)^{n-1}=(1-q_1)^n-(1-t_0)^n$ from \eqref{eq:ask_indiff} cancels all $q_1$ and $q_0$ boundary terms identically, leaving
+\begin{align*}
+D &= \rho\bigl[(1-q_{\rho})^n - (1-t_0)^n\bigr] + O(e^2) \\
+&= n\rho(1-q_{\rho})^{n-1}(t_0-q_{\rho}) + O(e^2)
+= \frac{n(m-1)}{2m}\,\rho\,A(\rho)^{n-1}\,e + O(e^2),
+\end{align*}
 which substitutes into \eqref{eq:askgain}.
 
 \emph{Step 3: boundary reserves $\rho=1$ and $a=\rho=0$.} At $\rho=1$, candidate revenue is zero while any lower reserve $r_1\in(a,1)$ earns strictly positive revenue. Finally, suppose $a=\rho=0$. By continuity of the cutoff $w(r_1)$ in Proposition~\ref{prop:pot}(ii), raising seller~$1$'s reserve slightly above $0$ induces any traffic $t_0<\frac{1}{m}$ close to $\frac{1}{m}$ (with $q_0=\frac{1-t_0}{m-1}$), earning $R^S(t_0)=\int_0^{t_0}\Pi(q,q)\,W(dq)+\int_{t_0}^{q_0}\Pi(t_0,q)\,W(dq)$ by Proposition~\ref{prop:path}. Differentiating and using $\Pi(t_0,q_0)=t_0 P(1)=0$,
@@ -934,7 +920,7 @@ w_n - \rho_n = \frac{\delta_n}{f(r_H)} + o(1/n), \qquad \delta_n := \frac{A_n}{n
 \begin{equation}\label{eq:asym_indiff}
 (1-q_{0,n})^{n-1} = \bar x_n := \frac{(1-q_{a,n})^n-(1-\hat T_n)^n}{n(\hat T_n-q_{a,n})}.
 \end{equation}
-Writing $q_{0,n}=q_{w_n}+\gamma_n \delta_n$, we have $(1-\gamma_n/n)^{n-1}=\bar x_n/A_n^{n-1}=\frac{(1+u/n)^n-(1-u/n)^n}{2u}\to e^{-\gamma}$, so $\gamma_n\to\gamma\in(-u,0)$ (since $e^{-u}<\frac{\sinh u}{u}<e^u$ for all $u>0$). Define $v_{a,n}:=P(2q_{a,n})$, $v_{2,n}:=P(q_{a,n}+q_{0,n})$, and $\hat v_n:=P(\hat T_n+q_{0,n})$. Because $u+\gamma>0>\gamma-u$, for all large $n$ we have $2q_{a,n}<q_{a,n}+q_{0,n}<2q_{w_n}<\hat T_n+q_{0,n}$, hence $\hat v_n<w_n<v_{2,n}<v_{a,n}$ (so $\beta_n>v_{2,n}>w_n$ below). Moreover, $1-F(\hat v_n)=2q_{w_n}+(u+\gamma_n)\delta_n$ while $1-F(w_n)=2q_{w_n}$, so $w_n-\hat v_n=\frac{u+\gamma}{f(r_H)}\delta_n+o(1/n)$; combining with \eqref{eq:wn_asym} gives
+Writing $q_{0,n}=q_{w_n}+\gamma_n \delta_n$, we have $(1-\gamma_n/n)^{n-1}=\bar x_n/A_n^{n-1}=\frac{(1+u/n)^n-(1-u/n)^n}{2u}\to e^{-\gamma}$, so $\gamma_n\to\gamma\in(-u,0)$ (since $e^{-u}<\frac{\sinh u}{u}<e^u$ for all $u>0$). Define $v_{a,n}:=P(2q_{a,n})$, $v_{2,n}:=P(q_{a,n}+q_{0,n})$, and $\hat v_n:=P(\hat T_n+q_{0,n})$. Because $u+\gamma>0>\gamma-u$, for all large $n$ we have $2q_{a,n}<q_{a,n}+q_{0,n}<2q_{w_n}<\hat T_n+q_{0,n}$, hence $\hat v_n<w_n<v_{2,n}<v_{a,n}$ (so $\beta_n>v_{2,n}>w_n$ below). Further, $1-F(\hat v_n)=2q_{w_n}+(u+\gamma_n)\delta_n$ while $1-F(w_n)=2q_{w_n}$, so $w_n-\hat v_n=\frac{u+\gamma}{f(r_H)}\delta_n+o(1/n)$; combining with \eqref{eq:wn_asym} gives
 \[
 \hat v_n - \rho_n = \frac{1-u-\gamma}{f(r_H)}\,\delta_n + o(1/n) > 0
 \]
@@ -962,22 +948,28 @@ where $\tilde F_{H,n}(v):=1-q_{a,n}-(F(v_{a,n})-F(v))$ increases from $1-q_{0,n}
 D_n &= \int_{q_{a,n}}^{q_{0,n}}\Pi(q_{a,n},q)\,W(dq) - \int_{q_{a,n}}^{q_{w_n}}\Pi(q,q)\,W(dq) \\
 &\quad + n\rho_n\bigl[(1-q_{0,n})^{n-1}\hat T_n - A_n^{n-1}q_{w_n}\bigr] + R_{\mathrm{block}}^{\mathrm{dev}} - R_{\mathrm{block}}^{\mathrm{eq}}.
 \end{align*}
-Write $\Pi(t,q)=t\rho_n+t(P(t+q)-\rho_n)$. Integrating $\int_{q_{a,n}}^{q_{w_n}}q\,W(dq)=n q_{a,n}(1-q_{a,n})^{n-1}-n q_{w_n}A_n^{n-1}+(1-q_{a,n})^n-A_n^n$ by parts and applying \eqref{eq:asym_indiff}, all terms involving $\rho_n$ collapse identically to
+Write $\Pi(t,q)=t\rho_n+t(P(t+q)-\rho_n)$. Integrating $\int_{q_{a,n}}^{q_{w_n}}q\,W(dq)=n q_{a,n}(1-q_{a,n})^{n-1}-n q_{w_n}A_n^{n-1}+(1-q_{a,n})^n-A_n^n$ by parts and applying \eqref{eq:asym_indiff}, all pure-$\rho_n$ terms above $\hat v_n$ collapse identically to
 \[
-n\rho_n(\hat T_n-q_{a,n})(1-q_{0,n})^{n-1} - \rho_n\bigl[(1-q_{a,n})^n-A_n^n\bigr] = \rho_n\bigl[A_n^n-(1-\hat T_n)^n\bigr] = r_H A_n^n(1-e^{-u}) + o(A_n^n).
+n\rho_n(\hat T_n-q_{a,n})(1-q_{0,n})^{n-1} - \rho_n\bigl[(1-q_{a,n})^n-A_n^n\bigr] = \rho_n\bigl[A_n^n-(1-\hat T_n)^n\bigr].
 \]
 For the $(P-\rho_n)$ integrals, change variables to $q=q_{w_n}+s\delta_n$. Since $P\in C^1$ with $P'(2q_{w_n})=-1/f(w_n)\to -1/f(r_H)$, uniformly on compact $s$-intervals we have $P(2q_{w_n}+\tilde s\delta_n)-\rho_n=\frac{1-\tilde s}{f(r_H)}\delta_n+o(1/n)$ and $W(dq)=\frac{n}{A_n}A_n^n e^{-s}(1+o(1))\,ds$. Thus the difference of the two $(P-\rho_n)$ integrals divided by $A_n^n$ converges to
 \[
 \frac{q_H}{f(r_H)}\Bigl[\int_{-u}^{\gamma}(1+u-s)e^{-s}\,ds - \int_{-u}^{0}(1-2s)e^{-s}\,ds\Bigr]
 = \frac{q_H}{f(r_H)}\Bigl[(\gamma-u)e^{-\gamma} + e^u - 1\Bigr].
 \]
-Finally, for any exclusive efficient block $[b_0,b_1]$ with effective distribution $G$ ($G'=f$) and $s(b_0)=0$, integrating $n\int_{b_0}^{b_1}(vG^{n-1}-s)\,dG$ by parts gives
+Finally, consider any exclusive efficient block $[b_0,b_1]$ with effective distribution $G$ ($G'=f\ge\underline f$) and $s(b_0)=0$. Buyer surplus satisfies $0\le s(v)=\int_{b_0}^v G(u)^{n-1}\,du\le\frac{G(v)^n}{n\underline f}$, so total buyer rent is bounded by $0\le n\int_{b_0}^{b_1}s\,dG\le\frac{G(b_1)^{n+1}}{(n+1)\underline f}=O(G(b_1)^n/n)$. Meanwhile, integrating $n\int_{b_0}^{b_1}v G^{n-1}\,dG=\int_{b_0}^{b_1}v\,d(G^n)$ by parts gives $b_1 G(b_1)^n-b_0 G(b_0)^n-\int_{b_0}^{b_1}G(v)^n\,dv$, with $0\le\int_{b_0}^{b_1}G(v)^n\,dv\le\frac{G(b_1)^{n+1}}{(n+1)\underline f}=O(G(b_1)^n/n)$. Therefore
 \[
-R_{\mathrm{block}} = b_1 G(b_1)^n - b_0 G(b_0)^n - \int_{b_0}^{b_1} \bigl[n(G(b_1)-G(v))+G(v)\bigr]G(v)^{n-1}\,dv.
+R_{\mathrm{block}} = b_1 G(b_1)^n - b_0 G(b_0)^n + O\Bigl(\frac{G(b_1)^n}{n}\Bigr).
 \]
-Changing variables to $y=G(b_1)-G(v)$ (so $dv\le dy/\underline f$) and $y=G(b_1)s/n$, the integral is bounded in magnitude by $\frac{G(b_1)^{n+1}}{n\underline f}\int_0^\infty (s+1)e^{-s/2}\,ds = O(G(b_1)^n/n) = o(A_n^n)$. For the deviation block, $\hat v_n,v_{0,n}\to r_H$, so \eqref{eq:asym_block_diff} gives $R_{\mathrm{block}}^{\mathrm{dev}}/A_n^n\to r_H(1-u-\gamma)e^{-\gamma}$. For the baseline block, $w_n\to r_H$, $F_L(w_n)=A_n$, and $F_L(r_{L,n})\le A_n-c$ for a constant $c>0$, so $F_L(r_{L,n})^n/A_n^n\to 0$ and $R_{\mathrm{block}}^{\mathrm{eq}}/A_n^n\to r_H$.
+For the deviation block $[v_{0,n},\hat v_n]$, we have $\hat v_n,v_{0,n}\to r_H$ and $\tilde F_{L,n}(\hat v_n)=1-\hat T_n\le A_n$, so $R_{\mathrm{block}}^{\mathrm{dev}}=r_H[(1-\hat T_n)^n-\tilde F_{L,n}(v_{0,n})^n]+o(A_n^n)$. For the baseline block $[r_{L,n},w_n]$, we have $w_n\to r_H$, $F_L(w_n)=A_n$, and $F_L(r_{L,n})\le A_n-c$ for a constant $c>0$ (so $F_L(r_{L,n})^n=o(A_n^n)$), hence $R_{\mathrm{block}}^{\mathrm{eq}}=r_H A_n^n+o(A_n^n)$. Since $\rho_n=r_H+o(1)$, adding the above-$\hat v_n$ reserve term $\rho_n[A_n^n-(1-\hat T_n)^n]$ to $R_{\mathrm{block}}^{\mathrm{dev}}-R_{\mathrm{block}}^{\mathrm{eq}}$ cancels both $A_n^n$ and $(1-\hat T_n)^n$ pre-limit, leaving simply the lost sales from raising seller~$L$'s reserve to $v_{0,n}$:
+\begin{align*}
+\rho_n\bigl[A_n^n-(1-\hat T_n)^n\bigr] + R_{\mathrm{block}}^{\mathrm{dev}} - R_{\mathrm{block}}^{\mathrm{eq}}
+&= -r_H\,\tilde F_{L,n}(v_{0,n})^n + o(A_n^n) \\
+&= r_H\Bigl[(1-u-\gamma)e^{-\gamma}-e^{-u}\Bigr]A_n^n + o(A_n^n),
+\end{align*}
+where the last step uses \eqref{eq:asym_block_diff} together with $\tilde F_{L,n}(\hat v_n)^n/A_n^n=(1-\hat T_n)^n/A_n^n=(1-u/n)^n\to e^{-u}$.
 
-Summing the three limits (recalling $A_n=1-q_{w_n}$) gives
+Combining with the $(P-\rho_n)$ limit (and recalling $A_n=1-q_{w_n}$) gives
 \begin{equation}\label{eq:asymgain}
 \lim_{n\to\infty}\frac{D_n}{(1-q_{w_n})^n} = r_H\Bigl[(1-u-\gamma)e^{-\gamma}-e^{-u}\Bigr] + \frac{1-F(r_H)}{2f(r_H)}\Bigl[(\gamma-u)e^{-\gamma}+e^u-1\Bigr].
 \end{equation}
@@ -1129,13 +1121,17 @@ On $[q^*,\bar q]$, $(1-q)^{n-2}$ concentrates at $q^*\to\underline q$ with total
 \mathcal J(q,q+d) = \frac{1}{2}\,\partial_{tt}\Pi(q,q)\,d + o(d) = \frac{1}{2}\,P'(mq)\Bigl(2-\frac{E(P(mq))}{m}\Bigr)\,d + o(d).
 \]
 
-\emph{(iii).} Fix $X>m+1$. Consider $\phi_X(u):=u(u+m-1)^{1-X}-m^{1-X}u+(X-1)m^{-X}(u-1)$ for $u>1$. Since $\phi_X(u)/u\to m^{-X}(X-1-m)>0$ as $u\to\infty$, pick $u>1$ large enough that $\phi_X(u)>0$, and choose $z_0>0$ small enough that $z_1:=\frac{u+m-1}{m}z_0<1$ and $u z_0<1$. Let $\tilde E:[0,1]\to[0,X]$ be continuous with $\tilde E(z)=X$ on $[z_0,z_1]$ and $\tilde E(z)=0$ on $[0,z_0/2]$. For $\kappa>0$, define
+\emph{(iii).} Fix $X>m+1$. For any $\underline q>0$ and $u>1$, consider $g(t):=t\bigl(t+(m-1)\underline q\bigr)^{1-X}>0$. Its secant slope from $\underline q$ to $u\underline q$ satisfies
+\[
+\frac{g(u\underline q)-g(\underline q)}{(u-1)\underline q} > -\frac{g(\underline q)}{(u-1)\underline q} = -\frac{m^{1-X}}{u-1}\,\underline q^{1-X},
+\]
+whereas its tangent slope at $\underline q$ is $g'(\underline q)=m^{-X}(m+1-X)\underline q^{1-X}<0$ (as $X>m+1$). Fix $u>1+\frac{m}{X-m-1}$ so that $\frac{g(u\underline q)-g(\underline q)}{(u-1)\underline q}>g'(\underline q)$ for every $\underline q>0$, and choose $z_0>0$ small enough that $z_1:=\frac{u+m-1}{m}z_0<1$ and $u z_0<1$. Let $\tilde E:[0,1]\to[0,X]$ be continuous with $\tilde E(z)=X$ on $[z_0,z_1]$ and $\tilde E(z)=0$ on $[0,z_0/2]$. For $\kappa>0$, define
 \[
 P'(z) := -\kappa\exp\Bigl(-\int_{z_0}^z \frac{\tilde E(s)}{s}\,ds\Bigr), \qquad P(z) := 1 + \int_0^z P'(s)\,ds
 \]
-on $[0,1]$. Then $P\in C^2([0,1])$ with $P'<0$ everywhere and $P(0)=1$, so $F(v):=1-P^{-1}(v)$ on $[a,1]$ (where $a:=P(1)=1-\kappa C_0$ for $C_0:=\int_0^1 |P'(s)/\kappa|\,ds>0$) satisfies Assumptions~\ref{a:one}--\ref{a:two}. Moreover, $E(P(z))=-\frac{zP''(z)}{P'(z)}=\tilde E(z)\in[0,X]$ everywhere on $[0,1]$. Choosing $\kappa>0$ small enough yields $a=1-\kappa C_0>0$ and $\psi_m(a)=a+\frac{1}{m}P'(1)>0$. On $[z_0,z_1]$, $P'(z)=-\kappa(z/z_0)^{-X}$, so $P(z)=c_1+\frac{\kappa z_0^X}{X-1}z^{1-X}$ for a constant $c_1$. Setting $\underline q:=z_0/m$ and $\bar q:=u\underline q$ (so $m\underline q=z_0$ and $\bar q+(m-1)\underline q=z_1<1$, and $m\bar q=uz_0<1$), direct evaluation gives
+on $[0,1]$. Then $P\in C^2([0,1])$ with $P'<0$ everywhere and $P(0)=1$, so $F(v):=1-P^{-1}(v)$ on $[a,1]$ (where $a:=P(1)=1-\kappa C_0$ for $C_0:=\int_0^1 |P'(s)/\kappa|\,ds>0$) satisfies Assumptions~\ref{a:one}--\ref{a:two}, with $E(P(z))=-\frac{zP''(z)}{P'(z)}=\tilde E(z)\in[0,X]$ everywhere on $[0,1]$. Choosing $\kappa>0$ small enough yields $a=1-\kappa C_0>0$ and $\psi_m(a)=a+\frac{1}{m}P'(1)>0$. On $[z_0,z_1]$, $P'(z)=-\kappa(z/z_0)^{-X}$, so $P(z)=c_1+\frac{\kappa z_0^X}{X-1}z^{1-X}$ for a constant $c_1$. Setting $\underline q:=z_0/m$ and $\bar q:=u\underline q$ (so $m\underline q=z_0$, $\bar q+(m-1)\underline q=z_1<1$, and $m\bar q=uz_0<1$), we have $\Pi(t,\underline q)=c_1 t+\frac{\kappa z_0^X}{X-1}g(t)$ for $t\in[\underline q,\bar q]$. The linear term $c_1 t$ cancels identically between secant and tangent, yielding
 \[
-\Pi(\bar q,\underline q)-\Pi(\underline q,\underline q)-\partial_t\Pi(\underline q,\underline q)(\bar q-\underline q) = \frac{\kappa z_0^X}{X-1}\,\underline q^{2-X}\,\phi_X(u) > 0,
+\mathcal J(\underline q,\bar q) = \frac{\kappa z_0^X}{X-1}\Bigl[\frac{g(\bar q)-g(\underline q)}{\bar q-\underline q} - g'(\underline q)\Bigr] > 0,
 \]
 so the interior band $[P(m\bar q),P(m\underline q)]\subset(a,1)$ satisfies $\mathcal J(\underline q,\bar q)>0$.
 \end{proof}

@@ -8308,4 +8308,1507 @@ theorem lemma1_top_reaching_band {ρ α β : ℝ} (hρ0 : 0 ≤ ρ) (hρα : ρ 
 
 end Lemma1
 
+/-! ### Simplification 6a: Direct Concave-Potential Proof of Proposition 1 -/
+
+section DirectPotential
+
+variable (M : Market)
+
+/-- Right directional derivative expression of the SPA welfare potential `Φ` at `θ`
+in the direction `θ' - θ`:
+`DΦ(θ)[θ' - θ] = n ∑_j ∫_a^1 (θ'_j(v) - θ_j(v)) s_j(v) f(v) dv`. -/
+noncomputable def vs_potential_dirDeriv (r : Fin M.m → ℝ)
+    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j ≤ 1) (θ θ' : VisitStrategy M) : ℝ :=
+  (M.n : ℝ) * ∑ j : Fin M.m, ∫ v in M.a..1,
+    (θ'.θ j v - θ.θ j v) * surplus M (SPA (r j) (hr0 j) (hr1 j)) (effDist M θ j) v * M.f v
+
+/-- By concavity of `Φ`, `Φ(θ') - Φ(θ) ≤ DΦ(θ)[θ' - θ]` for all visit strategies `θ, θ'`. -/
+lemma vs_potential_diff_le_dirDeriv (r : Fin M.m → ℝ)
+    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j ≤ 1) (θ θ' : VisitStrategy M) :
+    potential M r θ' - potential M r θ ≤ vs_potential_dirDeriv M r hr0 hr1 θ θ' := by
+  let g : ℝ → ℝ := fun ε => ∑ j : Fin M.m, ∫ v in (r j)..1,
+    (1 - (effDist M θ j v + ε * (effDist M θ' j v - effDist M θ j v)) ^ M.n)
+  have hg0 : g 0 = potential M r θ := by simp [g, potential]
+  have hslope_ge : ∀ ε ∈ Ioc (0 : ℝ) 1, potential M r θ' - potential M r θ ≤ slope g 0 ε := by
+    intro ε hε
+    have hconc := prop1_potential_concave M r hr1 θ θ' hε.1.le hε.2
+    have hgeq : potential M r (θ.mix θ' ε hε.1.le hε.2) = g ε := by
+      unfold potential g
+      apply Finset.sum_congr rfl; intro j _
+      apply intervalIntegral.integral_congr; intro v hv
+      dsimp only; rw [uIcc_of_le (hr1 j)] at hv
+      rw [effDist_mix θ θ' hε.1.le hε.2 j hv.2]; ring
+    rw [hgeq] at hconc
+    rw [slope_def_field, sub_zero, hg0, le_div_iff₀ hε.1]
+    linarith
+  have hneBot : NeBot (𝓝[Ioc (0 : ℝ) 1] 0) := left_nhdsWithin_Ioc_neBot zero_lt_one
+  have htend := (hasDerivWithinAt_iff_tendsto_slope.mp
+    (prop1_potential_deriv M r hr0 hr1 θ θ')).mono_left
+      (nhdsWithin_mono 0 (show Ioc (0 : ℝ) 1 ⊆ Icc 0 1 \ {0} by
+        intro x hx; exact ⟨⟨hx.1.le, hx.2⟩, hx.1.ne'⟩))
+  exact ge_of_tendsto htend (eventually_nhdsWithin_of_forall hslope_ge)
+
+/-- Any global maximizer `θ` of `Φ` has nonpositive directional derivative along every `θ' - θ`. -/
+lemma vs_potential_max_imp_dirDeriv_nonpos (r : Fin M.m → ℝ)
+    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j ≤ 1) {θ : VisitStrategy M}
+    (hmax : ∀ θ' : VisitStrategy M, potential M r θ' ≤ potential M r θ)
+    (θ' : VisitStrategy M) :
+    vs_potential_dirDeriv M r hr0 hr1 θ θ' ≤ 0 := by
+  let g : ℝ → ℝ := fun ε => ∑ j : Fin M.m, ∫ v in (r j)..1,
+    (1 - (effDist M θ j v + ε * (effDist M θ' j v - effDist M θ j v)) ^ M.n)
+  have hslope_le : ∀ ε ∈ Ioc (0 : ℝ) 1, slope g 0 ε ≤ 0 := by
+    intro ε hε
+    have hm := hmax (θ.mix θ' ε hε.1.le hε.2)
+    have hgeq : potential M r (θ.mix θ' ε hε.1.le hε.2) = g ε := by
+      unfold potential g
+      apply Finset.sum_congr rfl; intro j _
+      apply intervalIntegral.integral_congr; intro v hv
+      dsimp only; rw [uIcc_of_le (hr1 j)] at hv
+      rw [effDist_mix θ θ' hε.1.le hε.2 j hv.2]; ring
+    rw [slope_def_field, sub_zero, show g 0 = potential M r θ by simp [g, potential]]
+    exact div_nonpos_of_nonpos_of_nonneg (by linarith) hε.1.le
+  have hneBot : NeBot (𝓝[Ioc (0 : ℝ) 1] 0) := left_nhdsWithin_Ioc_neBot zero_lt_one
+  have htend := (hasDerivWithinAt_iff_tendsto_slope.mp
+    (prop1_potential_deriv M r hr0 hr1 θ θ')).mono_left
+      (nhdsWithin_mono 0 (show Ioc (0 : ℝ) 1 ⊆ Icc 0 1 \ {0} by
+        intro x hx; exact ⟨⟨hx.1.le, hx.2⟩, hx.1.ne'⟩))
+  exact le_of_tendsto htend (eventually_nhdsWithin_of_forall hslope_le)
+
+/-- **Proposition 1 (Direct Concave-Potential Characterization, Simplification 6a)**:
+Directly from concavity (`prop1_potential_concave`) and directional derivative
+(`prop1_potential_deriv`) of the symmetric welfare potential `Φ`, a visit strategy `θ`
+is sequentially rational under `SPA(r_j)` if and only if it globally maximizes `Φ`. -/
+theorem vs_sr_iff_maximizes_potential_direct (r : Fin M.m → ℝ)
+    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j ≤ 1) (θ : VisitStrategy M) :
+    IsSR M (fun j => SPA (r j) (hr0 j) (hr1 j)) θ ↔
+      ∀ θ' : VisitStrategy M, potential M r θ' ≤ potential M r θ := by
+  let s : Fin M.m → ℝ → ℝ := fun j v => surplus M (SPA (r j) (hr0 j) (hr1 j)) (effDist M θ j) v
+  have hs_cont : ∀ j, ContinuousOn (s j) (Iic 1) := fun j =>
+    surplus_continuousOn M _ _ (vs_effDist_monotoneOn θ j)
+      (fun v hv => effDist_nonneg θ j hv) (fun v hv => effDist_le_one θ j hv)
+  have hint_pair : ∀ (θ' : VisitStrategy M) (j : Fin M.m),
+      IntervalIntegrable (fun v => (θ'.θ j v - θ.θ j v) * s j v * M.f v) volume M.a 1 := by
+    intro θ' j
+    have h1 : IntervalIntegrable (fun v => (θ'.θ j v - θ.θ j v) * M.f v) volume M.a 1 := by
+      have hsub := (θ'.mul_f_intervalIntegrable j M.ha1.le le_rfl).sub
+        (θ.mul_f_intervalIntegrable j M.ha1.le le_rfl)
+      have hfun : (fun v => θ'.θ j v * M.f v - θ.θ j v * M.f v) =
+          (fun v => (θ'.θ j v - θ.θ j v) * M.f v) := by ext v; ring
+      rwa [hfun] at hsub
+    have hs_c : ContinuousOn (s j) (uIcc M.a 1) := by
+      rw [uIcc_of_le M.ha1.le]; exact (hs_cont j).mono Icc_subset_Iic_self
+    simpa [mul_assoc, mul_comm, mul_left_comm] using h1.mul_continuousOn hs_c
+  have hm0 : 0 < M.m := lt_of_lt_of_le (by decide : 0 < 2) M.hm
+  constructor
+  · -- Necessity: SR ⇒ DΦ(θ)[θ' - θ] ≤ 0 ⇒ Φ(θ') ≤ Φ(θ) by concavity
+    intro hSR θ'
+    have hD_le : vs_potential_dirDeriv M r hr0 hr1 θ θ' ≤ 0 := by
+      unfold vs_potential_dirDeriv
+      rw [← intervalIntegral.integral_finsetSum (fun j _ => hint_pair θ' j)]
+      apply mul_nonpos_of_nonneg_of_nonpos M.n_pos_real.le
+      rw [intervalIntegral.integral_of_le M.ha1.le]
+      apply MeasureTheory.integral_nonpos_of_ae
+      have hSR_Ioc : ∀ᵐ v ∂(volume.restrict (Ioc M.a 1)),
+          ∀ j k : Fin M.m, 0 < θ.θ j v → s k v ≤ s j v :=
+        MeasureTheory.ae_mono (MeasureTheory.Measure.restrict_mono Ioc_subset_Icc_self le_rfl) hSR
+      filter_upwards [hSR_Ioc, MeasureTheory.ae_restrict_mem measurableSet_Ioc] with v hv hmem
+      have hmemIcc : v ∈ Icc M.a 1 := Ioc_subset_Icc_self hmem
+      obtain ⟨jmax, _, hjmax⟩ := Finset.exists_max_image Finset.univ (fun k => s k v)
+        ⟨⟨0, hm0⟩, Finset.mem_univ _⟩
+      have hsum_θ : ∑ j : Fin M.m, θ.θ j v * s j v = s jmax v := by
+        have hterm : ∀ j : Fin M.m, θ.θ j v * s j v = θ.θ j v * s jmax v := fun j => by
+          rcases eq_or_lt_of_le (θ.hnonneg j v) with h0 | hpos
+          · rw [← h0, zero_mul, zero_mul]
+          · congr 1; exact le_antisymm (hjmax j (Finset.mem_univ j)) (hv j jmax hpos)
+        simp_rw [hterm, ← Finset.sum_mul, θ.hsum v hmemIcc, one_mul]
+      have hsum_θ' : ∑ j : Fin M.m, θ'.θ j v * s j v ≤ s jmax v :=
+        calc ∑ j : Fin M.m, θ'.θ j v * s j v
+            ≤ ∑ j : Fin M.m, θ'.θ j v * s jmax v := Finset.sum_le_sum fun j _ =>
+              mul_le_mul_of_nonneg_left (hjmax j (Finset.mem_univ j)) (θ'.hnonneg j v)
+          _ = s jmax v := by rw [← Finset.sum_mul, θ'.hsum v hmemIcc, one_mul]
+      have hrew : ∑ j : Fin M.m, (θ'.θ j v - θ.θ j v) * s j v * M.f v =
+          (∑ j : Fin M.m, θ'.θ j v * s j v - ∑ j : Fin M.m, θ.θ j v * s j v) * M.f v := by
+        rw [← Finset.sum_mul, ← Finset.sum_sub_distrib]
+        congr 1; apply Finset.sum_congr rfl; intro j _; ring
+      rw [hrew]
+      exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (M.f_nonneg_Iic hmemIcc.2)
+    linarith [vs_potential_diff_le_dirDeriv M r hr0 hr1 θ θ']
+  · -- Sufficiency: global optimality ⇒ DΦ(θ)[θ_argmax - θ] ≤ 0 ⇒ SR a.e.
+    intro hmax
+    let st : Fin M.m → ℝ → ℝ := fun j v => if v ∈ Icc M.a 1 then s j v else 0
+    have hst_meas : ∀ j, Measurable (st j) := fun j =>
+      ((hs_cont j).mono Icc_subset_Iic_self).measurable_piecewise continuousOn_const measurableSet_Icc
+    let θ' := argmaxVisit M st hst_meas
+    have hD_le : vs_potential_dirDeriv M r hr0 hr1 θ θ' ≤ 0 :=
+      vs_potential_max_imp_dirDeriv_nonpos M r hr0 hr1 hmax θ'
+    unfold vs_potential_dirDeriv at hD_le
+    rw [← intervalIntegral.integral_finsetSum (fun j _ => hint_pair θ' j)] at hD_le
+    have hint_le : ∫ v in M.a..1, ∑ j : Fin M.m, (θ'.θ j v - θ.θ j v) * s j v * M.f v ≤ 0 :=
+      nonpos_of_mul_nonpos_right hD_le M.n_pos_real
+    have harg_le : ∀ v ∈ Icc M.a 1, ∀ k : Fin M.m, s k v ≤ ∑ l : Fin M.m, θ'.θ l v * s l v := by
+      intro v hv k
+      have hst_eq : ∀ l, st l v = s l v := fun l => ite_eq_left_iff.mpr (fun h => absurd hv h)
+      simpa only [θ', hst_eq] using argmaxVisit_sum_eq_max M st hst_meas hv k
+    have hrew_gap : ∀ v ∈ Icc M.a 1,
+        ∑ l : Fin M.m, (θ'.θ l v - θ.θ l v) * s l v * M.f v =
+          (∑ l : Fin M.m, θ.θ l v * ((∑ l' : Fin M.m, θ'.θ l' v * s l' v) - s l v)) * M.f v := by
+      intro v hv
+      have h1 : ∑ l : Fin M.m, θ.θ l v * ((∑ l' : Fin M.m, θ'.θ l' v * s l' v) - s l v) =
+          (∑ l' : Fin M.m, θ'.θ l' v * s l' v) - ∑ l : Fin M.m, θ.θ l v * s l v := by
+        simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, θ.hsum v hv, one_mul]
+      rw [h1, ← Finset.sum_mul, ← Finset.sum_sub_distrib]
+      congr 1; apply Finset.sum_congr rfl; intro l _; ring
+    have hnn : ∀ v ∈ Icc M.a 1, 0 ≤ ∑ j : Fin M.m, (θ'.θ j v - θ.θ j v) * s j v * M.f v := by
+      intro v hv
+      rw [hrew_gap v hv]
+      exact mul_nonneg (Finset.sum_nonneg fun l _ =>
+        mul_nonneg (θ.hnonneg l v) (sub_nonneg.mpr (harg_le v hv l))) (M.hf_pos v hv).le
+    have hint_eq0 : ∫ v in Icc M.a 1, ∑ j : Fin M.m, (θ'.θ j v - θ.θ j v) * s j v * M.f v = 0 := by
+      rw [MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le M.ha1.le]
+      exact le_antisymm hint_le (intervalIntegral.integral_nonneg M.ha1.le hnn)
+    have hsum_int : IntegrableOn (fun v => ∑ j : Fin M.m, (θ'.θ j v - θ.θ j v) * s j v * M.f v)
+        (Icc M.a 1) volume := by
+      rw [integrableOn_Icc_iff_integrableOn_Ioc]
+      have h := (IntervalIntegrable.sum Finset.univ (fun j _ => hint_pair θ' j)).1
+      have heq : (∑ i : Fin M.m, fun v => (θ'.θ i v - θ.θ i v) * s i v * M.f v) =
+          (fun v => ∑ j : Fin M.m, (θ'.θ j v - θ.θ j v) * s j v * M.f v) := by
+        ext v; simp [Finset.sum_apply]
+      rwa [heq] at h
+    have hae0 : (fun v => ∑ j : Fin M.m, (θ'.θ j v - θ.θ j v) * s j v * M.f v) =ᵐ[volume.restrict (Icc M.a 1)] 0 :=
+      (MeasureTheory.integral_eq_zero_iff_of_nonneg_ae
+        (by change ∀ᵐ v ∂(volume.restrict (Icc M.a 1)),
+              (0 : ℝ) ≤ ∑ j : Fin M.m, (θ'.θ j v - θ.θ j v) * s j v * M.f v
+            rw [MeasureTheory.ae_restrict_iff' measurableSet_Icc]
+            exact Filter.Eventually.of_forall hnn)
+        hsum_int).mp hint_eq0
+    filter_upwards [hae0, MeasureTheory.ae_restrict_mem measurableSet_Icc] with v hv0 hmem
+    intro j k hjpos
+    change ∑ l : Fin M.m, (θ'.θ l v - θ.θ l v) * s l v * M.f v = 0 at hv0
+    rw [hrew_gap v hmem] at hv0
+    have hsum0 : ∑ l : Fin M.m, θ.θ l v * ((∑ l' : Fin M.m, θ'.θ l' v * s l' v) - s l v) = 0 :=
+      (mul_eq_zero.mp hv0).resolve_right (M.hf_pos v hmem).ne'
+    have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg (fun l _ =>
+      mul_nonneg (θ.hnonneg l v) (sub_nonneg.mpr (harg_le v hmem l)))).mp hsum0 j (Finset.mem_univ j)
+    have hsj_eq : s j v = ∑ l' : Fin M.m, θ'.θ l' v * s l' v := by
+      have := (mul_eq_zero.mp hterm0).resolve_left hjpos.ne'; linarith
+    change s k v ≤ s j v
+    rw [hsj_eq]
+    exact harg_le v hmem k
+
+end DirectPotential
+
+/-! ### Simplification 5: Product `Ψ = ΔF · Δσ` Uniqueness Proof of Proposition 2(ii) -/
+
+section PsiUniqueness
+
+/-- Exact product rule (integration by parts) for any two indefinite integrals on `[a, b]`
+via Fubini on `[a, b] × [a, b]`, requiring no everywhere-differentiability. -/
+lemma vs_indef_integral_mul_sub {a b : ℝ} (hab : a ≤ b)
+    {F G f g : ℝ → ℝ}
+    (hf : IntervalIntegrable f volume a b)
+    (hg : IntervalIntegrable g volume a b)
+    (hF_cont : ContinuousOn F (Icc a b))
+    (hG_cont : ContinuousOn G (Icc a b))
+    (hF_eq : ∀ x ∈ Icc a b, F x - F a = ∫ s in a..x, f s)
+    (hG_eq : ∀ x ∈ Icc a b, G x - G a = ∫ t in a..x, g t) :
+    F b * G b - F a * G a = ∫ t in a..b, (f t * G t + F t * g t) := by
+  let μ : Measure ℝ := volume.restrict (Ioc a b)
+  have hf_on : Integrable f μ := hf.1
+  have hg_on : Integrable g μ := hg.1
+  have hprod_int : Integrable (fun p : ℝ × ℝ => f p.1 * g p.2) (μ.prod μ) :=
+    hf_on.mul_prod hg_on
+  let S₁ : Set (ℝ × ℝ) := {p | p.2 ≤ p.1}
+  let S₂ : Set (ℝ × ℝ) := {p | p.1 < p.2}
+  have hS₁ : MeasurableSet S₁ := (isClosed_le continuous_snd continuous_fst).measurableSet
+  have hS₂ : MeasurableSet S₂ := (isOpen_lt continuous_fst continuous_snd).measurableSet
+  let H : ℝ × ℝ → ℝ := S₁.indicator (fun p => f p.1 * g p.2)
+  let K : ℝ × ℝ → ℝ := S₂.indicator (fun p => f p.1 * g p.2)
+  have hH_int : Integrable H (μ.prod μ) := hprod_int.indicator hS₁
+  have hK_int : Integrable K (μ.prod μ) := hprod_int.indicator hS₂
+  have hpart : (fun p : ℝ × ℝ => f p.1 * g p.2) = fun p => H p + K p := by
+    ext p
+    by_cases hle : p.2 ≤ p.1
+    · have hnot : ¬ (p.1 < p.2) := not_lt.mpr hle
+      simp [H, K, S₁, S₂, hle, hnot]
+    · have hlt : p.1 < p.2 := lt_of_not_ge hle
+      simp [H, K, S₁, S₂, hle, hlt]
+  have hsum_eq : (∫ p, f p.1 * g p.2 ∂(μ.prod μ)) =
+      (∫ p, H p ∂(μ.prod μ)) + (∫ p, K p ∂(μ.prod μ)) := by
+    rw [hpart]; exact MeasureTheory.integral_add hH_int hK_int
+  -- Evaluate LHS = (F b - F a) * (G b - G a)
+  have hLHS : (∫ p, f p.1 * g p.2 ∂(μ.prod μ)) = (F b - F a) * (G b - G a) := by
+    rw [MeasureTheory.integral_prod _ hprod_int]
+    simp_rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_mul_const]
+    rw [← intervalIntegral.integral_of_le hab, ← intervalIntegral.integral_of_le hab,
+      hF_eq b (right_mem_Icc.mpr hab), hG_eq b (right_mem_Icc.mpr hab)]
+  -- Evaluate H integral = ∫ s in a..b, f s * (G s - G a)
+  have hH_eq : (∫ p, H p ∂(μ.prod μ)) = ∫ s in a..b, f s * (G s - G a) := by
+    rw [MeasureTheory.integral_prod _ hH_int, intervalIntegral.integral_of_le hab]
+    apply MeasureTheory.setIntegral_congr_fun measurableSet_Ioc
+    intro s hs
+    have hinner : ∫ t in Ioc a b, H (s, t) = f s * ∫ t in Ioc a s, g t := by
+      have h1 : ∀ t, H (s, t) = f s * (Iic s).indicator g t := fun t => by
+        by_cases hts : t ≤ s <;> simp [H, S₁, Set.indicator, hts]
+      simp_rw [h1, MeasureTheory.integral_const_mul]
+      congr 1
+      rw [MeasureTheory.setIntegral_indicator measurableSet_Iic,
+        show Ioc a b ∩ Iic s = Ioc a s by
+          ext t; simp only [mem_inter_iff, mem_Ioc, mem_Iic]
+          exact ⟨fun ⟨⟨h1, _⟩, h3⟩ => ⟨h1, h3⟩, fun ⟨h1, h2⟩ => ⟨⟨h1, h2.trans hs.2⟩, h2⟩⟩]
+    change (∫ t in Ioc a b, H (s, t)) = f s * (G s - G a)
+    rw [hinner, ← intervalIntegral.integral_of_le hs.1.le, ← hG_eq s (Ioc_subset_Icc_self hs)]
+  -- Evaluate K integral = ∫ t in a..b, (F t - F a) * g t
+  have hK_eq : (∫ p, K p ∂(μ.prod μ)) = ∫ t in a..b, (F t - F a) * g t := by
+    rw [MeasureTheory.integral_prod_symm _ hK_int, intervalIntegral.integral_of_le hab]
+    apply MeasureTheory.setIntegral_congr_fun measurableSet_Ioc
+    intro t ht
+    have hinner : ∫ s in Ioc a b, K (s, t) = (∫ s in Ioc a t, f s) * g t := by
+      have h1 : ∀ s, K (s, t) = (Iio t).indicator f s * g t := fun s => by
+        by_cases hst : s < t <;> simp [K, S₂, Set.indicator, hst]
+      simp_rw [h1, MeasureTheory.integral_mul_const]
+      congr 1
+      rw [MeasureTheory.setIntegral_indicator measurableSet_Iio,
+        show Ioc a b ∩ Iio t = Ioo a t by
+          ext s; simp only [mem_inter_iff, mem_Ioc, mem_Iio, mem_Ioo]
+          exact ⟨fun ⟨⟨h1, _⟩, h3⟩ => ⟨h1, h3⟩, fun ⟨h1, h2⟩ => ⟨⟨h1, h2.le.trans ht.2⟩, h2⟩⟩]
+      exact MeasureTheory.setIntegral_congr_set Ioo_ae_eq_Ioc
+    change (∫ s in Ioc a b, K (s, t)) = (F t - F a) * g t
+    rw [hinner, ← intervalIntegral.integral_of_le ht.1.le, ← hF_eq t (Ioc_subset_Icc_self ht)]
+  -- Combine with boundary terms
+  have hF_c : ContinuousOn F (uIcc a b) := by rwa [uIcc_of_le hab]
+  have hG_c : ContinuousOn G (uIcc a b) := by rwa [uIcc_of_le hab]
+  have hi1 : IntervalIntegrable (fun t => f t * (G t - G a)) volume a b :=
+    hf.mul_continuousOn (hG_c.sub continuousOn_const)
+  have hi2 : IntervalIntegrable (fun t => (F t - F a) * g t) volume a b := by
+    have : IntervalIntegrable (fun t => g t * (F t - F a)) volume a b :=
+      hg.mul_continuousOn (hF_c.sub (continuousOn_const (c := F a)))
+    simpa [mul_comm] using this
+  have hi3 : IntervalIntegrable (fun t => f t * G a) volume a b := hf.mul_const (G a)
+  have hi4 : IntervalIntegrable (fun t => F a * g t) volume a b := hg.const_mul (F a)
+  have hsplit : (F b - F a) * (G b - G a) =
+      (∫ s in a..b, f s * (G s - G a)) + (∫ t in a..b, (F t - F a) * g t) := by
+    linarith [hsum_eq, hLHS, hH_eq, hK_eq]
+  have hbd1 : (F b - F a) * G a = ∫ t in a..b, f t * G a := by
+    rw [intervalIntegral.integral_mul_const, hF_eq b (right_mem_Icc.mpr hab)]
+  have hbd2 : F a * (G b - G a) = ∫ t in a..b, F a * g t := by
+    rw [intervalIntegral.integral_const_mul, hG_eq b (right_mem_Icc.mpr hab)]
+  have hcomb : F b * G b - F a * G a =
+      ((∫ t in a..b, f t * (G t - G a)) + (∫ t in a..b, (F t - F a) * g t)) +
+      ((∫ t in a..b, f t * G a) + (∫ t in a..b, F a * g t)) := by
+    linarith [hsplit, hbd1, hbd2]
+  rw [hcomb, ← intervalIntegral.integral_add hi1 hi2, ← intervalIntegral.integral_add hi3 hi4,
+    ← intervalIntegral.integral_add (hi1.add hi2) (hi3.add hi4)]
+  apply intervalIntegral.integral_congr
+  intro t _; dsimp only; ring
+
+variable (M : Market)
+
+/-- Product Lyapunov functional `Ψ(v) = ΔF(v) · Δσ(v)` comparing two visit strategies
+`θ` and `θ'` under `unilateralProfile M m1 ρ hρ0 hρ1`. -/
+noncomputable def vs_psi (m1 : HierarchicalMech) (ρ : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    (θ θ' : VisitStrategy M) (v : ℝ) : ℝ :=
+  (effDist M θ' 0 v - effDist M θ 0 v) *
+    (sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v)
+
+lemma vs_psi_symm (m1 : HierarchicalMech) (ρ : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    (θ θ' : VisitStrategy M) (v : ℝ) :
+    vs_psi M m1 ρ hρ0 hρ1 θ' θ v = vs_psi M m1 ρ hρ0 hρ1 θ θ' v := by
+  unfold vs_psi; ring
+
+/-- Unconditional a.e. nonnegativity of `(θ'_1 - θ_1) f · Δσ` on `[0, 1]` from `IsSR`. -/
+lemma vs_dF_deriv_mul_dsigma_nonneg_ae (m1 : HierarchicalMech) (ρ : ℝ)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {θ θ' : VisitStrategy M}
+    (hSR : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ)
+    (hSR' : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ') :
+    ∀ᵐ v ∂(volume.restrict (Icc (0 : ℝ) 1)),
+      0 ≤ ((θ'.θ 0 v - θ.θ 0 v) * M.f v) *
+        (sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v) := by
+  have hSR_ae : ∀ᵐ v ∂volume, v ∈ Icc M.a 1 →
+      ∀ j k : Fin M.m, 0 < θ.θ j v →
+        surplus M (unilateralProfile M m1 ρ hρ0 hρ1 k) (effDist M θ k) v ≤
+        surplus M (unilateralProfile M m1 ρ hρ0 hρ1 j) (effDist M θ j) v :=
+    (MeasureTheory.ae_restrict_iff' measurableSet_Icc).mp hSR
+  have hSR'_ae : ∀ᵐ v ∂volume, v ∈ Icc M.a 1 →
+      ∀ j k : Fin M.m, 0 < θ'.θ j v →
+        surplus M (unilateralProfile M m1 ρ hρ0 hρ1 k) (effDist M θ' k) v ≤
+        surplus M (unilateralProfile M m1 ρ hρ0 hρ1 j) (effDist M θ' j) v :=
+    (MeasureTheory.ae_restrict_iff' measurableSet_Icc).mp hSR'
+  rw [MeasureTheory.ae_restrict_iff' measurableSet_Icc]
+  filter_upwards [hSR_ae, hSR'_ae] with v hSRv hSR'v hmem
+  by_cases hva : v < M.a
+  · rw [M.hf_below v hva, mul_zero, zero_mul]
+  · push Not at hva
+    have hIcc : v ∈ Icc M.a 1 := ⟨hva, hmem.2⟩
+    have hf_nn : 0 ≤ M.f v := M.f_nonneg_Iic hmem.2
+    have hprod_nn : 0 ≤ (θ'.θ 0 v - θ.θ 0 v) *
+        (sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v) := by
+      have hpos_imp_sig_nn : ∀ (η : VisitStrategy M),
+          IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) η →
+          (∀ j k : Fin M.m, 0 < η.θ j v →
+            surplus M (unilateralProfile M m1 ρ hρ0 hρ1 k) (effDist M η k) v ≤
+            surplus M (unilateralProfile M m1 ρ hρ0 hρ1 j) (effDist M η j) v) →
+          0 < η.θ 0 v → 0 ≤ sigma M m1 ρ hρ0 hρ1 η v := by
+        intro η hSRη hηv hpos
+        have h1 := hηv 0 (rivalIdx M) hpos
+        simp only [unilateralProfile, ite_true,
+          ite_eq_right_iff.mpr (fun h => absurd h (rivalIdx_ne_zero M))] at h1
+        rw [prop2_rival_surplus_eq M m1 ρ hρ0 hρ1 hSRη (rivalIdx_ne_zero M) hmem.1 hmem.2] at h1
+        unfold sigma; linarith
+      have hlt1_imp_sig_np : ∀ (η : VisitStrategy M),
+          IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) η →
+          (∀ j k : Fin M.m, 0 < η.θ j v →
+            surplus M (unilateralProfile M m1 ρ hρ0 hρ1 k) (effDist M η k) v ≤
+            surplus M (unilateralProfile M m1 ρ hρ0 hρ1 j) (effDist M η j) v) →
+          η.θ 0 v < 1 → sigma M m1 ρ hρ0 hρ1 η v ≤ 0 := by
+        intro η hSRη hηv hlt1
+        have hsum := η.hsum v hIcc
+        have h0mem : (0 : Fin M.m) ∈ (Finset.univ : Finset (Fin M.m)) := Finset.mem_univ _
+        rw [← Finset.add_sum_erase _ _ h0mem] at hsum
+        have hriv_pos : 0 < ∑ j ∈ Finset.univ.erase (0 : Fin M.m), η.θ j v := by linarith
+        have hex : ∃ j ∈ Finset.univ.erase (0 : Fin M.m), 0 < η.θ j v := by
+          by_contra hall; push Not at hall
+          have hle0 : ∑ j ∈ Finset.univ.erase (0 : Fin M.m), η.θ j v ≤ 0 :=
+            Finset.sum_nonpos fun j hj => hall j hj
+          linarith
+        obtain ⟨j, hj, hjpos⟩ := hex
+        have hjne : j ≠ 0 := Finset.ne_of_mem_erase hj
+        have h1 := hηv j 0 hjpos
+        simp only [unilateralProfile, ite_true,
+          ite_eq_right_iff.mpr (fun h => absurd h hjne)] at h1
+        rw [prop2_rival_surplus_eq M m1 ρ hρ0 hρ1 hSRη hjne hmem.1 hmem.2] at h1
+        unfold sigma; linarith
+      rcases lt_trichotomy (θ'.θ 0 v) (θ.θ 0 v) with hlt | heq | hgt
+      · have h0pos : 0 < θ.θ 0 v := lt_of_le_of_lt (θ'.hnonneg 0 v) hlt
+        have h'lt1 : θ'.θ 0 v < 1 := lt_of_lt_of_le hlt (θ.le_one 0 hIcc)
+        have hσ := hpos_imp_sig_nn θ hSR (hSRv hIcc) h0pos
+        have hσ' := hlt1_imp_sig_np θ' hSR' (hSR'v hIcc) h'lt1
+        exact mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
+      · rw [heq, sub_self, zero_mul]
+      · have h'pos : 0 < θ'.θ 0 v := lt_of_le_of_lt (θ.hnonneg 0 v) hgt
+        have h0lt1 : θ.θ 0 v < 1 := lt_of_lt_of_le hgt (θ'.le_one 0 hIcc)
+        have hσ' := hpos_imp_sig_nn θ' hSR' (hSR'v hIcc) h'pos
+        have hσ := hlt1_imp_sig_np θ hSR (hSRv hIcc) h0lt1
+        exact mul_nonneg (by linarith) (by linarith)
+    have hrew : ((θ'.θ 0 v - θ.θ 0 v) * M.f v) *
+        (sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v) =
+        ((θ'.θ 0 v - θ.θ 0 v) * (sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v)) * M.f v := by
+      ring
+    rw [hrew]
+    exact mul_nonneg hprod_nn hf_nn
+
+/-- **Unconditional sign of `ΔF' · Δσ` (`vs_dF_mul_dsigma_nonneg`)**:
+For any two SR continuations `θ, θ'` under `unilateralProfile M m1 ρ hρ0 hρ1`,
+`deriv ΔF v * Δσ v ≥ 0` holds a.e. on `[0, 1]` unconditionally. -/
+theorem vs_dF_mul_dsigma_nonneg (m1 : HierarchicalMech) (ρ : ℝ)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {θ θ' : VisitStrategy M}
+    (hSR : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ)
+    (hSR' : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ') :
+    ∀ᵐ v ∂(volume.restrict (Icc (0 : ℝ) 1)),
+      0 ≤ deriv (fun x => effDist M θ' 0 x - effDist M θ 0 x) v *
+        (sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v) := by
+  let g : ℝ → ℝ := fun t => (θ'.θ 0 t - θ.θ 0 t) * M.f t
+  have hg_int : IntervalIntegrable g volume 0 1 := by
+    have hsub := (θ'.mul_f_intervalIntegrable 0 zero_le_one le_rfl).sub
+      (θ.mul_f_intervalIntegrable 0 zero_le_one le_rfl)
+    have hfun : (fun t => θ'.θ 0 t * M.f t - θ.θ 0 t * M.f t) = g := by ext t; simp [g]; ring
+    rwa [hfun] at hsub
+  have hld := hg_int.ae_hasDerivAt_integral
+  have hne0 : ∀ᵐ v ∂volume, v ≠ (0 : ℝ) := by simp [ae_iff, measure_singleton]
+  have hne1 : ∀ᵐ v ∂volume, v ≠ (1 : ℝ) := by simp [ae_iff, measure_singleton]
+  have hae_nn := (MeasureTheory.ae_restrict_iff' measurableSet_Icc).mp
+    (vs_dF_deriv_mul_dsigma_nonneg_ae M m1 ρ hρ0 hρ1 hSR hSR')
+  rw [MeasureTheory.ae_restrict_iff' measurableSet_Icc]
+  filter_upwards [hld, hne0, hne1, hae_nn] with v hv hv0 hv1 hnn hmem
+  have hv_open : v ∈ Ioo (0 : ℝ) 1 := ⟨lt_of_le_of_ne hmem.1 (Ne.symm hv0), lt_of_le_of_ne hmem.2 hv1⟩
+  have hderiv_int : HasDerivAt (fun x => ∫ t in (0 : ℝ)..x, g t) (g v) v :=
+    hv (by rwa [uIcc_of_le zero_le_one]) 0 (by rw [uIcc_of_le zero_le_one]; exact left_mem_Icc.mpr zero_le_one)
+  have hderiv_dF : HasDerivAt (fun x => effDist M θ' 0 x - effDist M θ 0 x) (g v) v := by
+    refine (hderiv_int.const_add (effDist M θ' 0 0 - effDist M θ 0 0)).congr_of_eventuallyEq ?_
+    filter_upwards [isOpen_Ioo.mem_nhds hv_open] with x hx
+    have h1 := effDist_sub θ' 0 zero_le_one hx.2.le
+    have h2 := effDist_sub θ 0 zero_le_one hx.2.le
+    have hfun : g = fun t => θ'.θ 0 t * M.f t - θ.θ 0 t * M.f t := by ext t; simp [g]; ring
+    rw [hfun, intervalIntegral.integral_sub (θ'.mul_f_intervalIntegrable 0 zero_le_one hx.2.le)
+      (θ.mul_f_intervalIntegrable 0 zero_le_one hx.2.le)]
+    linarith
+  rw [hderiv_dF.deriv]
+  exact hnn hmem
+
+/-- Exact increment identity for `Ψ = ΔF · Δσ` on any `[x, y] ⊆ [0, 1]`, and the
+resulting unconditional lower bound `∫_x^y ΔF · Δσ' ≤ Ψ(y) - Ψ(x)`. -/
+lemma vs_psi_sub_eq (m1 : HierarchicalMech) (ρ : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    {θ θ' : VisitStrategy M}
+    (hSR : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ)
+    (hSR' : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ')
+    {x y : ℝ} (hx0 : 0 ≤ x) (hxy : x ≤ y) (hy1 : y ≤ 1) :
+    let dF := fun t => effDist M θ' 0 t - effDist M θ 0 t
+    let dσ := fun t => sigma M m1 ρ hρ0 hρ1 θ' t - sigma M m1 ρ hρ0 hρ1 θ t
+    let dσ' := fun t =>
+      (alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t) +
+      (alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+       alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t)
+    vs_psi M m1 ρ hρ0 hρ1 θ θ' y - vs_psi M m1 ρ hρ0 hρ1 θ θ' x =
+      (∫ t in x..y, ((θ'.θ 0 t - θ.θ 0 t) * M.f t) * dσ t) +
+      (∫ t in x..y, dF t * dσ' t) ∧
+    (∫ t in x..y, dF t * dσ' t) ≤
+      vs_psi M m1 ρ hρ0 hρ1 θ θ' y - vs_psi M m1 ρ hρ0 hρ1 θ θ' x := by
+  intro dF dσ dσ'
+  have hx1 : x ≤ 1 := hxy.trans hy1
+  let dF' : ℝ → ℝ := fun t => (θ'.θ 0 t - θ.θ 0 t) * M.f t
+  have hdF'_int : IntervalIntegrable dF' volume x y := by
+    have hsub := (θ'.mul_f_intervalIntegrable 0 hx1 hy1).sub (θ.mul_f_intervalIntegrable 0 hx1 hy1)
+    have hfun : (fun t => θ'.θ 0 t * M.f t - θ.θ 0 t * M.f t) = dF' := by ext t; simp [dF']; ring
+    rwa [hfun] at hsub
+  have hdσ'_int : IntervalIntegrable dσ' volume x y :=
+    ((alloc_intervalIntegrable M m1 _ (vs_effDist_monotoneOn θ' 0)
+        (fun z hz => effDist_nonneg θ' 0 hz) hx1 hy1).sub
+     (alloc_intervalIntegrable M m1 _ (vs_effDist_monotoneOn θ 0)
+        (fun z hz => effDist_nonneg θ 0 hz) hx1 hy1)).add
+    ((alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ (rivalIdx M))
+        (fun z hz => effDist_nonneg θ (rivalIdx M) hz) hx1 hy1).sub
+     (alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ' (rivalIdx M))
+        (fun z hz => effDist_nonneg θ' (rivalIdx M) hz) hx1 hy1))
+  have hdF_cont : ContinuousOn dF (Icc x y) :=
+    ((effDist_continuousOn θ' 0).mono (fun t (ht : t ∈ Icc x y) => ht.2.trans hy1)).sub
+    ((effDist_continuousOn θ 0).mono (fun t (ht : t ∈ Icc x y) => ht.2.trans hy1))
+  have hdσ_cont : ContinuousOn dσ (Icc x y) :=
+    ((sigma_continuousOn M m1 ρ hρ0 hρ1 hSR').mono (Icc_subset_Icc hx0 hy1)).sub
+    ((sigma_continuousOn M m1 ρ hρ0 hρ1 hSR).mono (Icc_subset_Icc hx0 hy1))
+  have hdF_eq : ∀ z ∈ Icc x y, dF z - dF x = ∫ t in x..z, dF' t := by
+    intro z hz
+    have hz1 : z ≤ 1 := hz.2.trans hy1
+    have h1 := effDist_sub θ' 0 hx1 hz1
+    have h2 := effDist_sub θ 0 hx1 hz1
+    have hfun : dF' = fun t => θ'.θ 0 t * M.f t - θ.θ 0 t * M.f t := by ext t; simp [dF']; ring
+    rw [hfun, intervalIntegral.integral_sub (θ'.mul_f_intervalIntegrable 0 hx1 hz1)
+      (θ.mul_f_intervalIntegrable 0 hx1 hz1)]
+    dsimp only [dF]; linarith
+  have hdσ_eq : ∀ z ∈ Icc x y, dσ z - dσ x = ∫ t in x..z, dσ' t := by
+    intro z hz
+    have hz0 : 0 ≤ z := hx0.trans hz.1
+    have hz1 : z ≤ 1 := hz.2.trans hy1
+    have h1 := sigma_sub M m1 ρ hρ0 hρ1 hSR' hx0 hx1 hz0 hz1
+    have h2 := sigma_sub M m1 ρ hρ0 hρ1 hSR hx0 hx1 hz0 hz1
+    have hi1 := (alloc_intervalIntegrable M m1 _ (vs_effDist_monotoneOn θ' 0)
+        (fun w hw => effDist_nonneg θ' 0 hw) hx1 hz1).sub
+      (alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ' (rivalIdx M))
+        (fun w hw => effDist_nonneg θ' (rivalIdx M) hw) hx1 hz1)
+    have hi2 := (alloc_intervalIntegrable M m1 _ (vs_effDist_monotoneOn θ 0)
+        (fun w hw => effDist_nonneg θ 0 hw) hx1 hz1).sub
+      (alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ (rivalIdx M))
+        (fun w hw => effDist_nonneg θ (rivalIdx M) hw) hx1 hz1)
+    have hsub := intervalIntegral.integral_sub hi1 hi2
+    have hfun : (fun t =>
+        (alloc M m1 (effDist M θ' 0) t - alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t) -
+        (alloc M m1 (effDist M θ 0) t - alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t)) =
+      dσ' := by ext t; simp [dσ']; ring
+    rw [hfun] at hsub
+    dsimp only [dσ]; linarith
+  have hibp := vs_indef_integral_mul_sub hxy hdF'_int hdσ'_int hdF_cont hdσ_cont hdF_eq hdσ_eq
+  have hi_first : IntervalIntegrable (fun t => dF' t * dσ t) volume x y :=
+    hdF'_int.mul_continuousOn (by rw [uIcc_of_le hxy]; exact hdσ_cont)
+  have hi_second : IntervalIntegrable (fun t => dF t * dσ' t) volume x y := by
+    have := hdσ'_int.mul_continuousOn (by rw [uIcc_of_le hxy]; exact hdF_cont)
+    simpa [mul_comm] using this
+  have hsplit : vs_psi M m1 ρ hρ0 hρ1 θ θ' y - vs_psi M m1 ρ hρ0 hρ1 θ θ' x =
+      (∫ t in x..y, dF' t * dσ t) + (∫ t in x..y, dF t * dσ' t) := by
+    change dF y * dσ y - dF x * dσ x = _
+    rw [hibp, intervalIntegral.integral_add hi_first hi_second]
+  have hfirst_nn : 0 ≤ ∫ t in x..y, dF' t * dσ t := by
+    rw [intervalIntegral.integral_of_le hxy]
+    apply MeasureTheory.integral_nonneg_of_ae
+    have hae := vs_dF_deriv_mul_dsigma_nonneg_ae M m1 ρ hρ0 hρ1 hSR hSR'
+    have hsub_set : Ioc x y ⊆ Icc (0 : ℝ) 1 := fun t ht => ⟨hx0.trans ht.1.le, ht.2.trans hy1⟩
+    exact MeasureTheory.ae_mono (MeasureTheory.Measure.restrict_mono hsub_set le_rfl) hae
+  exact ⟨hsplit, by linarith⟩
+
+/-- **Gap monotonicity of `Ψ = ΔF · Δσ` (`vs_psi_mono_on_gap`)**:
+Across any gap `[u₁, u₂] ⊆ [min m1.r ρ, 1]` (`u₁ < u₂`) disjoint from all pools of `m1`:
+1. `vs_psi u₁ ≤ vs_psi u₂`,
+2. if `∃ v ∈ Icc u₁ u₂, effDist M θ' 0 v ≠ effDist M θ 0 v`, then `vs_psi u₁ < vs_psi u₂`, and
+3. if `0 ≤ vs_psi u₁` and either `0 < vs_psi u₁` or `∃ v ∈ Icc u₁ u₂, effDist M θ' 0 v ≠ effDist M θ 0 v`,
+   then `0 < vs_psi u₂`. -/
+theorem vs_psi_mono_on_gap (m1 : HierarchicalMech) (ρ : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    {θ θ' : VisitStrategy M}
+    (hSR : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ)
+    (hSR' : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ')
+    {u₁ u₂ : ℝ} (hmin : min m1.r ρ ≤ u₁) (hlt : u₁ < u₂) (hu2 : u₂ ≤ 1)
+    (hgap : ∀ I ∈ m1.pools, ∀ t ∈ Ioo u₁ u₂, ¬ (I.α < t ∧ t < I.β)) :
+    vs_psi M m1 ρ hρ0 hρ1 θ θ' u₁ ≤ vs_psi M m1 ρ hρ0 hρ1 θ θ' u₂ ∧
+    ((∃ v ∈ Icc u₁ u₂, effDist M θ' 0 v ≠ effDist M θ 0 v) →
+      vs_psi M m1 ρ hρ0 hρ1 θ θ' u₁ < vs_psi M m1 ρ hρ0 hρ1 θ θ' u₂) ∧
+    (0 ≤ vs_psi M m1 ρ hρ0 hρ1 θ θ' u₁ →
+      (0 < vs_psi M m1 ρ hρ0 hρ1 θ θ' u₁ ∨
+        ∃ v ∈ Icc u₁ u₂, effDist M θ' 0 v ≠ effDist M θ 0 v) →
+      0 < vs_psi M m1 ρ hρ0 hρ1 θ θ' u₂) := by
+  have hu1_0 : 0 ≤ u₁ := (le_min m1.hr0 hρ0).trans hmin
+  have hu1_1 : u₁ ≤ 1 := hlt.le.trans hu2
+  let dF : ℝ → ℝ := fun t => effDist M θ' 0 t - effDist M θ 0 t
+  let dσ' : ℝ → ℝ := fun t =>
+    (alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t) +
+    (alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+     alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t)
+  have hpsi_ge := (vs_psi_sub_eq M m1 ρ hρ0 hρ1 hSR hSR' hu1_0 hlt.le hu2).2
+  have hn1 : M.n - 1 ≠ 0 := by have := M.hn; omega
+  have hpoint : ∀ t ∈ Ioo u₁ u₂, 0 ≤ dF t * dσ' t ∧ (dF t ≠ 0 → 0 < dF t * dσ' t) := by
+    intro t ht
+    have ht1 : t ≤ 1 := ht.2.le.trans hu2
+    have hφ := prop2_phi_props M m1 ρ hρ0 hρ1 hSR hSR' ht1
+    have h1_sign :
+        (0 ≤ dF t * (alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t)) ∧
+        (m1.r ≤ t → dF t ≠ 0 →
+          0 < dF t * (alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t)) := by
+      by_cases htr : t < m1.r
+      · rw [alloc_below_r M m1 _ htr, alloc_below_r M m1 _ htr, sub_self, mul_zero]
+        exact ⟨le_rfl, fun hle _ => absurd htr (not_lt.mpr hle)⟩
+      · push Not at htr
+        rw [alloc_off_pools M m1 _ htr (fun I hI => hgap I hI t ht),
+            alloc_off_pools M m1 _ htr (fun I hI => hgap I hI t ht)]
+        constructor
+        · rcases le_total (effDist M θ 0 t) (effDist M θ' 0 t) with hle | hle
+          · exact mul_nonneg (sub_nonneg.mpr hle)
+              (sub_nonneg.mpr (pow_le_pow_left₀ (effDist_nonneg θ 0 ht1) hle _))
+          · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr hle)
+              (sub_nonpos.mpr (pow_le_pow_left₀ (effDist_nonneg θ' 0 ht1) hle _))
+        · intro _ hne
+          rcases lt_or_gt_of_ne hne with hneg | hpos
+          · have hlt' : effDist M θ' 0 t < effDist M θ 0 t := by dsimp only [dF] at hneg; linarith
+            exact mul_pos_of_neg_of_neg hneg
+              (sub_neg.mpr (pow_lt_pow_left₀ hlt' (effDist_nonneg θ' 0 ht1) hn1))
+          · have hgt' : effDist M θ 0 t < effDist M θ' 0 t := by dsimp only [dF] at hpos; linarith
+            exact mul_pos hpos
+              (sub_pos.mpr (pow_lt_pow_left₀ hgt' (effDist_nonneg θ 0 ht1) hn1))
+    have h2_sign :
+        (0 ≤ dF t * (alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+          alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t)) ∧
+        (ρ ≤ t → dF t ≠ 0 →
+          0 < dF t * (alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+            alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t)) := by
+      by_cases htρ : t < ρ
+      · rw [hφ.1 htρ, mul_zero]
+        exact ⟨le_rfl, fun hle _ => absurd htρ (not_lt.mpr hle)⟩
+      · push Not at htρ
+        have hφ2 := hφ.2.1 htρ
+        constructor
+        · rcases le_total 0 (dF t) with hle | hle
+          · exact mul_nonneg hle (hφ2.2.1 hle)
+          · exact mul_nonneg_of_nonpos_of_nonpos hle (hφ2.2.2.1 hle)
+        · intro _ hne
+          rcases lt_or_gt_of_ne hne with hneg | hpos
+          · exact mul_pos_of_neg_of_neg hneg (hφ2.2.2.2 hneg)
+          · exact mul_pos hpos (hφ2.1 hpos)
+    have hrew : dF t * dσ' t =
+        dF t * (alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t) +
+        dF t * (alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+          alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t) := by
+      simp only [dσ']; ring
+    rw [hrew]
+    refine ⟨add_nonneg h1_sign.1 h2_sign.1, fun hne => ?_⟩
+    have hor : m1.r ≤ t ∨ ρ ≤ t := by
+      rcases min_cases m1.r ρ with ⟨hm, _⟩ | ⟨hm, _⟩
+      · exact Or.inl (by linarith [hmin, ht.1])
+      · exact Or.inr (by linarith [hmin, ht.1])
+    rcases hor with hr | hρ
+    · exact add_pos_of_pos_of_nonneg (h1_sign.2 hr hne) h2_sign.1
+    · exact add_pos_of_nonneg_of_pos h1_sign.1 (h2_sign.2 hρ hne)
+  have hint_nn : 0 ≤ ∫ t in u₁..u₂, dF t * dσ' t := by
+    rw [intervalIntegral.integral_of_le hlt.le]
+    apply MeasureTheory.integral_nonneg_of_ae
+    have hne : ∀ᵐ t ∂volume, t ≠ u₂ := by simp [ae_iff, measure_singleton]
+    change ∀ᵐ t ∂(volume.restrict (Ioc u₁ u₂)), (0 : ℝ) ≤ dF t * dσ' t
+    rw [MeasureTheory.ae_restrict_iff' measurableSet_Ioc]
+    filter_upwards [hne] with t ht2 ht
+    exact (hpoint t ⟨ht.1, lt_of_le_of_ne ht.2 ht2⟩).1
+  have hle : vs_psi M m1 ρ hρ0 hρ1 θ θ' u₁ ≤ vs_psi M m1 ρ hρ0 hρ1 θ θ' u₂ := by
+    linarith [hpsi_ge, hint_nn]
+  have hstrict : (∃ v ∈ Icc u₁ u₂, effDist M θ' 0 v ≠ effDist M θ 0 v) →
+      vs_psi M m1 ρ hρ0 hρ1 θ θ' u₁ < vs_psi M m1 ρ hρ0 hρ1 θ θ' u₂ := by
+    rintro ⟨v, hv, hvne⟩
+    have hdFv : dF v ≠ 0 := sub_ne_zero.mpr hvne
+    have hdF_cont : ContinuousOn dF (Icc u₁ u₂) :=
+      ((effDist_continuousOn θ' 0).mono (fun t (ht : t ∈ Icc u₁ u₂) => ht.2.trans hu2)).sub
+      ((effDist_continuousOn θ 0).mono (fun t (ht : t ∈ Icc u₁ u₂) => ht.2.trans hu2))
+    -- Pick a point v₀ ∈ (u₁, u₂) with dF v₀ ≠ 0, v₀ ≠ m1.r, v₀ ≠ ρ
+    have hnhds := Metric.continuousWithinAt_iff.mp (hdF_cont v hv) (|dF v| / 2)
+      (half_pos (abs_pos.mpr hdFv))
+    obtain ⟨δ₀, hδ₀_pos, hδ₀⟩ := hnhds
+    let p : ℝ := max u₁ (v - δ₀ / 2)
+    let q : ℝ := min u₂ (v + δ₀ / 2)
+    have hpq : p < q := by
+      simp only [p, q]
+      exact max_lt (lt_min hlt (by linarith [hv.1])) (lt_min (by linarith [hv.2]) (by linarith))
+    have hne_on_pq : ∀ t ∈ Ioo p q, dF t ≠ 0 := by
+      intro t ht
+      have ht_in : t ∈ Icc u₁ u₂ :=
+        ⟨(le_max_left _ _).trans ht.1.le, ht.2.le.trans (min_le_left _ _)⟩
+      have hdist : dist t v < δ₀ := by
+        rw [Real.dist_eq, abs_lt]
+        have h1 : v - δ₀ / 2 < t := lt_of_le_of_lt (le_max_right _ _) ht.1
+        have h2 : t < v + δ₀ / 2 := lt_of_lt_of_le ht.2 (min_le_right _ _)
+        constructor <;> linarith
+      have hclose := hδ₀ ht_in hdist
+      rw [Real.dist_eq] at hclose
+      intro h0; rw [h0, zero_sub, abs_neg] at hclose; linarith [abs_pos.mpr hdFv]
+    -- Among 3 distinct points in (p, q), at least one avoids {m1.r, ρ}
+    let c₁ := (3 * p + q) / 4
+    let c₂ := (p + q) / 2
+    let c₃ := (p + 3 * q) / 4
+    have hex_v0 : ∃ v₀ ∈ Ioo p q, v₀ ≠ m1.r ∧ v₀ ≠ ρ := by
+      by_cases h1 : c₁ ≠ m1.r ∧ c₁ ≠ ρ
+      · exact ⟨c₁, ⟨by simp only [c₁]; linarith, by simp only [c₁]; linarith⟩, h1⟩
+      · by_cases h2 : c₂ ≠ m1.r ∧ c₂ ≠ ρ
+        · exact ⟨c₂, ⟨by simp only [c₂]; linarith, by simp only [c₂]; linarith⟩, h2⟩
+        · refine ⟨c₃, ⟨by simp only [c₃]; linarith, by simp only [c₃]; linarith⟩, ?_⟩
+          have hc12 : c₁ ≠ c₂ := by simp only [c₁, c₂]; linarith
+          have hc13 : c₁ ≠ c₃ := by simp only [c₁, c₃]; linarith
+          have hc23 : c₂ ≠ c₃ := by simp only [c₂, c₃]; linarith
+          push Not at h1 h2
+          by_cases h1r : c₁ = m1.r
+          · have h2ρ : c₂ = ρ := by
+              by_cases h2r : c₂ = m1.r
+              · exact absurd (h1r.trans h2r.symm) hc12
+              · exact h2 h2r
+            exact ⟨fun h3r => hc13 (h1r.trans h3r.symm), fun h3ρ => hc23 (h2ρ.trans h3ρ.symm)⟩
+          · have h1ρ : c₁ = ρ := h1 h1r
+            have h2r : c₂ = m1.r := by
+              by_contra h2r'
+              exact hc12 (h1ρ.trans (h2 h2r').symm)
+            exact ⟨fun h3r => hc23 (h2r.trans h3r.symm), fun h3ρ => hc13 (h1ρ.trans h3ρ.symm)⟩
+    obtain ⟨v₀, hv₀, hv₀_r, hv₀_ρ⟩ := hex_v0
+    let δ : ℝ := min (min (v₀ - p) (q - v₀)) (min |v₀ - m1.r| |v₀ - ρ|) / 2
+    have hδ_pos : 0 < δ := by
+      have h1 : 0 < min (v₀ - p) (q - v₀) := lt_min (by linarith [hv₀.1]) (by linarith [hv₀.2])
+      have h2 : 0 < min |v₀ - m1.r| |v₀ - ρ| :=
+        lt_min (abs_pos.mpr (sub_ne_zero.mpr hv₀_r)) (abs_pos.mpr (sub_ne_zero.mpr hv₀_ρ))
+      exact half_pos (lt_min h1 h2)
+    let a₀ := v₀ - δ
+    let b₀ := v₀ + δ
+    have ha₀_lt_b₀ : a₀ < b₀ := by simp only [a₀, b₀]; linarith
+    have hsub_pq : Icc a₀ b₀ ⊆ Ioo p q := by
+      intro t ht
+      have hδ1 : δ < v₀ - p := by
+        have := min_le_left (min (v₀ - p) (q - v₀)) (min |v₀ - m1.r| |v₀ - ρ|)
+        have := min_le_left (v₀ - p) (q - v₀)
+        simp only [δ]; linarith [hv₀.1]
+      have hδ2 : δ < q - v₀ := by
+        have := min_le_left (min (v₀ - p) (q - v₀)) (min |v₀ - m1.r| |v₀ - ρ|)
+        have := min_le_right (v₀ - p) (q - v₀)
+        simp only [δ]; linarith [hv₀.2]
+      exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    have hsub_u : Icc a₀ b₀ ⊆ Ioo u₁ u₂ := fun t ht =>
+      ⟨lt_of_le_of_lt (le_max_left _ _) (hsub_pq ht).1,
+       lt_of_lt_of_le (hsub_pq ht).2 (min_le_left _ _)⟩
+    have ha₀_ge : u₁ ≤ a₀ := (hsub_u (left_mem_Icc.mpr ha₀_lt_b₀.le)).1.le
+    have hb₀_le : b₀ ≤ u₂ := (hsub_u (right_mem_Icc.mpr ha₀_lt_b₀.le)).2.le
+    have hδ_r : δ < |v₀ - m1.r| := by
+      have := min_le_right (min (v₀ - p) (q - v₀)) (min |v₀ - m1.r| |v₀ - ρ|)
+      have := min_le_left |v₀ - m1.r| |v₀ - ρ|
+      simp only [δ]; linarith [abs_pos.mpr (sub_ne_zero.mpr hv₀_r)]
+    have hδ_ρ : δ < |v₀ - ρ| := by
+      have := min_le_right (min (v₀ - p) (q - v₀)) (min |v₀ - m1.r| |v₀ - ρ|)
+      have := min_le_right |v₀ - m1.r| |v₀ - ρ|
+      simp only [δ]; linarith [abs_pos.mpr (sub_ne_zero.mpr hv₀_ρ)]
+    -- Continuity of dF * dσ' on [a₀, b₀]
+    have hcont_ab : ContinuousOn (fun t => dF t * dσ' t) (Icc a₀ b₀) := by
+      have h1 : ContinuousOn (fun t => alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t)
+          (Icc a₀ b₀) := by
+        rcases lt_or_gt_of_ne hv₀_r with hlt_r | hgt_r
+        · rw [abs_of_neg (sub_neg.mpr hlt_r)] at hδ_r
+          exact continuousOn_const.congr fun t ht => by
+            have htr : t < m1.r := by simp only [b₀] at ht; linarith [ht.2]
+            rw [alloc_below_r M m1 _ htr, alloc_below_r M m1 _ htr, sub_self]
+        · rw [abs_of_pos (sub_pos.mpr hgt_r)] at hδ_r
+          refine ((((effDist_continuousOn θ' 0).mono fun t (ht : t ∈ Icc a₀ b₀) =>
+              ht.2.trans (hb₀_le.trans hu2)).pow (M.n - 1)).sub
+            (((effDist_continuousOn θ 0).mono fun t (ht : t ∈ Icc a₀ b₀) =>
+              ht.2.trans (hb₀_le.trans hu2)).pow (M.n - 1))).congr fun t ht => ?_
+          have htr : m1.r ≤ t := by simp only [a₀] at ht; linarith [ht.1]
+          dsimp only [Pi.sub_apply, Pi.pow_apply]
+          rw [alloc_off_pools M m1 _ htr (fun I hI => hgap I hI t (hsub_u ht)),
+              alloc_off_pools M m1 _ htr (fun I hI => hgap I hI t (hsub_u ht))]
+      have h2 : ContinuousOn (fun t =>
+          alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+          alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t) (Icc a₀ b₀) := by
+        rcases lt_or_gt_of_ne hv₀_ρ with hlt_ρ | hgt_ρ
+        · rw [abs_of_neg (sub_neg.mpr hlt_ρ)] at hδ_ρ
+          exact continuousOn_const.congr fun t ht => by
+            have htρ : t < ρ := by simp only [b₀] at ht; linarith [ht.2]
+            rw [alloc_SPA, alloc_SPA, ite_eq_left_iff.mpr (fun h => absurd htρ h),
+              ite_eq_left_iff.mpr (fun h => absurd htρ h), sub_self]
+        · rw [abs_of_pos (sub_pos.mpr hgt_ρ)] at hδ_ρ
+          refine ((((effDist_continuousOn θ (rivalIdx M)).mono fun t (ht : t ∈ Icc a₀ b₀) =>
+              ht.2.trans (hb₀_le.trans hu2)).pow (M.n - 1)).sub
+            (((effDist_continuousOn θ' (rivalIdx M)).mono fun t (ht : t ∈ Icc a₀ b₀) =>
+              ht.2.trans (hb₀_le.trans hu2)).pow (M.n - 1))).congr fun t ht => ?_
+          have htρ : ρ ≤ t := by simp only [a₀] at ht; linarith [ht.1]
+          dsimp only [Pi.sub_apply, Pi.pow_apply]
+          rw [alloc_SPA, alloc_SPA, ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr htρ)),
+            ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr htρ))]
+      exact (hdF_cont.mono (fun t ht => Ioo_subset_Icc_self (hsub_u ht))).mul (h1.add h2)
+    have hmid_pos : 0 < ∫ t in a₀..b₀, dF t * dσ' t :=
+      intervalIntegral.integral_pos ha₀_lt_b₀ hcont_ab
+        (fun t ht => (hpoint t (hsub_u (Ioc_subset_Icc_self ht))).1)
+        ⟨v₀, ⟨by simp only [a₀]; linarith, by simp only [b₀]; linarith⟩,
+          (hpoint v₀ (hsub_u ⟨by simp only [a₀]; linarith, by simp only [b₀]; linarith⟩)).2
+            (hne_on_pq v₀ hv₀)⟩
+    have hint_sub : ∀ x y, u₁ ≤ x → x ≤ y → y ≤ u₂ →
+        IntervalIntegrable (fun t => dF t * dσ' t) volume x y := by
+      intro x y hux hxy hyu
+      have hx1 : x ≤ 1 := (hxy.trans hyu).trans hu2
+      have hy1 : y ≤ 1 := hyu.trans hu2
+      have hdσ'_i : IntervalIntegrable dσ' volume x y :=
+        ((alloc_intervalIntegrable M m1 _ (vs_effDist_monotoneOn θ' 0)
+            (fun z hz => effDist_nonneg θ' 0 hz) hx1 hy1).sub
+         (alloc_intervalIntegrable M m1 _ (vs_effDist_monotoneOn θ 0)
+            (fun z hz => effDist_nonneg θ 0 hz) hx1 hy1)).add
+        ((alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ (rivalIdx M))
+            (fun z hz => effDist_nonneg θ (rivalIdx M) hz) hx1 hy1).sub
+         (alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ' (rivalIdx M))
+            (fun z hz => effDist_nonneg θ' (rivalIdx M) hz) hx1 hy1))
+      have hdF_c : ContinuousOn dF (uIcc x y) := by
+        rw [uIcc_of_le hxy]; exact hdF_cont.mono (Icc_subset_Icc hux hyu)
+      simpa [mul_comm] using hdσ'_i.mul_continuousOn hdF_c
+    have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
+      (hint_sub u₁ a₀ le_rfl ha₀_ge (ha₀_lt_b₀.le.trans hb₀_le))
+      (hint_sub a₀ b₀ ha₀_ge ha₀_lt_b₀.le hb₀_le)
+    have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
+      (hint_sub u₁ b₀ le_rfl (ha₀_ge.trans ha₀_lt_b₀.le) hb₀_le)
+      (hint_sub b₀ u₂ (ha₀_ge.trans ha₀_lt_b₀.le) hb₀_le le_rfl)
+    have hL_nn : 0 ≤ ∫ t in u₁..a₀, dF t * dσ' t := by
+      rw [intervalIntegral.integral_of_le ha₀_ge]
+      apply MeasureTheory.integral_nonneg_of_ae
+      change ∀ᵐ t ∂(volume.restrict (Ioc u₁ a₀)), (0 : ℝ) ≤ dF t * dσ' t
+      rw [MeasureTheory.ae_restrict_iff' measurableSet_Ioc]
+      exact Filter.Eventually.of_forall fun t ht =>
+        (hpoint t ⟨ht.1, ht.2.trans_lt (ha₀_lt_b₀.trans_le hb₀_le)⟩).1
+    have hR_nn : 0 ≤ ∫ t in b₀..u₂, dF t * dσ' t := by
+      rw [intervalIntegral.integral_of_le hb₀_le]
+      apply MeasureTheory.integral_nonneg_of_ae
+      have hne : ∀ᵐ t ∂volume, t ≠ u₂ := by simp [ae_iff, measure_singleton]
+      change ∀ᵐ t ∂(volume.restrict (Ioc b₀ u₂)), (0 : ℝ) ≤ dF t * dσ' t
+      rw [MeasureTheory.ae_restrict_iff' measurableSet_Ioc]
+      filter_upwards [hne] with t ht2 ht
+      exact (hpoint t ⟨(ha₀_ge.trans_lt ha₀_lt_b₀).trans ht.1, lt_of_le_of_ne ht.2 ht2⟩).1
+    linarith [hpsi_ge, hsplit1, hsplit2, hL_nn, hmid_pos, hR_nn]
+  refine ⟨hle, hstrict, fun hnn hor => ?_⟩
+  rcases hor with hpos | hex
+  · exact lt_of_lt_of_le hpos hle
+  · exact lt_of_le_of_lt hnn (hstrict hex)
+
+/-- Helper: inside any pool `I ∈ m1.pools`, for `[x, y] ⊆ [I.α, I.β]`,
+`Ψ(y) - Ψ(x) ≥ Δx̄ * ∫_x^y ΔF + ∫_x^y ΔF * φ`, where `ΔF * φ ≥ 0` everywhere. -/
+lemma vs_psi_pool_lower (m1 : HierarchicalMech) (ρ : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    {θ θ' : VisitStrategy M}
+    (hSR : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ)
+    (hSR' : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ')
+    {I : Pool} (hI : I ∈ m1.pools)
+    {x y : ℝ} (hx : x ∈ Icc I.α I.β) (hy : y ∈ Icc I.α I.β) (hxy : x ≤ y) :
+    let dF := fun t => effDist M θ' 0 t - effDist M θ 0 t
+    let dxbar := poolAvg M.n (effDist M θ' 0 I.α) (effDist M θ' 0 I.β) -
+                 poolAvg M.n (effDist M θ 0 I.α) (effDist M θ 0 I.β)
+    let φ := fun t => alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+                      alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t
+    dxbar * (∫ t in x..y, dF t) + (∫ t in x..y, dF t * φ t) ≤
+      vs_psi M m1 ρ hρ0 hρ1 θ θ' y - vs_psi M m1 ρ hρ0 hρ1 θ θ' x ∧
+    (∀ t ∈ Icc x y, 0 ≤ dF t * φ t) := by
+  intro dF dxbar φ
+  have hIin := m1.hpools_in I hI
+  have hx0 : 0 ≤ x := m1.hr0.trans (hIin.1.trans hx.1)
+  have hy1 : y ≤ 1 := hy.2.trans hIin.2
+  have hx1 : x ≤ 1 := hxy.trans hy1
+  have hpsi_ge := (vs_psi_sub_eq M m1 ρ hρ0 hρ1 hSR hSR' hx0 hxy hy1).2
+  have hdF_cont : ContinuousOn dF (Icc x y) :=
+    ((effDist_continuousOn θ' 0).mono (fun t (ht : t ∈ Icc x y) => ht.2.trans hy1)).sub
+    ((effDist_continuousOn θ 0).mono (fun t (ht : t ∈ Icc x y) => ht.2.trans hy1))
+  have hφ_int : IntervalIntegrable φ volume x y :=
+    (alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ (rivalIdx M))
+      (fun z hz => effDist_nonneg θ (rivalIdx M) hz) hx1 hy1).sub
+    (alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ' (rivalIdx M))
+      (fun z hz => effDist_nonneg θ' (rivalIdx M) hz) hx1 hy1)
+  have hcongr : ∫ t in x..y, dF t *
+      ((alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t) + φ t) =
+      ∫ t in x..y, (dxbar * dF t + dF t * φ t) := by
+    apply intervalIntegral.integral_congr_ae
+    have hne : ∀ᵐ t ∂volume, t ≠ y := by simp [ae_iff, measure_singleton]
+    filter_upwards [hne] with t hty hmem
+    rw [uIoc_of_le hxy] at hmem
+    have htI : t ∈ Ioo I.α I.β :=
+      ⟨lt_of_le_of_lt hx.1 hmem.1, lt_of_lt_of_le (lt_of_le_of_ne hmem.2 hty) hy.2⟩
+    rw [alloc_in_pool M m1 _ hI htI, alloc_in_pool M m1 _ hI htI]
+    simp only [dxbar]; ring
+  have hi1 : IntervalIntegrable (fun t => dxbar * dF t) volume x y :=
+    (hdF_cont.intervalIntegrable_of_Icc hxy).const_mul dxbar
+  have hi2 : IntervalIntegrable (fun t => dF t * φ t) volume x y := by
+    have := hφ_int.mul_continuousOn (by rwa [uIcc_of_le hxy])
+    simpa [mul_comm] using this
+  rw [hcongr, intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul] at hpsi_ge
+  refine ⟨hpsi_ge, fun t ht => ?_⟩
+  have hφp := prop2_phi_props M m1 ρ hρ0 hρ1 hSR hSR' (ht.2.trans hy1)
+  by_cases htρ : t < ρ
+  · dsimp only [φ]; rw [hφp.1 htρ, mul_zero]
+  · push Not at htρ
+    rcases le_total 0 (dF t) with hle | hle
+    · exact mul_nonneg hle ((hφp.2.1 htρ).2.1 hle)
+    · exact mul_nonneg_of_nonpos_of_nonpos hle ((hφp.2.1 htρ).2.2.1 hle)
+
+/-- **Pool propagation of active sign via `Ψ = ΔF · Δσ` (`vs_psi_pool_pos`)**:
+Across any pool `I ∈ m1.pools`, if `(0 < ΔF I.α ∧ 0 ≤ Δσ I.α)` or `(ΔF I.α < 0 ∧ Δσ I.α ≤ 0)`
+(in particular whenever `0 < vs_psi I.α`), then `0 < vs_psi I.β`.
+Subcase 2b (`Δx̄ ≤ 0`) is proved in two lines on `(z₀, I.β]` from `Ψ(z₀) = 0` and `ΔF · Δσ' > 0`. -/
+theorem vs_psi_pool_pos (m1 : HierarchicalMech) (ρ : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    {θ θ' : VisitStrategy M}
+    (hSR : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ)
+    (hSR' : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ')
+    {I : Pool} (hI : I ∈ m1.pools)
+    (hact : (0 < effDist M θ' 0 I.α - effDist M θ 0 I.α ∧
+             0 ≤ sigma M m1 ρ hρ0 hρ1 θ' I.α - sigma M m1 ρ hρ0 hρ1 θ I.α) ∨
+            (effDist M θ' 0 I.α - effDist M θ 0 I.α < 0 ∧
+             sigma M m1 ρ hρ0 hρ1 θ' I.α - sigma M m1 ρ hρ0 hρ1 θ I.α ≤ 0)) :
+    0 < vs_psi M m1 ρ hρ0 hρ1 θ θ' I.β := by
+  suffices hpos : ∀ (η η' : VisitStrategy M),
+      IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) η →
+      IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) η' →
+      0 < effDist M η' 0 I.α - effDist M η 0 I.α →
+      0 ≤ sigma M m1 ρ hρ0 hρ1 η' I.α - sigma M m1 ρ hρ0 hρ1 η I.α →
+      0 < vs_psi M m1 ρ hρ0 hρ1 η η' I.β by
+    rcases hact with ⟨hF, hσ⟩ | ⟨hF, hσ⟩
+    · exact hpos θ θ' hSR hSR' hF hσ
+    · rw [← vs_psi_symm]
+      exact hpos θ' θ hSR' hSR (by linarith) (by linarith)
+  intro η η' hS hS' hFα hσα
+  have hIin := m1.hpools_in I hI
+  have hIα1 : I.α ≤ 1 := I.hαβ.le.trans hIin.2
+  let dF : ℝ → ℝ := fun t => effDist M η' 0 t - effDist M η 0 t
+  let dxbar : ℝ := poolAvg M.n (effDist M η' 0 I.α) (effDist M η' 0 I.β) -
+                   poolAvg M.n (effDist M η 0 I.α) (effDist M η 0 I.β)
+  let φ : ℝ → ℝ := fun t => alloc M (SPA ρ hρ0 hρ1) (effDist M η (rivalIdx M)) t -
+                            alloc M (SPA ρ hρ0 hρ1) (effDist M η' (rivalIdx M)) t
+  have hdF_cont : ContinuousOn dF (Icc I.α I.β) :=
+    ((effDist_continuousOn η' 0).mono (fun t (ht : t ∈ Icc I.α I.β) => ht.2.trans hIin.2)).sub
+    ((effDist_continuousOn η 0).mono (fun t (ht : t ∈ Icc I.α I.β) => ht.2.trans hIin.2))
+  have hpsi_α_nn : 0 ≤ vs_psi M m1 ρ hρ0 hρ1 η η' I.α := mul_nonneg hFα.le hσα
+  by_cases hdx : 0 < dxbar
+  · -- Branch 1: Δx̄ > 0 ⇒ ΔF stays strictly positive on [I.α, I.β] ⇒ Ψ(I.β) > Ψ(I.α) ≥ 0
+    have hF_all_pos : ∀ t ∈ Icc I.α I.β, 0 < dF t := by
+      by_contra hall; push Not at hall
+      let S := {t ∈ Icc I.α I.β | dF t ≤ 0}
+      have hSne : S.Nonempty := hall
+      have hSbdd : BddBelow S := ⟨I.α, fun t ht => ht.1.1⟩
+      let z₁ := sInf S
+      have hz₁_mem : z₁ ∈ Icc I.α I.β :=
+        ⟨le_csInf hSne (fun t ht => ht.1.1),
+         csInf_le_of_le hSbdd (hSne.choose_spec) (hSne.choose_spec.1.2)⟩
+      -- Directly check dF z₁ ≤ 0 and dF > 0 on [I.α, z₁)
+      have hz₁_le0 : dF z₁ ≤ 0 := by
+        by_contra hpos; push Not at hpos
+        obtain ⟨δ, hδpos, hδ⟩ := Metric.continuousWithinAt_iff.mp (hdF_cont z₁ hz₁_mem)
+          (dF z₁ / 2) (half_pos hpos)
+        have hlt_lb : ∀ t ∈ S, z₁ + δ ≤ t := by
+          intro t ht
+          by_contra hlt; push Not at hlt
+          have ht_ge : z₁ ≤ t := csInf_le hSbdd ht
+          have hdist : dist t z₁ < δ := by
+            rw [Real.dist_eq, abs_of_nonneg (by linarith)]; linarith
+          have hcl := hδ ht.1 hdist
+          rw [Real.dist_eq] at hcl
+          linarith [(abs_lt.mp hcl).1, ht.2]
+        have : z₁ + δ ≤ z₁ := le_csInf hSne hlt_lb
+        linarith
+      have hα_lt_z₁ : I.α < z₁ := lt_of_le_of_ne hz₁_mem.1 (fun heq => by rw [← heq] at hz₁_le0; linarith)
+      have hpos_before : ∀ t ∈ Ico I.α z₁, 0 < dF t := by
+        intro t ht
+        by_contra hle; push Not at hle
+        exact not_lt.mpr (csInf_le hSbdd ⟨⟨ht.1, ht.2.le.trans hz₁_mem.2⟩, hle⟩) ht.2
+      have hz₁_ge0 : 0 ≤ dF z₁ := by
+        have htend := (hdF_cont z₁ hz₁_mem).mono_left
+          (nhdsWithin_mono z₁ (show Ioo I.α z₁ ⊆ Icc I.α I.β from
+            fun t ht => ⟨ht.1.le, ht.2.le.trans hz₁_mem.2⟩))
+        have : NeBot (𝓝[Ioo I.α z₁] z₁) := right_nhdsWithin_Ioo_neBot hα_lt_z₁
+        exact ge_of_tendsto htend (eventually_nhdsWithin_of_forall fun t ht =>
+          (hpos_before t ⟨ht.1.le, ht.2⟩).le)
+      have hz₁_eq0 : dF z₁ = 0 := le_antisymm hz₁_le0 hz₁_ge0
+      have hpsi_z₁ : vs_psi M m1 ρ hρ0 hρ1 η η' z₁ = 0 := by
+        unfold vs_psi; change dF z₁ * _ = 0; rw [hz₁_eq0, zero_mul]
+      have hlow := vs_psi_pool_lower M m1 ρ hρ0 hρ1 hS hS' hI
+        (left_mem_Icc.mpr I.hαβ.le) hz₁_mem hα_lt_z₁.le
+      have hint_dF : 0 < ∫ t in I.α..z₁, dF t :=
+        intervalIntegral.integral_pos hα_lt_z₁ (hdF_cont.mono (Icc_subset_Icc_right hz₁_mem.2))
+          (fun t ht => by
+            by_cases htz : t = z₁
+            · rw [htz, hz₁_eq0]
+            · exact (hpos_before t ⟨ht.1.le, lt_of_le_of_ne ht.2 htz⟩).le)
+          ⟨I.α, left_mem_Icc.mpr hα_lt_z₁.le, hFα⟩
+      have hint_φ : 0 ≤ ∫ t in I.α..z₁, dF t * φ t :=
+        intervalIntegral.integral_nonneg hα_lt_z₁.le (fun t ht => hlow.2 t ht)
+      linarith [hlow.1, mul_pos hdx hint_dF, hint_φ, hpsi_z₁, hpsi_α_nn]
+    have hlow := vs_psi_pool_lower M m1 ρ hρ0 hρ1 hS hS' hI
+      (left_mem_Icc.mpr I.hαβ.le) (right_mem_Icc.mpr I.hαβ.le) I.hαβ.le
+    have hint_dF : 0 < ∫ t in I.α..I.β, dF t :=
+      intervalIntegral.integral_pos I.hαβ hdF_cont
+        (fun t ht => (hF_all_pos t (Ioc_subset_Icc_self ht)).le)
+        ⟨I.α, left_mem_Icc.mpr I.hαβ.le, hFα⟩
+    have hint_φ : 0 ≤ ∫ t in I.α..I.β, dF t * φ t :=
+      intervalIntegral.integral_nonneg I.hαβ.le (fun t ht => hlow.2 t ht)
+    linarith [hlow.1, mul_pos hdx hint_dF, hint_φ, hpsi_α_nn]
+  · -- Branch 2 (Subcase 2b): Δx̄ ≤ 0 ⇒ ΔF(I.β) < 0 ⇒ on [z₀, I.β], Ψ(z₀) = 0 and ΔF · Δσ' > 0
+    push Not at hdx
+    have hFβ_neg : dF I.β < 0 := by
+      by_contra hge; push Not at hge
+      have hpa := poolAvg_diff_pos M.hn (effDist_nonneg η 0 hIα1) (effDist_nonneg η 0 hIin.2)
+        (x₂ := effDist M η' 0 I.α) (y₂ := effDist M η' 0 I.β)
+        (by linarith) (by dsimp only [dF] at hge; linarith)
+        (Or.inl (by linarith))
+      linarith [show dxbar = poolAvg M.n (effDist M η' 0 I.α) (effDist M η' 0 I.β) -
+        poolAvg M.n (effDist M η 0 I.α) (effDist M η 0 I.β) from rfl]
+    let S := {t ∈ Icc I.α I.β | 0 ≤ dF t}
+    have hSne : S.Nonempty := ⟨I.α, left_mem_Icc.mpr I.hαβ.le, hFα.le⟩
+    have hSbdd : BddAbove S := ⟨I.β, fun t ht => ht.1.2⟩
+    let z₀ := sSup S
+    have hz₀_mem : z₀ ∈ Icc I.α I.β :=
+      ⟨le_csSup hSbdd ⟨left_mem_Icc.mpr I.hαβ.le, hFα.le⟩, csSup_le hSne (fun t ht => ht.1.2)⟩
+    have hz₀_ge0 : 0 ≤ dF z₀ := by
+      by_contra hneg; push Not at hneg
+      obtain ⟨δ, hδpos, hδ⟩ := Metric.continuousWithinAt_iff.mp (hdF_cont z₀ hz₀_mem)
+        ((-dF z₀) / 2) (half_pos (by linarith))
+      have hle_ub : ∀ t ∈ S, t ≤ z₀ - δ := by
+        intro t ht
+        by_contra hgt; push Not at hgt
+        have ht_le : t ≤ z₀ := le_csSup hSbdd ht
+        have hdist : dist t z₀ < δ := by
+          rw [Real.dist_eq, abs_of_nonpos (by linarith)]; linarith
+        have hcl := hδ ht.1 hdist
+        rw [Real.dist_eq] at hcl
+        linarith [(abs_lt.mp hcl).2, ht.2]
+      have : z₀ ≤ z₀ - δ := csSup_le hSne hle_ub
+      linarith
+    have hz₀_lt_β : z₀ < I.β := lt_of_le_of_ne hz₀_mem.2 (fun heq => by rw [heq] at hz₀_ge0; linarith)
+    have hneg_after : ∀ t ∈ Ioc z₀ I.β, dF t < 0 := by
+      intro t ht
+      by_contra hge; push Not at hge
+      exact not_lt.mpr (le_csSup hSbdd ⟨⟨hz₀_mem.1.trans ht.1.le, ht.2⟩, hge⟩) ht.1
+    have hz₀_le0 : dF z₀ ≤ 0 := by
+      have htend := (hdF_cont z₀ hz₀_mem).mono_left
+        (nhdsWithin_mono z₀ (show Ioo z₀ I.β ⊆ Icc I.α I.β from
+          fun t ht => ⟨hz₀_mem.1.trans ht.1.le, ht.2.le⟩))
+      have : NeBot (𝓝[Ioo z₀ I.β] z₀) := left_nhdsWithin_Ioo_neBot hz₀_lt_β
+      exact le_of_tendsto htend (eventually_nhdsWithin_of_forall fun t ht =>
+        (hneg_after t ⟨ht.1, ht.2.le⟩).le)
+    have hz₀_eq0 : dF z₀ = 0 := le_antisymm hz₀_le0 hz₀_ge0
+    have hpsi_z₀ : vs_psi M m1 ρ hρ0 hρ1 η η' z₀ = 0 := by
+      unfold vs_psi; change dF z₀ * _ = 0; rw [hz₀_eq0, zero_mul]
+    -- Because ΔF is constant on [min m1.r ρ, ρ] and ΔF(I.α) > 0, we must have ρ ≤ z₀
+    have hρ_le_z₀ : ρ ≤ z₀ := by
+      by_contra hlt; push Not at hlt
+      have hconst := prop2_prop_a M m1 ρ hρ0 hρ1 hS hS'
+        ⟨min_le_of_left_le hIin.1, hz₀_mem.1.trans hlt.le⟩
+        ⟨min_le_of_left_le (hIin.1.trans hz₀_mem.1), hlt.le⟩
+      linarith [hconst, hFα, hz₀_eq0]
+    have hlow := vs_psi_pool_lower M m1 ρ hρ0 hρ1 hS hS' hI hz₀_mem
+      (right_mem_Icc.mpr I.hαβ.le) hz₀_lt_β.le
+    have hint_dF_np : ∫ t in z₀..I.β, dF t ≤ 0 := by
+      have hnn : 0 ≤ ∫ t in z₀..I.β, -dF t :=
+        intervalIntegral.integral_nonneg hz₀_lt_β.le (fun t ht => by
+          rcases eq_or_lt_of_le ht.1 with rfl | hgt
+          · simp [hz₀_eq0]
+          · linarith [hneg_after t ⟨hgt, ht.2⟩])
+      rw [intervalIntegral.integral_neg] at hnn
+      linarith
+    have hdx_term : 0 ≤ dxbar * ∫ t in z₀..I.β, dF t :=
+      mul_nonneg_of_nonpos_of_nonpos hdx hint_dF_np
+    have hφ_cont : ContinuousOn (fun t => dF t * φ t) (Icc z₀ I.β) := by
+      have h1 : ContinuousOn φ (Icc z₀ I.β) := by
+        refine ((((effDist_continuousOn η (rivalIdx M)).mono fun t (ht : t ∈ Icc z₀ I.β) =>
+            ht.2.trans hIin.2).pow (M.n - 1)).sub
+          (((effDist_continuousOn η' (rivalIdx M)).mono fun t (ht : t ∈ Icc z₀ I.β) =>
+            ht.2.trans hIin.2).pow (M.n - 1))).congr fun t ht => ?_
+        dsimp only [φ, Pi.sub_apply, Pi.pow_apply]
+        rw [alloc_SPA, alloc_SPA,
+          ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr (hρ_le_z₀.trans ht.1))),
+          ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr (hρ_le_z₀.trans ht.1)))]
+      exact (hdF_cont.mono (Icc_subset_Icc_left hz₀_mem.1)).mul h1
+    have hφ_pos_β : 0 < dF I.β * φ I.β :=
+      mul_pos_of_neg_of_neg hFβ_neg
+        (((prop2_phi_props M m1 ρ hρ0 hρ1 hS hS' hIin.2).2.1 (hρ_le_z₀.trans hz₀_lt_β.le)).2.2.2 hFβ_neg)
+    have hint_φ_pos : 0 < ∫ t in z₀..I.β, dF t * φ t :=
+      intervalIntegral.integral_pos hz₀_lt_β hφ_cont
+        (fun t ht => hlow.2 t (Ioc_subset_Icc_self ht))
+        ⟨I.β, right_mem_Icc.mpr hz₀_lt_β.le, hφ_pos_β⟩
+    linarith [hlow.1, hdx_term, hint_φ_pos, hpsi_z₀]
+
+/-- **Pool propagation from rest via `Ψ = ΔF · Δσ` (`vs_psi_pool_rest`)**:
+Across any pool `I ∈ m1.pools` entered at rest (`ΔF I.α = 0`, `Δσ I.α = 0`), either
+`0 < vs_psi I.β`, or `(ΔF = 0 ∧ Δσ = 0)` holds throughout `[I.α, I.β]`. -/
+theorem vs_psi_pool_rest (m1 : HierarchicalMech) (ρ : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    {θ θ' : VisitStrategy M}
+    (hSR : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ)
+    (hSR' : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ')
+    {I : Pool} (hI : I ∈ m1.pools)
+    (hFα : effDist M θ' 0 I.α - effDist M θ 0 I.α = 0)
+    (hσα : sigma M m1 ρ hρ0 hρ1 θ' I.α - sigma M m1 ρ hρ0 hρ1 θ I.α = 0) :
+    0 < vs_psi M m1 ρ hρ0 hρ1 θ θ' I.β ∨
+    (∀ v ∈ Icc I.α I.β, effDist M θ' 0 v - effDist M θ 0 v = 0 ∧
+      sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v = 0) := by
+  have hIin := m1.hpools_in I hI
+  have hIα1 : I.α ≤ 1 := I.hαβ.le.trans hIin.2
+  have hpos_branch : ∀ (η η' : VisitStrategy M),
+      IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) η →
+      IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) η' →
+      effDist M η' 0 I.α - effDist M η 0 I.α = 0 →
+      0 < effDist M η' 0 I.β - effDist M η 0 I.β →
+      0 < vs_psi M m1 ρ hρ0 hρ1 η η' I.β := by
+    intro η η' hS hS' hα0 hβpos
+    let dF : ℝ → ℝ := fun t => effDist M η' 0 t - effDist M η 0 t
+    let dxbar : ℝ := poolAvg M.n (effDist M η' 0 I.α) (effDist M η' 0 I.β) -
+                     poolAvg M.n (effDist M η 0 I.α) (effDist M η 0 I.β)
+    have hdx_pos : 0 < dxbar := by
+      have hpa := poolAvg_diff_pos M.hn (effDist_nonneg η 0 hIα1) (effDist_nonneg η 0 hIin.2)
+        (x₂ := effDist M η' 0 I.α) (y₂ := effDist M η' 0 I.β)
+        (by linarith) (by linarith) (Or.inr (by linarith))
+      linarith
+    have hdF_cont : ContinuousOn dF (Icc I.α I.β) :=
+      ((effDist_continuousOn η' 0).mono (fun t (ht : t ∈ Icc I.α I.β) => ht.2.trans hIin.2)).sub
+      ((effDist_continuousOn η 0).mono (fun t (ht : t ∈ Icc I.α I.β) => ht.2.trans hIin.2))
+    let S := {t ∈ Icc I.α I.β | dF t ≤ 0}
+    have hSne : S.Nonempty := ⟨I.α, left_mem_Icc.mpr I.hαβ.le, hα0.le⟩
+    have hSbdd : BddAbove S := ⟨I.β, fun t ht => ht.1.2⟩
+    let z₀ := sSup S
+    have hz₀_mem : z₀ ∈ Icc I.α I.β :=
+      ⟨le_csSup hSbdd ⟨left_mem_Icc.mpr I.hαβ.le, hα0.le⟩, csSup_le hSne (fun t ht => ht.1.2)⟩
+    have hz₀_le0 : dF z₀ ≤ 0 := by
+      by_contra hpos; push Not at hpos
+      obtain ⟨δ, hδpos, hδ⟩ := Metric.continuousWithinAt_iff.mp (hdF_cont z₀ hz₀_mem)
+        (dF z₀ / 2) (half_pos hpos)
+      have hle_ub : ∀ t ∈ S, t ≤ z₀ - δ := by
+        intro t ht
+        by_contra hgt; push Not at hgt
+        have ht_le : t ≤ z₀ := le_csSup hSbdd ht
+        have hdist : dist t z₀ < δ := by
+          rw [Real.dist_eq, abs_of_nonpos (by linarith)]; linarith
+        have hcl := hδ ht.1 hdist
+        rw [Real.dist_eq] at hcl
+        linarith [(abs_lt.mp hcl).1, ht.2]
+      have : z₀ ≤ z₀ - δ := csSup_le hSne hle_ub
+      linarith
+    have hz₀_lt_β : z₀ < I.β := lt_of_le_of_ne hz₀_mem.2 (fun heq => by rw [heq] at hz₀_le0; linarith)
+    have hpos_after : ∀ t ∈ Ioc z₀ I.β, 0 < dF t := by
+      intro t ht
+      by_contra hle; push Not at hle
+      exact not_lt.mpr (le_csSup hSbdd ⟨⟨hz₀_mem.1.trans ht.1.le, ht.2⟩, hle⟩) ht.1
+    have hz₀_ge0 : 0 ≤ dF z₀ := by
+      have htend := (hdF_cont z₀ hz₀_mem).mono_left
+        (nhdsWithin_mono z₀ (show Ioo z₀ I.β ⊆ Icc I.α I.β from
+          fun t ht => ⟨hz₀_mem.1.trans ht.1.le, ht.2.le⟩))
+      have : NeBot (𝓝[Ioo z₀ I.β] z₀) := left_nhdsWithin_Ioo_neBot hz₀_lt_β
+      exact ge_of_tendsto htend (eventually_nhdsWithin_of_forall fun t ht =>
+        (hpos_after t ⟨ht.1, ht.2.le⟩).le)
+    have hz₀_eq0 : dF z₀ = 0 := le_antisymm hz₀_le0 hz₀_ge0
+    have hpsi_z₀ : vs_psi M m1 ρ hρ0 hρ1 η η' z₀ = 0 := by
+      unfold vs_psi; change dF z₀ * _ = 0; rw [hz₀_eq0, zero_mul]
+    have hlow := vs_psi_pool_lower M m1 ρ hρ0 hρ1 hS hS' hI hz₀_mem
+      (right_mem_Icc.mpr I.hαβ.le) hz₀_lt_β.le
+    have hint_dF : 0 < ∫ t in z₀..I.β, dF t :=
+      intervalIntegral.integral_pos hz₀_lt_β (hdF_cont.mono (Icc_subset_Icc_left hz₀_mem.1))
+        (fun t ht => (hpos_after t ht).le)
+        ⟨I.β, right_mem_Icc.mpr hz₀_lt_β.le, hβpos⟩
+    have hint_φ : 0 ≤ ∫ t in z₀..I.β, dF t *
+        (alloc M (SPA ρ hρ0 hρ1) (effDist M η (rivalIdx M)) t -
+         alloc M (SPA ρ hρ0 hρ1) (effDist M η' (rivalIdx M)) t) :=
+      intervalIntegral.integral_nonneg hz₀_lt_β.le (fun t ht => hlow.2 t ht)
+    linarith [hlow.1, mul_pos hdx_pos hint_dF, hint_φ, hpsi_z₀]
+  rcases lt_trichotomy (effDist M θ' 0 I.β - effDist M θ 0 I.β) 0 with hneg | hzero | hpos
+  · left; rw [← vs_psi_symm]
+    exact hpos_branch θ' θ hSR' hSR (by linarith) (by linarith)
+  · -- Subcase ΔF(I.α) = ΔF(I.β) = 0: Δx̄ = 0 and 0 = Ψ(I.β) - Ψ(I.α) ≥ ∫ ΔF · φ ≥ 0
+    right
+    let dF : ℝ → ℝ := fun t => effDist M θ' 0 t - effDist M θ 0 t
+    let φ : ℝ → ℝ := fun t => alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+                              alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t
+    have hdx0 : poolAvg M.n (effDist M θ' 0 I.α) (effDist M θ' 0 I.β) -
+        poolAvg M.n (effDist M θ 0 I.α) (effDist M θ 0 I.β) = 0 := by
+      have h1 : effDist M θ' 0 I.α = effDist M θ 0 I.α := sub_eq_zero.mp hFα
+      have h2 : effDist M θ' 0 I.β = effDist M θ 0 I.β := sub_eq_zero.mp hzero
+      rw [h1, h2, sub_self]
+    have hpsi_α0 : vs_psi M m1 ρ hρ0 hρ1 θ θ' I.α = 0 := by unfold vs_psi; rw [hFα, zero_mul]
+    have hpsi_β0 : vs_psi M m1 ρ hρ0 hρ1 θ θ' I.β = 0 := by unfold vs_psi; rw [hzero, zero_mul]
+    have hlow := vs_psi_pool_lower M m1 ρ hρ0 hρ1 hSR hSR' hI
+      (left_mem_Icc.mpr I.hαβ.le) (right_mem_Icc.mpr I.hαβ.le) I.hαβ.le
+    have hint_φ_le0 : ∫ t in I.α..I.β, dF t * φ t ≤ 0 := by
+      have h := hlow.1
+      rw [hdx0, zero_mul, zero_add, hpsi_α0, hpsi_β0, sub_self] at h
+      exact h
+    have hdF_zero : ∀ v ∈ Icc I.α I.β, dF v = 0 := by
+      intro v hv
+      by_cases hvρ : v ≤ ρ
+      · have hconst := prop2_prop_a M m1 ρ hρ0 hρ1 hSR hSR'
+          ⟨min_le_of_left_le hIin.1, hv.1.trans hvρ⟩
+          ⟨min_le_of_left_le (hIin.1.trans hv.1), hvρ⟩
+        linarith [hconst, hFα]
+      · push Not at hvρ
+        by_contra hne
+        let c := max I.α ρ
+        have hc_lt_β : c < I.β := max_lt I.hαβ (hvρ.trans_le hv.2)
+        have hc_mem : c ∈ Icc I.α I.β := ⟨le_max_left _ _, hc_lt_β.le⟩
+        have hρ_le_c : ρ ≤ c := le_max_right _ _
+        have hdF_cont : ContinuousOn dF (Icc c I.β) :=
+          ((effDist_continuousOn θ' 0).mono (fun t (ht : t ∈ Icc c I.β) => ht.2.trans hIin.2)).sub
+          ((effDist_continuousOn θ 0).mono (fun t (ht : t ∈ Icc c I.β) => ht.2.trans hIin.2))
+        have hφ_cont : ContinuousOn (fun t => dF t * φ t) (Icc c I.β) := by
+          have h1 : ContinuousOn φ (Icc c I.β) := by
+            refine ((((effDist_continuousOn θ (rivalIdx M)).mono fun t (ht : t ∈ Icc c I.β) =>
+                ht.2.trans hIin.2).pow (M.n - 1)).sub
+              (((effDist_continuousOn θ' (rivalIdx M)).mono fun t (ht : t ∈ Icc c I.β) =>
+                ht.2.trans hIin.2).pow (M.n - 1))).congr fun t ht => ?_
+            dsimp only [φ, Pi.sub_apply, Pi.pow_apply]
+            rw [alloc_SPA, alloc_SPA,
+              ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr (hρ_le_c.trans ht.1))),
+              ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr (hρ_le_c.trans ht.1)))]
+          exact hdF_cont.mul h1
+        have hv_pos : 0 < dF v * φ v := by
+          have hφv := (prop2_phi_props M m1 ρ hρ0 hρ1 hSR hSR' (hv.2.trans hIin.2)).2.1 hvρ.le
+          rcases lt_or_gt_of_ne hne with hneg | hpos
+          · exact mul_pos_of_neg_of_neg hneg (hφv.2.2.2 hneg)
+          · exact mul_pos hpos (hφv.1 hpos)
+        have hpos_cβ : 0 < ∫ t in c..I.β, dF t * φ t :=
+          intervalIntegral.integral_pos hc_lt_β hφ_cont
+            (fun t ht => hlow.2 t ⟨hc_mem.1.trans ht.1.le, ht.2⟩)
+            ⟨v, ⟨max_le hv.1 hvρ.le, hv.2⟩, hv_pos⟩
+        have hlow_αc := vs_psi_pool_lower M m1 ρ hρ0 hρ1 hSR hSR' hI
+          (left_mem_Icc.mpr I.hαβ.le) hc_mem hc_mem.1
+        have hnn_αc : 0 ≤ ∫ t in I.α..c, dF t * φ t :=
+          intervalIntegral.integral_nonneg hc_mem.1 (fun t ht => hlow_αc.2 t ht)
+        have hi_sub : ∀ x y, I.α ≤ x → x ≤ y → y ≤ I.β →
+            IntervalIntegrable (fun t => dF t * φ t) volume x y := by
+          intro x y hαx hxy hyβ
+          have hx1 : x ≤ 1 := (hxy.trans hyβ).trans hIin.2
+          have hy1 : y ≤ 1 := hyβ.trans hIin.2
+          have hφ_i := (alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ (rivalIdx M))
+            (fun z hz => effDist_nonneg θ (rivalIdx M) hz) hx1 hy1).sub
+            (alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ' (rivalIdx M))
+            (fun z hz => effDist_nonneg θ' (rivalIdx M) hz) hx1 hy1)
+          have hdF_c : ContinuousOn dF (uIcc x y) := by
+            rw [uIcc_of_le hxy]
+            exact ((effDist_continuousOn θ' 0).mono (fun t (ht : t ∈ Icc x y) => ht.2.trans hy1)).sub
+              ((effDist_continuousOn θ 0).mono (fun t (ht : t ∈ Icc x y) => ht.2.trans hy1))
+          simpa [mul_comm] using hφ_i.mul_continuousOn hdF_c
+        have hadd := intervalIntegral.integral_add_adjacent_intervals
+          (hi_sub I.α c le_rfl hc_mem.1 hc_mem.2) (hi_sub c I.β hc_mem.1 hc_lt_β.le le_rfl)
+        linarith [hint_φ_le0, hadd, hnn_αc, hpos_cβ]
+    intro v hv
+    refine ⟨hdF_zero v hv, ?_⟩
+    have hsub := prop2_pool_delta_sigma_sub M m1 ρ hρ0 hρ1 hSR hSR' hI
+      (left_mem_Icc.mpr I.hαβ.le) hv hv.1
+    have hφ0 : ∫ t in I.α..v, φ t = 0 := by
+      have hc : ∫ t in I.α..v, φ t = ∫ _ in I.α..v, (0 : ℝ) := by
+        apply intervalIntegral.integral_congr
+        intro t ht; rw [uIcc_of_le hv.1] at ht
+        have htI : t ∈ Icc I.α I.β := ⟨ht.1, ht.2.trans hv.2⟩
+        have hφp := prop2_phi_props M m1 ρ hρ0 hρ1 hSR hSR' (htI.2.trans hIin.2)
+        by_cases htρ : t < ρ
+        · exact hφp.1 htρ
+        · push Not at htρ
+          have h0 := hdF_zero t htI
+          exact le_antisymm ((hφp.2.1 htρ).2.2.1 h0.le) ((hφp.2.1 htρ).2.1 h0.ge)
+      rw [hc]; simp
+    rw [hdx0, mul_zero, zero_add] at hsub
+    have hφ_eq : ∫ t in I.α..v, (alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+        alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t) = 0 := hφ0
+    linarith [hsub, hφ_eq, hσα]
+  · left; exact hpos_branch θ θ' hSR hSR' hFα hpos
+
+/-- Helper: an active sign at `u` (`(ΔF u > 0 ∧ Δσ u ≥ 0) ∨ (ΔF u < 0 ∧ Δσ u ≤ 0)`)
+propagates across all remaining gaps and pools to `Ψ(1) > 0` or `ΔF(1) ≠ 0`, contradiction! -/
+private lemma vs_psi_active_contradiction (m1 : HierarchicalMech) (ρ : ℝ)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {θ θ' : VisitStrategy M}
+    (hSR : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ)
+    (hSR' : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ') (ps : List Pool) :
+    ∀ u : ℝ, min m1.r ρ ≤ u → u ≤ 1 →
+      (∀ I ∈ ps, I ∈ m1.pools ∧ u ≤ I.α) →
+      ps.Pairwise (fun I J => I.β ≤ J.α) →
+      (∀ I ∈ m1.pools, ∀ t ∈ Ioo u 1, (I.α < t ∧ t < I.β) → I ∈ ps) →
+      ((0 < effDist M θ' 0 u - effDist M θ 0 u ∧
+        0 ≤ sigma M m1 ρ hρ0 hρ1 θ' u - sigma M m1 ρ hρ0 hρ1 θ u) ∨
+       (effDist M θ' 0 u - effDist M θ 0 u < 0 ∧
+        sigma M m1 ρ hρ0 hρ1 θ' u - sigma M m1 ρ hρ0 hρ1 θ u ≤ 0)) →
+      False := by
+  have hpsi_imp_act : ∀ x : ℝ, 0 < vs_psi M m1 ρ hρ0 hρ1 θ θ' x →
+      (0 < effDist M θ' 0 x - effDist M θ 0 x ∧
+       0 ≤ sigma M m1 ρ hρ0 hρ1 θ' x - sigma M m1 ρ hρ0 hρ1 θ x) ∨
+      (effDist M θ' 0 x - effDist M θ 0 x < 0 ∧
+       sigma M m1 ρ hρ0 hρ1 θ' x - sigma M m1 ρ hρ0 hρ1 θ x ≤ 0) := by
+    intro x hpos
+    unfold vs_psi at hpos
+    rcases mul_pos_iff.mp hpos with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · exact Or.inl ⟨h1, h2.le⟩
+    · exact Or.inr ⟨h1, h2.le⟩
+  induction ps with
+  | nil =>
+    intro u hmin hu1 _ _ hcover hact
+    have hF1 : effDist M θ' 0 1 - effDist M θ 0 1 = 0 := by
+      rw [vs_effDist_one, vs_effDist_one, sub_self]
+    rcases eq_or_lt_of_le hu1 with rfl | hlt
+    · rcases hact with ⟨hF, _⟩ | ⟨hF, _⟩ <;> linarith
+    · have hgap : ∀ I ∈ m1.pools, ∀ t ∈ Ioo u 1, ¬ (I.α < t ∧ t < I.β) :=
+        fun I hI t ht h => by simpa using hcover I hI t ht h
+      have hpsi_u_nn : 0 ≤ vs_psi M m1 ρ hρ0 hρ1 θ θ' u := by
+        unfold vs_psi
+        rcases hact with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · exact mul_nonneg h1.le h2
+        · exact mul_nonneg_of_nonpos_of_nonpos h1.le h2
+      have hFu_ne : effDist M θ' 0 u ≠ effDist M θ 0 u := by
+        rcases hact with ⟨hF, _⟩ | ⟨hF, _⟩ <;> intro heq <;> linarith
+      have hpsi1_pos := (vs_psi_mono_on_gap M m1 ρ hρ0 hρ1 hSR hSR' hmin hlt le_rfl hgap).2.2
+        hpsi_u_nn (Or.inr ⟨u, left_mem_Icc.mpr hlt.le, hFu_ne⟩)
+      have hpsi1_zero : vs_psi M m1 ρ hρ0 hρ1 θ θ' 1 = 0 := by
+        unfold vs_psi; rw [hF1, zero_mul]
+      linarith
+  | cons I rest ih =>
+    intro u hmin hu1 hps_in hpair hcover hact
+    have hI_in : I ∈ m1.pools := (hps_in I (List.mem_cons_self ..)).1
+    have hu_Iα : u ≤ I.α := (hps_in I (List.mem_cons_self ..)).2
+    have hI_bounds := m1.hpools_in I hI_in
+    have hIα1 : I.α ≤ 1 := I.hαβ.le.trans hI_bounds.2
+    have hpair_cons := List.pairwise_cons.mp hpair
+    have hact_α :
+        (0 < effDist M θ' 0 I.α - effDist M θ 0 I.α ∧
+         0 ≤ sigma M m1 ρ hρ0 hρ1 θ' I.α - sigma M m1 ρ hρ0 hρ1 θ I.α) ∨
+        (effDist M θ' 0 I.α - effDist M θ 0 I.α < 0 ∧
+         sigma M m1 ρ hρ0 hρ1 θ' I.α - sigma M m1 ρ hρ0 hρ1 θ I.α ≤ 0) := by
+      rcases eq_or_lt_of_le hu_Iα with rfl | hlt
+      · exact hact
+      · have hgap : ∀ J ∈ m1.pools, ∀ t ∈ Ioo u I.α, ¬ (J.α < t ∧ t < J.β) := by
+          intro J hJ t ht hJt
+          have hJmem := hcover J hJ t ⟨ht.1, ht.2.trans_le hIα1⟩ hJt
+          rcases List.mem_cons.mp hJmem with rfl | hJrest
+          · linarith [ht.2, hJt.1]
+          · have := hpair_cons.1 J hJrest; linarith [I.hαβ, ht.2, hJt.1]
+        have hpsi_u_nn : 0 ≤ vs_psi M m1 ρ hρ0 hρ1 θ θ' u := by
+          unfold vs_psi
+          rcases hact with ⟨h1, h2⟩ | ⟨h1, h2⟩
+          · exact mul_nonneg h1.le h2
+          · exact mul_nonneg_of_nonpos_of_nonpos h1.le h2
+        have hFu_ne : effDist M θ' 0 u ≠ effDist M θ 0 u := by
+          rcases hact with ⟨hF, _⟩ | ⟨hF, _⟩ <;> intro heq <;> linarith
+        exact hpsi_imp_act I.α
+          ((vs_psi_mono_on_gap M m1 ρ hρ0 hρ1 hSR hSR' hmin hlt hIα1 hgap).2.2
+            hpsi_u_nn (Or.inr ⟨u, left_mem_Icc.mpr hlt.le, hFu_ne⟩))
+    have hpsi_β_pos := vs_psi_pool_pos M m1 ρ hρ0 hρ1 hSR hSR' hI_in hact_α
+    refine ih I.β (hmin.trans (hu_Iα.trans I.hαβ.le)) hI_bounds.2 ?_ hpair_cons.2 ?_
+      (hpsi_imp_act I.β hpsi_β_pos)
+    · intro J hJ
+      exact ⟨(hps_in J (List.mem_cons_of_mem _ hJ)).1, hpair_cons.1 J hJ⟩
+    · intro J hJ t ht hJt
+      have hJmem := hcover J hJ t ⟨(hu_Iα.trans I.hαβ.le).trans_lt ht.1, ht.2⟩ hJt
+      rcases List.mem_cons.mp hJmem with rfl | hJr
+      · linarith [ht.1, hJt.2]
+      · exact hJr
+
+/-- Helper: starting at rest (`ΔF u = 0`, `Δσ u = 0`), induction along sorted pools using
+`vs_psi_mono_on_gap` and `vs_psi_pool_rest` forces `(ΔF = 0 ∧ Δσ = 0)` on `[u, 1]`. -/
+private lemma vs_psi_rest_everywhere (m1 : HierarchicalMech) (ρ : ℝ)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {θ θ' : VisitStrategy M}
+    (hSR : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ)
+    (hSR' : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ') (ps : List Pool) :
+    ∀ u : ℝ, min m1.r ρ ≤ u → u ≤ 1 →
+      (∀ I ∈ ps, I ∈ m1.pools ∧ u ≤ I.α) →
+      ps.Pairwise (fun I J => I.β ≤ J.α) →
+      (∀ I ∈ m1.pools, ∀ t ∈ Ioo u 1, (I.α < t ∧ t < I.β) → I ∈ ps) →
+      effDist M θ' 0 u - effDist M θ 0 u = 0 →
+      sigma M m1 ρ hρ0 hρ1 θ' u - sigma M m1 ρ hρ0 hρ1 θ u = 0 →
+      ∀ v ∈ Icc u 1, effDist M θ' 0 v - effDist M θ 0 v = 0 ∧
+        sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v = 0 := by
+  have hpsi_imp_act : ∀ x : ℝ, 0 < vs_psi M m1 ρ hρ0 hρ1 θ θ' x →
+      (0 < effDist M θ' 0 x - effDist M θ 0 x ∧
+       0 ≤ sigma M m1 ρ hρ0 hρ1 θ' x - sigma M m1 ρ hρ0 hρ1 θ x) ∨
+      (effDist M θ' 0 x - effDist M θ 0 x < 0 ∧
+       sigma M m1 ρ hρ0 hρ1 θ' x - sigma M m1 ρ hρ0 hρ1 θ x ≤ 0) := by
+    intro x hpos; unfold vs_psi at hpos
+    rcases mul_pos_iff.mp hpos with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · exact Or.inl ⟨h1, h2.le⟩
+    · exact Or.inr ⟨h1, h2.le⟩
+  -- Helper: on any gap [u, w] where ΔF ≡ 0 and Δσ(u) = 0, Δσ ≡ 0 as well
+  have hgap_sig0 : ∀ (u w : ℝ), min m1.r ρ ≤ u → u ≤ w → w ≤ 1 →
+      (∀ I ∈ m1.pools, ∀ t ∈ Ioo u w, ¬ (I.α < t ∧ t < I.β)) →
+      sigma M m1 ρ hρ0 hρ1 θ' u - sigma M m1 ρ hρ0 hρ1 θ u = 0 →
+      (∀ t ∈ Icc u w, effDist M θ' 0 t - effDist M θ 0 t = 0) →
+      ∀ v ∈ Icc u w, sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v = 0 := by
+    intro u w hmin huw hw1 hgap hσu hF0 v hv
+    have hu0 : 0 ≤ u := (le_min m1.hr0 hρ0).trans hmin
+    have hu1 : u ≤ 1 := huw.trans hw1
+    have hv0 : 0 ≤ v := hu0.trans hv.1
+    have hv1 : v ≤ 1 := hv.2.trans hw1
+    have h1 := sigma_sub M m1 ρ hρ0 hρ1 hSR' hu0 hu1 hv0 hv1
+    have h2 := sigma_sub M m1 ρ hρ0 hρ1 hSR hu0 hu1 hv0 hv1
+    have hi1 := (alloc_intervalIntegrable M m1 _ (vs_effDist_monotoneOn θ' 0)
+        (fun z hz => effDist_nonneg θ' 0 hz) hu1 hv1).sub
+      (alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ' (rivalIdx M))
+        (fun z hz => effDist_nonneg θ' (rivalIdx M) hz) hu1 hv1)
+    have hi2 := (alloc_intervalIntegrable M m1 _ (vs_effDist_monotoneOn θ 0)
+        (fun z hz => effDist_nonneg θ 0 hz) hu1 hv1).sub
+      (alloc_intervalIntegrable M (SPA ρ hρ0 hρ1) _ (vs_effDist_monotoneOn θ (rivalIdx M))
+        (fun z hz => effDist_nonneg θ (rivalIdx M) hz) hu1 hv1)
+    have hdiff : (sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v) -
+        (sigma M m1 ρ hρ0 hρ1 θ' u - sigma M m1 ρ hρ0 hρ1 θ u) =
+        ∫ t in u..v,
+          ((alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t) +
+           (alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+            alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t)) := by
+      have hsub := intervalIntegral.integral_sub hi1 hi2
+      have hfun : (fun t =>
+          (alloc M m1 (effDist M θ' 0) t - alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t) -
+          (alloc M m1 (effDist M θ 0) t - alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t)) =
+        (fun t =>
+          (alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t) +
+          (alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+           alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t)) := by ext t; ring
+      rw [hfun] at hsub; linarith
+    have hint0 : ∫ t in u..v,
+        ((alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t) +
+         (alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+          alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t)) = 0 := by
+      have hc : ∫ t in u..v,
+          ((alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t) +
+           (alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+            alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t)) =
+          ∫ _ in u..v, (0 : ℝ) := by
+        apply intervalIntegral.integral_congr_ae
+        have hne : ∀ᵐ t ∂volume, t ≠ v := by simp [ae_iff, measure_singleton]
+        filter_upwards [hne] with t htv ht
+        rw [uIoc_of_le hv.1] at ht
+        have ht_oo : t ∈ Ioo u w := ⟨ht.1, (lt_of_le_of_ne ht.2 htv).trans_le hv.2⟩
+        have ht_in : t ∈ Icc u w := Ioo_subset_Icc_self ht_oo
+        have hFt := hF0 t ht_in
+        have hF_eq : effDist M θ' 0 t = effDist M θ 0 t := sub_eq_zero.mp hFt
+        have h1_0 : alloc M m1 (effDist M θ' 0) t - alloc M m1 (effDist M θ 0) t = 0 := by
+          by_cases htr : t < m1.r
+          · rw [alloc_below_r M m1 _ htr, alloc_below_r M m1 _ htr, sub_self]
+          · push Not at htr
+            rw [alloc_off_pools M m1 _ htr (fun I hI => hgap I hI t ht_oo),
+                alloc_off_pools M m1 _ htr (fun I hI => hgap I hI t ht_oo), hF_eq, sub_self]
+        have h2_0 : alloc M (SPA ρ hρ0 hρ1) (effDist M θ (rivalIdx M)) t -
+            alloc M (SPA ρ hρ0 hρ1) (effDist M θ' (rivalIdx M)) t = 0 := by
+          have hφp := prop2_phi_props M m1 ρ hρ0 hρ1 hSR hSR' (ht_in.2.trans hw1)
+          by_cases htρ : t < ρ
+          · exact hφp.1 htρ
+          · push Not at htρ
+            exact le_antisymm ((hφp.2.1 htρ).2.2.1 hFt.le) ((hφp.2.1 htρ).2.1 hFt.ge)
+        rw [h1_0, h2_0, add_zero]
+      rw [hc]; simp
+    linarith [hdiff, hint0, hσu]
+  induction ps with
+  | nil =>
+    intro u hmin hu1 _ _ hcover hFu hσu
+    have hgap : ∀ I ∈ m1.pools, ∀ t ∈ Ioo u 1, ¬ (I.α < t ∧ t < I.β) :=
+      fun I hI t ht h => by simpa using hcover I hI t ht h
+    have hF0 : ∀ t ∈ Icc u 1, effDist M θ' 0 t - effDist M θ 0 t = 0 := by
+      intro t ht
+      by_contra hne
+      have hlt : u < 1 := by
+        rcases eq_or_lt_of_le hu1 with rfl | hlt
+        · have : t = 1 := le_antisymm ht.2 ht.1
+          rw [this, vs_effDist_one, vs_effDist_one, sub_self] at hne; exact absurd rfl hne
+        · exact hlt
+      have hpsi_u : vs_psi M m1 ρ hρ0 hρ1 θ θ' u = 0 := by unfold vs_psi; rw [hFu, zero_mul]
+      have hpsi_1 := (vs_psi_mono_on_gap M m1 ρ hρ0 hρ1 hSR hSR' hmin hlt le_rfl hgap).2.2
+        hpsi_u.ge (Or.inr ⟨t, ht, sub_ne_zero.mp hne⟩)
+      have hpsi_1_zero : vs_psi M m1 ρ hρ0 hρ1 θ θ' 1 = 0 := by
+        unfold vs_psi; rw [vs_effDist_one, vs_effDist_one, sub_self, zero_mul]
+      linarith
+    intro v hv
+    exact ⟨hF0 v hv, hgap_sig0 u 1 hmin hu1 le_rfl hgap hσu hF0 v hv⟩
+  | cons I rest ih =>
+    intro u hmin hu1 hps_in hpair hcover hFu hσu
+    have hI_in : I ∈ m1.pools := (hps_in I (List.mem_cons_self ..)).1
+    have hu_Iα : u ≤ I.α := (hps_in I (List.mem_cons_self ..)).2
+    have hI_bounds := m1.hpools_in I hI_in
+    have hIα1 : I.α ≤ 1 := I.hαβ.le.trans hI_bounds.2
+    have hpair_cons := List.pairwise_cons.mp hpair
+    have hgap : ∀ J ∈ m1.pools, ∀ t ∈ Ioo u I.α, ¬ (J.α < t ∧ t < J.β) := by
+      intro J hJ t ht hJt
+      have hJmem := hcover J hJ t ⟨ht.1, ht.2.trans_le hIα1⟩ hJt
+      rcases List.mem_cons.mp hJmem with rfl | hJrest
+      · linarith [ht.2, hJt.1]
+      · have := hpair_cons.1 J hJrest; linarith [I.hαβ, ht.2, hJt.1]
+    have hF0_gap : ∀ t ∈ Icc u I.α, effDist M θ' 0 t - effDist M θ 0 t = 0 := by
+      intro t ht
+      by_contra hne
+      rcases eq_or_lt_of_le hu_Iα with heq | hlt
+      · have : t = u := le_antisymm (ht.2.trans heq.symm.le) ht.1; rw [this] at hne; exact hne hFu
+      · have hpsi_u : vs_psi M m1 ρ hρ0 hρ1 θ θ' u = 0 := by unfold vs_psi; rw [hFu, zero_mul]
+        have hpsi_α := (vs_psi_mono_on_gap M m1 ρ hρ0 hρ1 hSR hSR' hmin hlt hIα1 hgap).2.2
+          hpsi_u.ge (Or.inr ⟨t, ht, sub_ne_zero.mp hne⟩)
+        exact vs_psi_active_contradiction M m1 ρ hρ0 hρ1 hSR hSR' (I :: rest) I.α
+          (hmin.trans hu_Iα) hIα1
+          (fun J hJ => by
+            rcases List.mem_cons.mp hJ with rfl | hJr
+            · exact ⟨hI_in, le_rfl⟩
+            · exact ⟨(hps_in J (List.mem_cons_of_mem _ hJr)).1, I.hαβ.le.trans (hpair_cons.1 J hJr)⟩)
+          hpair
+          (fun J hJ s hs hJs => hcover J hJ s ⟨hu_Iα.trans_lt hs.1, hs.2⟩ hJs)
+          (hpsi_imp_act I.α hpsi_α)
+    have hrest_gap : ∀ v ∈ Icc u I.α, effDist M θ' 0 v - effDist M θ 0 v = 0 ∧
+        sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v = 0 :=
+      fun v hv => ⟨hF0_gap v hv, hgap_sig0 u I.α hmin hu_Iα hIα1 hgap hσu hF0_gap v hv⟩
+    have hα_rest := hrest_gap I.α (right_mem_Icc.mpr hu_Iα)
+    have hrest_in : ∀ J ∈ rest, J ∈ m1.pools ∧ I.β ≤ J.α := fun J hJ =>
+      ⟨(hps_in J (List.mem_cons_of_mem _ hJ)).1, hpair_cons.1 J hJ⟩
+    have hrest_cover : ∀ J ∈ m1.pools, ∀ t ∈ Ioo I.β 1, (J.α < t ∧ t < J.β) → J ∈ rest := by
+      intro J hJ t ht hJt
+      have hJmem := hcover J hJ t ⟨(hu_Iα.trans I.hαβ.le).trans_lt ht.1, ht.2⟩ hJt
+      rcases List.mem_cons.mp hJmem with rfl | hJr
+      · linarith [ht.1, hJt.2]
+      · exact hJr
+    have hrest_pool : ∀ v ∈ Icc I.α I.β, effDist M θ' 0 v - effDist M θ 0 v = 0 ∧
+        sigma M m1 ρ hρ0 hρ1 θ' v - sigma M m1 ρ hρ0 hρ1 θ v = 0 := by
+      rcases vs_psi_pool_rest M m1 ρ hρ0 hρ1 hSR hSR' hI_in hα_rest.1 hα_rest.2 with
+          hpsi_β | hall
+      · exfalso
+        exact vs_psi_active_contradiction M m1 ρ hρ0 hρ1 hSR hSR' rest I.β
+          (hmin.trans (hu_Iα.trans I.hαβ.le)) hI_bounds.2 hrest_in hpair_cons.2 hrest_cover
+          (hpsi_imp_act I.β hpsi_β)
+      · exact hall
+    have hβ_rest := hrest_pool I.β (right_mem_Icc.mpr I.hαβ.le)
+    have hrest_tail := ih I.β (hmin.trans (hu_Iα.trans I.hαβ.le)) hI_bounds.2
+      hrest_in hpair_cons.2 hrest_cover hβ_rest.1 hβ_rest.2
+    intro v hv
+    by_cases hv1 : v ≤ I.α
+    · exact hrest_gap v ⟨hv.1, hv1⟩
+    · push Not at hv1
+      by_cases hv2 : v ≤ I.β
+      · exact hrest_pool v ⟨hv1.le, hv2⟩
+      · push Not at hv2
+        exact hrest_tail v ⟨hv2.le, hv.2⟩
+
+/-- **Proposition 2(ii) Uniqueness via the Product Lyapunov Functional `Ψ = ΔF · Δσ`
+(Simplification 5)**:
+For any two SR continuations `θ` and `θ_tilde` under `unilateralProfile M m1 ρ hρ0 hρ1`,
+`effDist M θ 0 v = effDist M θ_tilde 0 v` for all `v ∈ [min m1.r ρ, 1]`. -/
+theorem vs_prop2_uniqueness_via_psi (m1 : HierarchicalMech) (ρ : ℝ)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {θ θ_tilde : VisitStrategy M}
+    (hSR : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ)
+    (hSR_tilde : IsSR M (unilateralProfile M m1 ρ hρ0 hρ1) θ_tilde) :
+    ∀ v ∈ Icc (min m1.r ρ) 1, effDist M θ 0 v = effDist M θ_tilde 0 v := by
+  obtain ⟨ps, hps_mem, hps_pair⟩ := sorted_pools_props m1
+  let rmin := min m1.r ρ
+  have hrmin1 : rmin ≤ 1 := min_le_of_left_le m1.hr1
+  have hps_in : ∀ I ∈ ps, I ∈ m1.pools ∧ rmin ≤ I.α := fun I hI =>
+    ⟨(hps_mem I).mp hI, min_le_of_left_le (m1.hpools_in I ((hps_mem I).mp hI)).1⟩
+  have hps_cover : ∀ I ∈ m1.pools, ∀ t ∈ Ioo rmin 1, (I.α < t ∧ t < I.β) → I ∈ ps :=
+    fun I hI _ _ _ => (hps_mem I).mpr hI
+  have hσ_min : sigma M m1 ρ hρ0 hρ1 θ_tilde rmin - sigma M m1 ρ hρ0 hρ1 θ rmin = 0 := by
+    rw [sigma_zero_at_rmin M m1 ρ hρ0 hρ1 hSR_tilde,
+        sigma_zero_at_rmin M m1 ρ hρ0 hρ1 hSR, sub_self]
+  have hF_min : effDist M θ_tilde 0 rmin - effDist M θ 0 rmin = 0 := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hneg | hpos
+    · exact vs_psi_active_contradiction M m1 ρ hρ0 hρ1 hSR hSR_tilde ps rmin le_rfl hrmin1
+        hps_in hps_pair hps_cover (Or.inr ⟨hneg, hσ_min.le⟩)
+    · exact vs_psi_active_contradiction M m1 ρ hρ0 hρ1 hSR hSR_tilde ps rmin le_rfl hrmin1
+        hps_in hps_pair hps_cover (Or.inl ⟨hpos, hσ_min.ge⟩)
+  have hall := vs_psi_rest_everywhere M m1 ρ hρ0 hρ1 hSR hSR_tilde ps rmin le_rfl hrmin1
+    hps_in hps_pair hps_cover hF_min hσ_min
+  intro v hv
+  exact (sub_eq_zero.mp (hall v hv).1).symm
+
+end PsiUniqueness
+
 end AuctionCompetition

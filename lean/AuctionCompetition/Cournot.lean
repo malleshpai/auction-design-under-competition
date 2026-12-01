@@ -2444,23 +2444,359 @@ lemma F_riv_pow_sub_eq_integral {v₀ v₁ : ℝ} (hv₀ : v₀ ∈ Icc C.v_hat 
   rw [hcongr, hshift v₀ (left_mem_Icc.mpr hle)] at hch
   exact hch
 
+end UnilateralContinuation
+
+/-! #### Simplification 2: Bulow–Roberts / Rival-Payment Fubini Representation for Proposition 3 -/
+
+/-- **Simplification 2, Step 1**: In any `UnilateralContinuation`, we always have `ρ ≤ C.v_hat`
+(when `ρ < M.a`, even strictly `ρ < M.a ≤ C.v_hat` from `hv_hat_mem` alone), `C.F_riv` is constant
+equal to `1 - C.q0` on `[ρ, C.v_hat]`, and rival surplus at `C.v_hat` is
+`(C.v_hat - ρ) * (1 - C.q0) ^ (M.n - 1)`. -/
+theorem cr_v_hat_ge_rho {M : Market} {ρ : ℝ} {hρ0 : 0 ≤ ρ} {hρ1 : ρ < 1}
+    {mech : HierarchicalMech} (C : UnilateralContinuation M ρ hρ0 hρ1 mech) :
+    ρ ≤ C.v_hat ∧
+    (ρ < M.a → ρ < C.v_hat) ∧
+    (∀ v ∈ Icc ρ C.v_hat, C.F_riv v = 1 - C.q0) ∧
+    surplus M (SPA ρ hρ0 hρ1.le) C.F_riv C.v_hat = (C.v_hat - ρ) * (1 - C.q0) ^ (M.n - 1) := by
+  refine ⟨C.hρ_le_vhat, ?_, fun v hv => C.F_riv_const_on_rho_vhat hv,
+    C.s_riv_on_rho_vhat ⟨C.hρ_le_vhat, le_rfl⟩⟩
+  intro hρa
+  exact lt_of_lt_of_le hρa (le_trans (le_max_right (min mech.r ρ) M.a) C.hv_hat_mem.1)
+
+/-- Helper: rival-equivalent payment in Stieltjes-density coordinates on `[C.v_hat, 1]`:
+`v * F_riv(v)^(n - 1) - s_riv(v) = ρ * (1 - q0)^(n - 1) + ∫_{v_hat}^v s * (n - 1) * F_riv(s)^(n - 2) * w_riv(s) ds`. -/
+lemma cr_riv_payment_stieltjes {M : Market} {ρ : ℝ} {hρ0 : 0 ≤ ρ} {hρ1 : ρ < 1}
+    {mech : HierarchicalMech} (C : UnilateralContinuation M ρ hρ0 hρ1 mech)
+    {v : ℝ} (hv : v ∈ Icc C.v_hat 1) :
+    v * (C.F_riv v) ^ (M.n - 1) - surplus M (SPA ρ hρ0 hρ1.le) C.F_riv v =
+      ρ * (1 - C.q0) ^ (M.n - 1) +
+        ∫ s in C.v_hat..v, s * (((M.n : ℝ) - 1) * (C.F_riv s) ^ (M.n - 2) * C.w_riv s) := by
+  let c0 : ℝ := (1 - C.q0) ^ (M.n - 1)
+  let g : ℝ → ℝ := fun s => ((M.n : ℝ) - 1) * (C.F_riv s) ^ (M.n - 2) * C.w_riv s
+  have hFriv_cont : ContinuousOn C.F_riv (Icc C.v_hat 1) := by
+    have heq : EqOn C.F_riv (fun u => 1 - C.q u) (Icc C.v_hat 1) := fun _ _ => by
+      unfold UnilateralContinuation.q; ring
+    exact (continuousOn_const.sub C.q_continuousOn_vhat).congr heq
+  have hwriv_vh : IntegrableOn C.w_riv (Icc C.v_hat 1) :=
+    C.w_riv_integrableOn.mono_set (Icc_subset_Icc_left C.v_hat_mem_Icc_a.1)
+  have hg_int_full : IntegrableOn g (Icc C.v_hat 1) := by
+    have hcont : ContinuousOn (fun s => ((M.n : ℝ) - 1) * (C.F_riv s) ^ (M.n - 2)) (Icc C.v_hat 1) :=
+      continuousOn_const.mul (hFriv_cont.pow _)
+    have hivl := ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hwriv_vh).continuousOn_mul
+      (by rwa [uIcc_of_le C.hv_hat_mem.2])
+    exact (intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mp hivl
+  have hg_int : IntegrableOn g (Icc C.v_hat v) :=
+    hg_int_full.mono_set (Icc_subset_Icc_right hv.2)
+  have hFpow_int : IntegrableOn (fun u => (C.F_riv u) ^ (M.n - 1)) (Icc C.v_hat 1) :=
+    (hFriv_cont.pow _).integrableOn_Icc
+  -- Step 1: Split `s_riv v = s_riv v_hat + ∫ u in v_hat..v, F_riv(u)^(n - 1)`
+  have hs_riv_split : surplus M (SPA ρ hρ0 hρ1.le) C.F_riv v =
+      (C.v_hat - ρ) * c0 + ∫ u in C.v_hat..v, (C.F_riv u) ^ (M.n - 1) := by
+    have hs_eq : ∫ u in C.v_hat..v, alloc M (SPA ρ hρ0 hρ1.le) C.F_riv u =
+        ∫ u in C.v_hat..v, (C.F_riv u) ^ (M.n - 1) := by
+      rw [intervalIntegral.integral_of_le hv.1, intervalIntegral.integral_of_le hv.1,
+        ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
+      refine setIntegral_congr_fun measurableSet_Icc (fun u hu => ?_)
+      rw [alloc_SPA_eq, ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr (le_trans C.hρ_le_vhat hu.1)))]
+    have hint2 : IntervalIntegrable (alloc M (SPA ρ hρ0 hρ1.le) C.F_riv) volume C.v_hat v := by
+      rw [intervalIntegrable_iff_integrableOn_Icc_of_le hv.1]
+      refine (hFpow_int.mono_set (Icc_subset_Icc_right hv.2)).congr_fun (fun u hu => ?_) measurableSet_Icc
+      rw [alloc_SPA_eq, ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr (le_trans C.hρ_le_vhat hu.1)))]
+    have hint1 : IntervalIntegrable (alloc M (SPA ρ hρ0 hρ1.le) C.F_riv) volume 0 C.v_hat := by
+      have h1 : IntervalIntegrable (alloc M (SPA ρ hρ0 hρ1.le) C.F_riv) volume 0 ρ := by
+        rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hρ0]
+        refine (integrableOn_zero : IntegrableOn (0 : ℝ → ℝ) (Ioo 0 ρ)).congr_fun (fun u hu => ?_) measurableSet_Ioo
+        simp [alloc_SPA_eq, hu.2]
+      have h2 : IntervalIntegrable (alloc M (SPA ρ hρ0 hρ1.le) C.F_riv) volume ρ C.v_hat := by
+        rw [intervalIntegrable_iff_integrableOn_Ioc_of_le C.hρ_le_vhat]
+        refine (integrableOn_const (C := c0) (hs := measure_Ioc_lt_top.ne)).congr_fun
+          (fun u hu => ?_) measurableSet_Ioc
+        rw [alloc_SPA_eq, ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr hu.1.le)),
+          C.F_riv_const_on_rho_vhat ⟨hu.1.le, hu.2⟩]
+      exact h1.trans h2
+    have hvh_sriv := (cr_v_hat_ge_rho C).2.2.2
+    unfold surplus at hvh_sriv ⊢
+    rw [← intervalIntegral.integral_add_adjacent_intervals hint1 hint2, hvh_sriv, hs_eq]
+  -- Step 2: Expand `F_riv(u)^(n - 1) = c0 + ∫ s in v_hat..u, g s` and swap by Triangle Fubini
+  have hFriv_vh : C.F_riv C.v_hat = 1 - C.q0 := C.F_riv_const_on_rho_vhat ⟨C.hρ_le_vhat, le_rfl⟩
+  have hFpow_exp : ∀ u ∈ Icc C.v_hat v, (C.F_riv u) ^ (M.n - 1) = c0 + ∫ s in C.v_hat..u, g s := by
+    intro u hu
+    have h := C.F_riv_pow_sub_eq_integral (left_mem_Icc.mpr C.hv_hat_mem.2)
+      ⟨hu.1, le_trans hu.2 hv.2⟩ hu.1
+    rw [hFriv_vh, ← intervalIntegral.integral_const_mul] at h
+    have heq : ∫ s in C.v_hat..u, ((M.n : ℝ) - 1) * ((C.F_riv s) ^ (M.n - 2) * C.w_riv s) =
+        ∫ s in C.v_hat..u, g s := by congr 1; ext s; simp [g, mul_assoc]
+    rw [heq] at h; dsimp only [c0]; linarith
+  have hint_Fpow : ∫ u in C.v_hat..v, (C.F_riv u) ^ (M.n - 1) =
+      (v - C.v_hat) * c0 + v * ((C.F_riv v) ^ (M.n - 1) - c0) - ∫ s in C.v_hat..v, s * g s := by
+    have hcongr : ∫ u in C.v_hat..v, (C.F_riv u) ^ (M.n - 1) =
+        ∫ u in C.v_hat..v, (c0 + (∫ s in C.v_hat..u, g s) * (1 : ℝ)) := by
+      rw [intervalIntegral.integral_of_le hv.1, intervalIntegral.integral_of_le hv.1,
+        ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
+      refine setIntegral_congr_fun measurableSet_Icc (fun u hu => by rw [hFpow_exp u hu, mul_one])
+    have hint_b : IntervalIntegrable (fun u => (∫ s in C.v_hat..u, g s) * (1 : ℝ)) volume C.v_hat v := by
+      have hprim_cont : ContinuousOn (fun u => ∫ s in C.v_hat..u, g s) (uIcc C.v_hat v) :=
+        intervalIntegral.continuousOn_primitive_interval (by rwa [uIcc_of_le hv.1])
+      exact (hprim_cont.mul continuousOn_const).intervalIntegrable
+    rw [hcongr, intervalIntegral.integral_add intervalIntegrable_const hint_b,
+      intervalIntegral.integral_const, smul_eq_mul,
+      integral_integral_mul_swap hv.1 hg_int
+        (integrableOn_const (C := (1 : ℝ)) (hs := measure_Icc_lt_top.ne))]
+    have hinner : ∫ s in C.v_hat..v, g s * ∫ _ in s..v, (1 : ℝ) =
+        v * (∫ s in C.v_hat..v, g s) - ∫ s in C.v_hat..v, s * g s := by
+      have heq : (fun s => g s * ∫ _ in s..v, (1 : ℝ)) = fun s => v * g s - s * g s := by
+        ext s; simp [mul_sub]; ring
+      have hg_ivl : IntervalIntegrable g volume C.v_hat v :=
+        (intervalIntegrable_iff_integrableOn_Icc_of_le hv.1).mpr hg_int
+      have hsg_ivl : IntervalIntegrable (fun s => s * g s) volume C.v_hat v :=
+        hg_ivl.continuousOn_mul (continuousOn_id (s := uIcc C.v_hat v))
+      rw [heq, intervalIntegral.integral_sub (hg_ivl.const_mul v) hsg_ivl,
+        intervalIntegral.integral_const_mul]
+    have hgv : ∫ s in C.v_hat..v, g s = (C.F_riv v) ^ (M.n - 1) - c0 := by
+      linarith [hFpow_exp v (right_mem_Icc.mpr hv.1)]
+    rw [hinner, hgv]
+    ring
+  rw [hs_riv_split, hint_Fpow]
+  dsimp only [c0, g]
+  ring
+
+/-- **Simplification 2, Step 2 (Bulow–Roberts / Rival-Payment Quantile Formula)**:
+For every `v ∈ [C.v_hat, 1]`, a visitor's rival-equivalent expected payment equals
+`ρ * (1 - q0)^(n - 1) + (n - 1) * ∫ u in (C.q v)..C.q0, P(t(u) + (m - 1)u) * (1 - u)^(n - 2)`. -/
+theorem cr_riv_payment_formula {M : Market} {ρ : ℝ} {hρ0 : 0 ≤ ρ} {hρ1 : ρ < 1}
+    {mech : HierarchicalMech} (C : UnilateralContinuation M ρ hρ0 hρ1 mech)
+    (P : M.InverseDemand) {v : ℝ} (hv : v ∈ Icc C.v_hat 1) :
+    v * (C.F_riv v) ^ (M.n - 1) - surplus M (SPA ρ hρ0 hρ1.le) C.F_riv v =
+      ρ * (1 - C.q0) ^ (M.n - 1) +
+        ((M.n : ℝ) - 1) * ∫ u in (C.q v)..C.q0,
+          P.P (C.t u + ((M.m : ℝ) - 1) * u) * (1 - u) ^ (M.n - 2) := by
+  rw [cr_riv_payment_stieltjes C hv]
+  congr 1
+  let g : ℝ → ℝ := fun s => ((M.n : ℝ) - 1) * (C.F_riv s) ^ (M.n - 2) * C.w_riv s
+  have hFriv_cont : ContinuousOn C.F_riv (Icc C.v_hat 1) := by
+    have heq : EqOn C.F_riv (fun u => 1 - C.q u) (Icc C.v_hat 1) := fun _ _ => by
+      unfold UnilateralContinuation.q; ring
+    exact (continuousOn_const.sub C.q_continuousOn_vhat).congr heq
+  have hwriv_vh : IntegrableOn C.w_riv (Icc C.v_hat 1) :=
+    C.w_riv_integrableOn.mono_set (Icc_subset_Icc_left C.v_hat_mem_Icc_a.1)
+  have hsg_ivl : IntervalIntegrable (fun s => s * g s) volume C.v_hat 1 := by
+    have hcont : ContinuousOn (fun s => s * (((M.n : ℝ) - 1) * (C.F_riv s) ^ (M.n - 2)))
+        (Icc C.v_hat 1) :=
+      continuousOn_id.mul (continuousOn_const.mul (hFriv_cont.pow _))
+    have hmul := ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hwriv_vh).continuousOn_mul
+      (by rwa [uIcc_of_le C.hv_hat_mem.2])
+    exact hmul.congr (fun s _ => by simp only [g]; ring)
+  have hsplit_s := intervalIntegral.integral_add_adjacent_intervals
+    (hsg_ivl.mono_set (uIcc_subset_uIcc left_mem_uIcc (mem_uIcc_of_le hv.1 hv.2)))
+    (hsg_ivl.mono_set (uIcc_subset_uIcc (mem_uIcc_of_le hv.1 hv.2) right_mem_uIcc))
+  have hq0_nn : 0 ≤ C.q0 := C.q0_mem_Icc.1
+  have hqv_mem : C.q v ∈ Icc (0 : ℝ) C.q0 :=
+    ⟨by rw [← C.q_one]; exact C.q_antitoneOn_vhat hv (right_mem_Icc.mpr C.hv_hat_mem.2) hv.2,
+     C.q_antitoneOn_vhat (left_mem_Icc.mpr C.hv_hat_mem.2) hv hv.1⟩
+  let Φ : ℝ → ℝ → ℝ → ℝ := fun s _ qval => ((M.n : ℝ) - 1) * (s * (1 - qval) ^ (M.n - 2))
+  have hv_anti : AntitoneOn C.vOfQ (Icc (0 : ℝ) C.q0) := fun q₁ hq₁ q₂ hq₂ hle =>
+    csInf_le (s := {w ∈ Icc C.v_hat 1 | C.q w ≤ q₂}) ⟨C.v_hat, fun w hw => hw.1.1⟩
+      ⟨(C.vOfQ_spec hq₁).1, le_trans (C.vOfQ_spec hq₁).2.le hle⟩
+  have hΦ_ivl : IntervalIntegrable (fun u => Φ (C.vOfQ u) (C.t u) u) volume 0 C.q0 := by
+    have hv_ivl : IntervalIntegrable C.vOfQ volume 0 C.q0 :=
+      (hv_anti.mono (by rw [uIcc_of_le hq0_nn])).intervalIntegrable
+    have hmul := hv_ivl.mul_continuousOn
+      (Continuous.continuousOn (by fun_prop : Continuous (fun u : ℝ => (1 - u) ^ (M.n - 2))))
+    exact hmul.const_mul ((M.n : ℝ) - 1)
+  have hΦ_meas_full : AEStronglyMeasurable (fun u => Φ (C.vOfQ u) (C.t u) u)
+      (volume.restrict (Icc (0 : ℝ) C.q0)) :=
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le hq0_nn).mp hΦ_ivl).aestronglyMeasurable
+  have hΦ_meas_v : AEStronglyMeasurable (fun u => Φ (C.vOfQ u) (C.t u) u)
+      (volume.restrict (Icc (0 : ℝ) (C.q v))) :=
+    hΦ_meas_full.mono_measure (Measure.restrict_mono (Icc_subset_Icc_right hqv_mem.2) le_rfl)
+  have hrew_sg : ∀ s, s * g s = Φ s (C.T s) (C.q s) * C.w_riv s := by
+    intro s; simp only [Φ, g, UnilateralContinuation.q]
+    have h1 : 1 - (1 - C.F_riv s) = C.F_riv s := by ring
+    rw [h1]; ring
+  have hchg_vh : ∫ s in C.v_hat..1, s * g s = ∫ u in (0 : ℝ)..C.q0, Φ (C.vOfQ u) (C.t u) u := by
+    have h1 : ∫ s in C.v_hat..1, s * g s = ∫ s in C.v_hat..1, Φ s (C.T s) (C.q s) * C.w_riv s := by
+      congr 1; ext s; exact hrew_sg s
+    rw [h1]
+    exact C.integral_comp_q_of_v (left_mem_Icc.mpr C.hv_hat_mem.2) hΦ_meas_full
+  have hchg_v : ∫ s in v..1, s * g s = ∫ u in (0 : ℝ)..(C.q v), Φ (C.vOfQ u) (C.t u) u := by
+    have h1 : ∫ s in v..1, s * g s = ∫ s in v..1, Φ s (C.T s) (C.q s) * C.w_riv s := by
+      congr 1; ext s; exact hrew_sg s
+    rw [h1]
+    exact C.integral_comp_q_of_v hv hΦ_meas_v
+  have hsplit_u := intervalIntegral.integral_add_adjacent_intervals
+    (hΦ_ivl.mono_set (uIcc_subset_uIcc left_mem_uIcc (mem_uIcc_of_le hqv_mem.1 hqv_mem.2)))
+    (hΦ_ivl.mono_set (uIcc_subset_uIcc (mem_uIcc_of_le hqv_mem.1 hqv_mem.2) right_mem_uIcc))
+  have htail_eq : ∫ s in C.v_hat..v, s * g s =
+      ∫ u in (C.q v)..C.q0, Φ (C.vOfQ u) (C.t u) u := by
+    linarith
+  rw [show ∫ s in C.v_hat..v, s * (((M.n : ℝ) - 1) * (C.F_riv s) ^ (M.n - 2) * C.w_riv s) =
+      ∫ s in C.v_hat..v, s * g s from rfl, htail_eq]
+  simp only [Φ, intervalIntegral.integral_const_mul]
+  congr 1
+  rw [intervalIntegral.integral_of_le hqv_mem.2, intervalIntegral.integral_of_le hqv_mem.2,
+    ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
+  refine setIntegral_congr_fun measurableSet_Icc (fun u hu => ?_)
+  have hu0 : u ∈ Icc (0 : ℝ) C.q0 := ⟨le_trans hqv_mem.1 hu.1, hu.2⟩
+  have hv_spec := C.vOfQ_spec hu0
+  have hv_a : C.vOfQ u ∈ Icc M.a 1 := ⟨le_trans C.v_hat_mem_Icc_a.1 hv_spec.1.1, hv_spec.1.2⟩
+  have hv_ρ : ρ ≤ C.vOfQ u := le_trans C.hρ_le_vhat hv_spec.1.1
+  have hmass := C.mass_conservation hv_a hv_ρ
+  rw [hv_spec.2] at hmass
+  have hP_eq : P.P (C.t u + ((M.m : ℝ) - 1) * u) = C.vOfQ u := by
+    unfold UnilateralContinuation.t; rw [hmass, P.hP_left _ hv_a]
+  rw [hP_eq]
+
+/-- **Simplification 2, Step 3 (Rival-Payment Fubini Representation for Above-`v_hat` Revenue)**:
+Integrating `cr_riv_payment_formula` over `v ∈ [C.v_hat, 1]` against seller 1's visitor density
+`w1(v) = θ_1(v) f(v)` and applying Fubini (`MeasureTheory.integral_integral_swap`) to swap
+visitor type `v ∈ [C.v_hat, 1]` and rival threshold quantile `q ∈ [0, C.q0]` yields
+`n * ρ * (1 - q0)^(n - 1) * T(v_hat) + ∫ q in 0..q0, Π(t(q), q) * W(q)`. -/
+theorem cr_prop3_rival_payment_fubini {M : Market} {ρ : ℝ} {hρ0 : 0 ≤ ρ} {hρ1 : ρ < 1}
+    {mech : HierarchicalMech} (C : UnilateralContinuation M ρ hρ0 hρ1 mech)
+    (P : M.InverseDemand) :
+    (M.n : ℝ) * ∫ v in C.v_hat..1,
+      (v * (C.F_riv v) ^ (M.n - 1) - surplus M (SPA ρ hρ0 hρ1.le) C.F_riv v) * C.w1 v =
+      (M.n : ℝ) * ρ * (1 - C.q0) ^ (M.n - 1) * C.T C.v_hat +
+        ∫ q in (0 : ℝ)..C.q0, M.cournotRev P.P (C.t q) q * M.W q := by
+  have hq0_nn : 0 ≤ C.q0 := C.q0_mem_Icc.1
+  have hw1_vh : IntegrableOn C.w1 (Icc C.v_hat 1) :=
+    C.w1_integrableOn.mono_set (Icc_subset_Icc_left C.v_hat_mem_Icc_a.1)
+  let ψ : ℝ → ℝ := fun u =>
+    ((M.n : ℝ) - 1) * (P.P (C.t u + ((M.m : ℝ) - 1) * u) * (1 - u) ^ (M.n - 2))
+  have hP_eq_vOfQ : ∀ u ∈ Icc (0 : ℝ) C.q0, P.P (C.t u + ((M.m : ℝ) - 1) * u) = C.vOfQ u := by
+    intro u hu
+    have hv_spec := C.vOfQ_spec hu
+    have hv_a : C.vOfQ u ∈ Icc M.a 1 := ⟨le_trans C.v_hat_mem_Icc_a.1 hv_spec.1.1, hv_spec.1.2⟩
+    have hv_ρ : ρ ≤ C.vOfQ u := le_trans C.hρ_le_vhat hv_spec.1.1
+    have hmass := C.mass_conservation hv_a hv_ρ
+    rw [hv_spec.2] at hmass
+    unfold UnilateralContinuation.t; rw [hmass, P.hP_left _ hv_a]
+  have hv_anti : AntitoneOn C.vOfQ (Icc (0 : ℝ) C.q0) := fun q₁ hq₁ q₂ hq₂ hle =>
+    csInf_le (s := {w ∈ Icc C.v_hat 1 | C.q w ≤ q₂}) ⟨C.v_hat, fun w hw => hw.1.1⟩
+      ⟨(C.vOfQ_spec hq₁).1, le_trans (C.vOfQ_spec hq₁).2.le hle⟩
+  have hψ_int : IntegrableOn ψ (Icc (0 : ℝ) C.q0) := by
+    have hv_ivl : IntervalIntegrable C.vOfQ volume 0 C.q0 :=
+      (hv_anti.mono (by rw [uIcc_of_le hq0_nn])).intervalIntegrable
+    have hmul : IntervalIntegrable (fun u => ((M.n : ℝ) - 1) * (C.vOfQ u * (1 - u) ^ (M.n - 2)))
+        volume 0 C.q0 :=
+      (hv_ivl.mul_continuousOn
+        (Continuous.continuousOn (by fun_prop : Continuous (fun u : ℝ => (1 - u) ^ (M.n - 2))))).const_mul _
+    refine ((intervalIntegrable_iff_integrableOn_Icc_of_le hq0_nn).mp hmul).congr_fun ?_ measurableSet_Icc
+    intro u hu; dsimp only [ψ]; rw [hP_eq_vOfQ u hu]
+  have hψ_ivl : IntervalIntegrable ψ volume 0 C.q0 :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le hq0_nn).mpr hψ_int
+  -- Step 1: Substitute `cr_riv_payment_formula` inside the integral over `v ∈ [v_hat, 1]`
+  have hsub : ∫ v in C.v_hat..1,
+      (v * (C.F_riv v) ^ (M.n - 1) - surplus M (SPA ρ hρ0 hρ1.le) C.F_riv v) * C.w1 v =
+      ρ * (1 - C.q0) ^ (M.n - 1) * C.T C.v_hat +
+        ∫ v in C.v_hat..1, (∫ u in (C.q v)..C.q0, ψ u) * C.w1 v := by
+    have hcongr : ∫ v in C.v_hat..1,
+        (v * (C.F_riv v) ^ (M.n - 1) - surplus M (SPA ρ hρ0 hρ1.le) C.F_riv v) * C.w1 v =
+        ∫ v in C.v_hat..1, (ρ * (1 - C.q0) ^ (M.n - 1) * C.w1 v +
+          (∫ u in (C.q v)..C.q0, ψ u) * C.w1 v) := by
+      rw [intervalIntegral.integral_of_le C.hv_hat_mem.2, intervalIntegral.integral_of_le C.hv_hat_mem.2,
+        ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
+      refine setIntegral_congr_fun measurableSet_Icc (fun v hv => ?_)
+      rw [cr_riv_payment_formula C P hv, add_mul, ← intervalIntegral.integral_const_mul]
+    have hint1 : IntervalIntegrable (fun v => ρ * (1 - C.q0) ^ (M.n - 1) * C.w1 v) volume C.v_hat 1 :=
+      ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hw1_vh).const_mul _
+    have hint2 : IntervalIntegrable (fun v => (∫ u in (C.q v)..C.q0, ψ u) * C.w1 v) volume C.v_hat 1 := by
+      have hprim_cont : ContinuousOn (fun x => ∫ u in x..C.q0, ψ u) (Icc (0 : ℝ) C.q0) := by
+        have h := intervalIntegral.continuousOn_primitive_interval_left (by rwa [uIcc_of_le hq0_nn])
+        rwa [uIcc_of_le hq0_nn] at h
+      have hq_maps : MapsTo C.q (Icc C.v_hat 1) (Icc (0 : ℝ) C.q0) := fun v hv =>
+        ⟨by rw [← C.q_one]; exact C.q_antitoneOn_vhat hv (right_mem_Icc.mpr C.hv_hat_mem.2) hv.2,
+         C.q_antitoneOn_vhat (left_mem_Icc.mpr C.hv_hat_mem.2) hv hv.1⟩
+      have hcomp_cont : ContinuousOn (fun v => ∫ u in (C.q v)..C.q0, ψ u) (uIcc C.v_hat 1) := by
+        rw [uIcc_of_le C.hv_hat_mem.2]
+        exact hprim_cont.comp C.q_continuousOn_vhat hq_maps
+      exact ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hw1_vh).continuousOn_mul hcomp_cont
+    have hT_vh : ∫ v in C.v_hat..1, C.w1 v = C.T C.v_hat := by
+      unfold UnilateralContinuation.T UnilateralContinuation.F1 effDist UnilateralContinuation.w1; ring
+    rw [hcongr, intervalIntegral.integral_add hint1 hint2, intervalIntegral.integral_const_mul, hT_vh]
+  -- Step 2: Apply Fubini (`MeasureTheory.integral_integral_swap`) on `[v_hat, 1] × [0, q0]`
+  let μ₁ := volume.restrict (Icc C.v_hat 1)
+  let μ₂ := volume.restrict (Icc (0 : ℝ) C.q0)
+  let q_ext : ℝ → ℝ := fun v => C.q (max C.v_hat (min 1 v))
+  have hq_ext_cont : Continuous q_ext :=
+    C.q_continuousOn_vhat.comp_continuous (continuous_const.max (continuous_const.min continuous_id))
+      (fun v => ⟨le_max_left _ _, max_le C.hv_hat_mem.2 (min_le_left _ _)⟩)
+  have hq_ext_eq : ∀ v ∈ Icc C.v_hat 1, q_ext v = C.q v := fun v hv => by
+    simp only [q_ext, min_eq_right hv.2, max_eq_right hv.1]
+  let S : Set (ℝ × ℝ) := {p : ℝ × ℝ | q_ext p.1 ≤ p.2}
+  have hS_meas : MeasurableSet S :=
+    (isClosed_le (hq_ext_cont.comp continuous_fst) continuous_snd).measurableSet
+  let K : ℝ → ℝ → ℝ := fun v u => S.indicator (fun p : ℝ × ℝ => C.w1 p.1 * ψ p.2) (v, u)
+  have hprod : Integrable (fun p : ℝ × ℝ => C.w1 p.1 * ψ p.2) (μ₁.prod μ₂) :=
+    hw1_vh.mul_prod hψ_int
+  have hK_int : Integrable (Function.uncurry K) (μ₁.prod μ₂) := by
+    have heq : Function.uncurry K = S.indicator (fun p : ℝ × ℝ => C.w1 p.1 * ψ p.2) := by
+      ext ⟨v, u⟩; rfl
+    rw [heq]; exact hprod.indicator hS_meas
+  have hswap := MeasureTheory.integral_integral_swap hK_int
+  have hlhs : ∫ v in Icc C.v_hat 1, ∫ u in Icc (0 : ℝ) C.q0, K v u =
+      ∫ v in C.v_hat..1, (∫ u in (C.q v)..C.q0, ψ u) * C.w1 v := by
+    rw [intervalIntegral.integral_of_le C.hv_hat_mem.2, ← integral_Icc_eq_integral_Ioc]
+    refine setIntegral_congr_fun measurableSet_Icc (fun v hv => ?_)
+    have hqv_mem : C.q v ∈ Icc (0 : ℝ) C.q0 :=
+      ⟨by rw [← C.q_one]; exact C.q_antitoneOn_vhat hv (right_mem_Icc.mpr C.hv_hat_mem.2) hv.2,
+       C.q_antitoneOn_vhat (left_mem_Icc.mpr C.hv_hat_mem.2) hv hv.1⟩
+    have heq : (fun u => K v u) = (Ici (C.q v)).indicator (fun u => C.w1 v * ψ u) := by
+      ext u; simp [K, S, Set.indicator, hq_ext_eq v hv]
+    rw [heq, setIntegral_indicator measurableSet_Ici]
+    have hinter : Icc (0 : ℝ) C.q0 ∩ Ici (C.q v) = Icc (C.q v) C.q0 := by
+      ext u; simp only [mem_inter_iff, mem_Icc, mem_Ici]
+      exact ⟨fun ⟨⟨_, h2⟩, h3⟩ => ⟨h3, h2⟩, fun ⟨h1, h2⟩ => ⟨⟨le_trans hqv_mem.1 h1, h2⟩, h1⟩⟩
+    rw [hinter, integral_const_mul, intervalIntegral.integral_of_le hqv_mem.2,
+      integral_Icc_eq_integral_Ioc, mul_comm]
+  have hrhs : ∫ u in Icc (0 : ℝ) C.q0, ∫ v in Icc C.v_hat 1, K v u =
+      ∫ u in (0 : ℝ)..C.q0, C.t u * ψ u := by
+    rw [intervalIntegral.integral_of_le hq0_nn, ← integral_Icc_eq_integral_Ioc]
+    refine setIntegral_congr_fun measurableSet_Icc (fun u hu => ?_)
+    have hv_spec := C.vOfQ_spec hu
+    have heq : (fun v => K v u) = (q_ext ⁻¹' Iic u).indicator (fun v => C.w1 v * ψ u) := by
+      ext v; simp [K, S, Set.indicator]
+    rw [heq, setIntegral_indicator (hq_ext_cont.measurable measurableSet_Iic)]
+    have hinter : Icc C.v_hat 1 ∩ (q_ext ⁻¹' Iic u) = Icc (C.vOfQ u) 1 := by
+      ext v; simp only [mem_inter_iff, mem_Icc, mem_preimage, mem_Iic]
+      constructor
+      · intro ⟨hv, hqv⟩
+        rw [hq_ext_eq v hv] at hqv
+        exact ⟨csInf_le (s := {w ∈ Icc C.v_hat 1 | C.q w ≤ u}) ⟨C.v_hat, fun w hw => hw.1.1⟩ ⟨hv, hqv⟩, hv.2⟩
+      · intro ⟨hv1, hv2⟩
+        have hv : v ∈ Icc C.v_hat 1 := ⟨le_trans hv_spec.1.1 hv1, hv2⟩
+        refine ⟨hv, ?_⟩
+        rw [hq_ext_eq v hv, ← hv_spec.2]
+        exact C.q_antitoneOn_vhat hv_spec.1 hv hv1
+    rw [hinter, integral_mul_const, integral_Icc_eq_integral_Ioc,
+      ← intervalIntegral.integral_of_le hv_spec.1.2]
+    have htu : ∫ v in (C.vOfQ u)..1, C.w1 v = C.t u := by
+      unfold UnilateralContinuation.t UnilateralContinuation.T UnilateralContinuation.F1 effDist
+        UnilateralContinuation.w1
+      ring
+    rw [htu]
+  -- Step 3: Multiply by `M.n` and recognize `Π(t(u), u) * W(u)`
+  rw [hsub, mul_add, ← hlhs, hswap, hrhs, ← intervalIntegral.integral_const_mul]
+  congr 1
+  · ring
+  · congr 1; ext u
+    dsimp only [ψ, Market.cournotRev, Market.W]
+    ring
+
+namespace UnilateralContinuation
+
+variable {M : Market} {ρ : ℝ} {hρ0 : 0 ≤ ρ} {hρ1 : ρ < 1} {mech : HierarchicalMech}
+variable (C : UnilateralContinuation M ρ hρ0 hρ1 mech)
+
 /-- **Proposition 3 (Quantity-Path Revenue Representation, eq. (6))**:
 Seller 1's expected revenue in the continuation `C` equals
 `pathRev M P.P ρ C.q0 C.t0 C.ell C.t = n ρ t0 (1 - q0)^(n - 1) + ∫_0^{q0} Π(t(q), q) W(q) dq - ℓ`
-with `0 ≤ C.ell`. -/
+with `0 ≤ C.ell`. Proved directly via `cr_prop3_rival_payment_fubini`. -/
 theorem prop3_quantity_path_rev (P : M.InverseDemand) :
     sellerRev M mech C.θ C.j0 = pathRev M P.P ρ C.q0 C.t0 C.ell C.t := by
   have hF1_mono : MonotoneOn C.F1 (Iic 1) := effDist_monotoneOn M C.θ C.j0
   have hF1_mem : ∀ u ≤ 1, C.F1 u ∈ Icc (0 : ℝ) 1 := fun u hu => effDist_mem_Icc M C.θ C.j0 hu
   have hx_mono : MonotoneOn (alloc M mech C.F1) (Iic 1) := alloc_monotoneOn M mech hF1_mono hF1_mem
-  have hFriv_mem : ∀ u ∈ Icc C.v_hat 1, C.F_riv u ∈ Icc (0 : ℝ) 1 := by
-    intro u hu
-    obtain ⟨j, hj⟩ := C.exists_rival
-    rw [← C.hriv_symm j hj u ⟨le_trans C.hρ_le_vhat hu.1, hu.2⟩]
-    exact effDist_mem_Icc M C.θ j hu.2
-  have hFriv_cont : ContinuousOn C.F_riv (Icc C.v_hat 1) := by
-    have heq : EqOn C.F_riv (fun u => 1 - C.q u) (Icc C.v_hat 1) := fun u _ => by unfold q; ring
-    exact (continuousOn_const.sub C.q_continuousOn_vhat).congr heq
   -- Step 1: Split `sellerRev` on `[a, 1]` into `[a, v_bar]` (zero!), `[v_bar, v_hat]`, and `[v_hat, 1]`
   have hpay_int_a1 : IntervalIntegrable (fun v => payment M mech C.F1 v * C.w1 v) volume M.a 1 := by
     rw [intervalIntegrable_iff_integrableOn_Icc_of_le M.ha1.le]
@@ -2522,9 +2858,9 @@ theorem prop3_quantity_path_rev (P : M.InverseDemand) :
       unfold sellerRev F1 w1; congr 1; refine intervalIntegral.integral_congr (fun v _ => by ring)
     rw [hrew, ← h1, hbelow_vbar_zero, zero_add, ← h2, mul_add]
   -- Step 2: Above `v_hat`, replace `payment M mech C.F1 v` by `v * F_riv(v)^(n-1) - s_riv(v)` a.e.
-  let s_riv := surplus M (SPA ρ hρ0 hρ1.le) C.F_riv
   have habove_eq_riv : ∫ v in C.v_hat..1, payment M mech C.F1 v * C.w1 v =
-      ∫ v in C.v_hat..1, (v * (C.F_riv v) ^ (M.n - 1) - s_riv v) * C.w1 v := by
+      ∫ v in C.v_hat..1,
+        (v * (C.F_riv v) ^ (M.n - 1) - surplus M (SPA ρ hρ0 hρ1.le) C.F_riv v) * C.w1 v := by
     rw [intervalIntegral.integral_of_le C.hv_hat_mem.2, intervalIntegral.integral_of_le C.hv_hat_mem.2,
       ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
     refine integral_congr_ae ?_
@@ -2532,227 +2868,11 @@ theorem prop3_quantity_path_rev (P : M.InverseDemand) :
     rcases eq_or_lt_of_le (C.θ.hnonneg C.j0 v) with h0 | hpos
     · simp [w1, ← h0]
     · have hF1eq : C.F1 = effDist M C.θ C.j0 := rfl
-      dsimp only [payment, s_riv]
+      dsimp only [payment]
       rw [hF1eq, hxv hpos, hsv hpos]
-  -- Step 3: Compute `∫_{v_hat}^1 (v F_riv^(n-1) - s_riv) w1` via Triangle Fubini!
-  let g : ℝ → ℝ := fun s => ((M.n : ℝ) - 1) * (C.F_riv s) ^ (M.n - 2) * C.w_riv s
-  have hw1_vh : IntegrableOn C.w1 (Icc C.v_hat 1) :=
-    C.w1_integrableOn.mono_set (Icc_subset_Icc_left C.v_hat_mem_Icc_a.1)
-  have hwriv_vh : IntegrableOn C.w_riv (Icc C.v_hat 1) :=
-    C.w_riv_integrableOn.mono_set (Icc_subset_Icc_left C.v_hat_mem_Icc_a.1)
-  have hg_int : IntegrableOn g (Icc C.v_hat 1) := by
-    have hcont : ContinuousOn (fun s => ((M.n : ℝ) - 1) * (C.F_riv s) ^ (M.n - 2)) (Icc C.v_hat 1) :=
-      continuousOn_const.mul (hFriv_cont.pow _)
-    have hivl := ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hwriv_vh).continuousOn_mul
-      (by rwa [uIcc_of_le C.hv_hat_mem.2])
-    exact (intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mp hivl
-  have hFpow_int : IntegrableOn (fun u => (C.F_riv u) ^ (M.n - 1)) (Icc C.v_hat 1) :=
-    (hFriv_cont.pow _).integrableOn_Icc
-  have hvw1_int : IntegrableOn (fun v => v * C.w1 v) (Icc C.v_hat 1) := by
-    have hivl := ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hw1_vh).continuousOn_mul
-      (continuousOn_id (s := uIcc C.v_hat 1))
-    exact (intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mp hivl
-  have hT_cont : ContinuousOn C.T (Icc C.v_hat 1) := by
-    have hw_uIcc : IntegrableOn C.w1 (uIcc C.v_hat 1) volume := by rwa [uIcc_of_le C.hv_hat_mem.2]
-    have h1 := intervalIntegral.continuousOn_primitive_interval_left hw_uIcc
-    rw [uIcc_of_le C.hv_hat_mem.2] at h1
-    exact h1.congr (fun v _ => by unfold T F1 effDist w1; ring)
-  have hT_int : IntegrableOn C.T (Icc C.v_hat 1) := hT_cont.integrableOn_Icc
-  -- (3a) `∫_{v_hat}^1 s_riv(v) w1(v) = s_riv(v_hat) T(v_hat) + ∫_{v_hat}^1 F_riv(u)^(n-1) T(u)`
-  have hs_riv_split : ∀ v ∈ Icc C.v_hat 1,
-      s_riv v = s_riv C.v_hat + ∫ u in C.v_hat..v, (C.F_riv u) ^ (M.n - 1) := by
-    intro v hv
-    have hs_eq : ∫ u in C.v_hat..v, alloc M (SPA ρ hρ0 hρ1.le) C.F_riv u =
-        ∫ u in C.v_hat..v, (C.F_riv u) ^ (M.n - 1) := by
-      rw [intervalIntegral.integral_of_le hv.1, intervalIntegral.integral_of_le hv.1,
-        ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
-      refine setIntegral_congr_fun measurableSet_Icc (fun u hu => ?_)
-      rw [alloc_SPA_eq, ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr (le_trans C.hρ_le_vhat hu.1)))]
-    have hint2 : IntervalIntegrable (alloc M (SPA ρ hρ0 hρ1.le) C.F_riv) volume C.v_hat v := by
-      rw [intervalIntegrable_iff_integrableOn_Icc_of_le hv.1]
-      refine (hFpow_int.mono_set (Icc_subset_Icc_right hv.2)).congr_fun (fun u hu => ?_) measurableSet_Icc
-      rw [alloc_SPA_eq, ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr (le_trans C.hρ_le_vhat hu.1)))]
-    have hint1 : IntervalIntegrable (alloc M (SPA ρ hρ0 hρ1.le) C.F_riv) volume 0 C.v_hat := by
-      have h1 : IntervalIntegrable (alloc M (SPA ρ hρ0 hρ1.le) C.F_riv) volume 0 ρ := by
-        rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hρ0]
-        refine (integrableOn_zero : IntegrableOn (0 : ℝ → ℝ) (Ioo 0 ρ)).congr_fun (fun u hu => ?_) measurableSet_Ioo
-        simp [alloc_SPA_eq, hu.2]
-      have h2 : IntervalIntegrable (alloc M (SPA ρ hρ0 hρ1.le) C.F_riv) volume ρ C.v_hat := by
-        rw [intervalIntegrable_iff_integrableOn_Ioc_of_le C.hρ_le_vhat]
-        refine (integrableOn_const (C := (1 - C.q0) ^ (M.n - 1)) (hs := measure_Ioc_lt_top.ne)).congr_fun
-          (fun u hu => ?_) measurableSet_Ioc
-        rw [alloc_SPA_eq, ite_eq_right_iff.mpr (fun h => absurd h (not_lt.mpr hu.1.le)),
-          C.F_riv_const_on_rho_vhat ⟨hu.1.le, hu.2⟩]
-      exact h1.trans h2
-    unfold s_riv surplus
-    rw [← intervalIntegral.integral_add_adjacent_intervals hint1 hint2, hs_eq]
-  have hI_sriv : ∫ v in C.v_hat..1, s_riv v * C.w1 v =
-      s_riv C.v_hat * C.T C.v_hat + ∫ u in C.v_hat..1, (C.F_riv u) ^ (M.n - 1) * C.T u := by
-    have hcongr : ∫ v in C.v_hat..1, s_riv v * C.w1 v =
-        ∫ v in C.v_hat..1, (s_riv C.v_hat * C.w1 v + (∫ u in C.v_hat..v, (C.F_riv u) ^ (M.n - 1)) * C.w1 v) := by
-      rw [intervalIntegral.integral_of_le C.hv_hat_mem.2, intervalIntegral.integral_of_le C.hv_hat_mem.2,
-        ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
-      exact setIntegral_congr_fun measurableSet_Icc (fun v hv => by rw [hs_riv_split v hv, add_mul])
-    have hint_a : IntervalIntegrable (fun v => s_riv C.v_hat * C.w1 v) volume C.v_hat 1 :=
-      ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hw1_vh).const_mul _
-    have hint_b : IntervalIntegrable (fun v => (∫ u in C.v_hat..v, (C.F_riv u) ^ (M.n - 1)) * C.w1 v)
-        volume C.v_hat 1 := by
-      have hprim_cont : ContinuousOn (fun v => ∫ u in C.v_hat..v, (C.F_riv u) ^ (M.n - 1)) (uIcc C.v_hat 1) :=
-        intervalIntegral.continuousOn_primitive_interval (by rwa [uIcc_of_le C.hv_hat_mem.2])
-      exact ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hw1_vh).continuousOn_mul hprim_cont
-    rw [hcongr, intervalIntegral.integral_add hint_a hint_b, intervalIntegral.integral_const_mul,
-      integral_integral_mul_swap C.hv_hat_mem.2 hFpow_int hw1_vh]
-    have hT_eq : ∀ u, ∫ v in u..1, C.w1 v = C.T u := fun _ => by unfold T F1 effDist w1; ring
-    simp_rw [hT_eq]
-  -- (3b) For any `s ∈ [v_hat, 1]`, `∫ v in s..1, v * w1 v - ∫ u in s..1, T u = s * T s`
-  have hs_id : ∀ s ∈ Icc C.v_hat 1,
-      (∫ v in s..1, v * C.w1 v) - (∫ u in s..1, C.T u) = s * C.T s := by
-    intro s hs
-    have hswap := integral_integral_mul_swap hs.2
-      (integrableOn_const (C := (1 : ℝ)) (hs := measure_Icc_lt_top.ne))
-      (hw1_vh.mono_set (Icc_subset_Icc_left hs.1))
-    have h1 : ∫ v in s..1, (∫ _ in s..v, (1 : ℝ)) * C.w1 v =
-        (∫ v in s..1, v * C.w1 v) - s * C.T s := by
-      have heq : (fun v => (∫ _ in s..v, (1 : ℝ)) * C.w1 v) = fun v => v * C.w1 v - s * C.w1 v := by
-        ext v; simp [sub_mul]
-      rw [heq, intervalIntegral.integral_sub
-          ((intervalIntegrable_iff_integrableOn_Icc_of_le hs.2).mpr (hvw1_int.mono_set (Icc_subset_Icc_left hs.1)))
-          (((intervalIntegrable_iff_integrableOn_Icc_of_le hs.2).mpr (hw1_vh.mono_set (Icc_subset_Icc_left hs.1))).const_mul s),
-        intervalIntegral.integral_const_mul]
-      unfold T F1 effDist w1; ring
-    have h2 : ∫ u in s..1, (1 : ℝ) * ∫ v in u..1, C.w1 v = ∫ u in s..1, C.T u := by
-      congr 1; ext u; unfold T F1 effDist w1; ring
-    linarith
-  -- (3c) Expand `F_riv(v)^(n-1) = c0 + ∫_{v_hat}^v g` in both integrals and apply Triangle Fubini
-  let c0 : ℝ := (1 - C.q0) ^ (M.n - 1)
-  have hFriv_vh : C.F_riv C.v_hat = 1 - C.q0 := C.F_riv_const_on_rho_vhat ⟨C.hρ_le_vhat, le_rfl⟩
-  have hFpow_exp : ∀ v ∈ Icc C.v_hat 1, (C.F_riv v) ^ (M.n - 1) = c0 + ∫ s in C.v_hat..v, g s := by
-    intro v hv
-    have h := C.F_riv_pow_sub_eq_integral (left_mem_Icc.mpr C.hv_hat_mem.2) hv hv.1
-    rw [hFriv_vh, ← intervalIntegral.integral_const_mul] at h
-    have heq : ∫ s in C.v_hat..v, ((M.n : ℝ) - 1) * ((C.F_riv s) ^ (M.n - 2) * C.w_riv s) =
-        ∫ s in C.v_hat..v, g s := by congr 1; ext s; simp [g, mul_assoc]
-    rw [heq] at h; dsimp only [c0]; linarith
-  have hI_v : ∫ v in C.v_hat..1, v * (C.F_riv v) ^ (M.n - 1) * C.w1 v =
-      c0 * (∫ v in C.v_hat..1, v * C.w1 v) + ∫ s in C.v_hat..1, g s * (∫ v in s..1, v * C.w1 v) := by
-    have hcongr : ∫ v in C.v_hat..1, v * (C.F_riv v) ^ (M.n - 1) * C.w1 v =
-        ∫ v in C.v_hat..1, (c0 * (v * C.w1 v) + (∫ s in C.v_hat..v, g s) * (v * C.w1 v)) := by
-      rw [intervalIntegral.integral_of_le C.hv_hat_mem.2, intervalIntegral.integral_of_le C.hv_hat_mem.2,
-        ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
-      refine setIntegral_congr_fun measurableSet_Icc (fun v hv => by rw [hFpow_exp v hv]; ring)
-    have hint_1 : IntervalIntegrable (fun v => c0 * (v * C.w1 v)) volume C.v_hat 1 :=
-      ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hvw1_int).const_mul _
-    have hint_2 : IntervalIntegrable (fun v => (∫ s in C.v_hat..v, g s) * (v * C.w1 v)) volume C.v_hat 1 := by
-      have hprim_cont : ContinuousOn (fun v => ∫ s in C.v_hat..v, g s) (uIcc C.v_hat 1) :=
-        intervalIntegral.continuousOn_primitive_interval (by rwa [uIcc_of_le C.hv_hat_mem.2])
-      exact ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hvw1_int).continuousOn_mul hprim_cont
-    rw [hcongr, intervalIntegral.integral_add hint_1 hint_2, intervalIntegral.integral_const_mul,
-      integral_integral_mul_swap C.hv_hat_mem.2 hg_int hvw1_int]
-  have hI_T : ∫ u in C.v_hat..1, (C.F_riv u) ^ (M.n - 1) * C.T u =
-      c0 * (∫ u in C.v_hat..1, C.T u) + ∫ s in C.v_hat..1, g s * (∫ u in s..1, C.T u) := by
-    have hcongr : ∫ u in C.v_hat..1, (C.F_riv u) ^ (M.n - 1) * C.T u =
-        ∫ u in C.v_hat..1, (c0 * C.T u + (∫ s in C.v_hat..u, g s) * C.T u) := by
-      rw [intervalIntegral.integral_of_le C.hv_hat_mem.2, intervalIntegral.integral_of_le C.hv_hat_mem.2,
-        ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
-      refine setIntegral_congr_fun measurableSet_Icc (fun u hu => by rw [hFpow_exp u hu]; ring)
-    have hint_1 : IntervalIntegrable (fun u => c0 * C.T u) volume C.v_hat 1 :=
-      ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hT_int).const_mul _
-    have hint_2 : IntervalIntegrable (fun u => (∫ s in C.v_hat..u, g s) * C.T u) volume C.v_hat 1 := by
-      have hprim_cont : ContinuousOn (fun u => ∫ s in C.v_hat..u, g s) (uIcc C.v_hat 1) :=
-        intervalIntegral.continuousOn_primitive_interval (by rwa [uIcc_of_le C.hv_hat_mem.2])
-      exact ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hT_int).continuousOn_mul hprim_cont
-    rw [hcongr, intervalIntegral.integral_add hint_1 hint_2, intervalIntegral.integral_const_mul,
-      integral_integral_mul_swap C.hv_hat_mem.2 hg_int hT_int]
-  -- Combine `hI_v`, `hI_sriv`, `hI_T` and `hs_id`
-  have habove_comb : ∫ v in C.v_hat..1, (v * (C.F_riv v) ^ (M.n - 1) - s_riv v) * C.w1 v =
-      ρ * c0 * C.T C.v_hat + ∫ s in C.v_hat..1, s * C.T s * g s := by
-    have hsplit_sub : ∫ v in C.v_hat..1, (v * (C.F_riv v) ^ (M.n - 1) - s_riv v) * C.w1 v =
-        (∫ v in C.v_hat..1, v * (C.F_riv v) ^ (M.n - 1) * C.w1 v) -
-        (∫ v in C.v_hat..1, s_riv v * C.w1 v) := by
-      have heq : (fun v => (v * (C.F_riv v) ^ (M.n - 1) - s_riv v) * C.w1 v) =
-          fun v => v * (C.F_riv v) ^ (M.n - 1) * C.w1 v - s_riv v * C.w1 v := by ext v; ring
-      have hint_a : IntervalIntegrable (fun v => v * (C.F_riv v) ^ (M.n - 1) * C.w1 v) volume C.v_hat 1 := by
-        have h1 := ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hvw1_int).continuousOn_mul
-          (by rw [uIcc_of_le C.hv_hat_mem.2]; exact hFriv_cont.pow (M.n - 1))
-        refine h1.congr (fun v _ => by simp only [Pi.pow_apply]; ring)
-      have hint_b : IntervalIntegrable (fun v => s_riv v * C.w1 v) volume C.v_hat 1 := by
-        have h1 := intervalIntegral.continuousOn_primitive_interval
-          (by rwa [uIcc_of_le C.hv_hat_mem.2] : IntegrableOn (fun u => (C.F_riv u) ^ (M.n - 1)) (uIcc C.v_hat 1) volume)
-        have hs_cont : ContinuousOn s_riv (uIcc C.v_hat 1) := by
-          rw [uIcc_of_le C.hv_hat_mem.2] at h1 ⊢
-          exact (continuousOn_const.add h1).congr (fun v hv => hs_riv_split v hv)
-        exact ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hw1_vh).continuousOn_mul hs_cont
-      rw [heq, intervalIntegral.integral_sub hint_a hint_b]
-    rw [hsplit_sub, hI_v, hI_sriv, hI_T]
-    have hdiff_g : (∫ s in C.v_hat..1, g s * ∫ v in s..1, v * C.w1 v) -
-        (∫ s in C.v_hat..1, g s * ∫ u in s..1, C.T u) =
-        ∫ s in C.v_hat..1, s * C.T s * g s := by
-      have hint_g1 : IntervalIntegrable (fun s => g s * ∫ v in s..1, v * C.w1 v) volume C.v_hat 1 := by
-        have hcont : ContinuousOn (fun s => ∫ v in s..1, v * C.w1 v) (uIcc C.v_hat 1) :=
-          intervalIntegral.continuousOn_primitive_interval_left (by rwa [uIcc_of_le C.hv_hat_mem.2])
-        exact ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hg_int).mul_continuousOn hcont
-      have hint_g2 : IntervalIntegrable (fun s => g s * ∫ u in s..1, C.T u) volume C.v_hat 1 := by
-        have hcont : ContinuousOn (fun s => ∫ u in s..1, C.T u) (uIcc C.v_hat 1) :=
-          intervalIntegral.continuousOn_primitive_interval_left (by rwa [uIcc_of_le C.hv_hat_mem.2])
-        exact ((intervalIntegrable_iff_integrableOn_Icc_of_le C.hv_hat_mem.2).mpr hg_int).mul_continuousOn hcont
-      rw [← intervalIntegral.integral_sub hint_g1 hint_g2,
-        intervalIntegral.integral_of_le C.hv_hat_mem.2, intervalIntegral.integral_of_le C.hv_hat_mem.2,
-        ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
-      refine setIntegral_congr_fun measurableSet_Icc (fun s hs => ?_)
-      rw [← mul_sub, hs_id s hs, mul_comm]
-    have hsriv_vh : s_riv C.v_hat = (C.v_hat - ρ) * c0 :=
-      C.s_riv_on_rho_vhat ⟨C.hρ_le_vhat, le_rfl⟩
-    have hvh_id := hs_id C.v_hat (left_mem_Icc.mpr C.hv_hat_mem.2)
-    have hmul_id : c0 * (∫ v in C.v_hat..1, v * C.w1 v) - c0 * (∫ u in C.v_hat..1, C.T u) =
-        c0 * (C.v_hat * C.T C.v_hat) := by
-      rw [← mul_sub, hvh_id]
-    rw [hsriv_vh]
-    linarith
-  -- Step 4: Change variables `n * ∫_{v_hat}^1 s T(s) g(s) = ∫_0^{q0} Π(t(q), q) W(q) dq`
-  have hcournot_eq : (M.n : ℝ) * ∫ s in C.v_hat..1, s * C.T s * g s =
-      ∫ u in (0 : ℝ)..C.q0, M.cournotRev P.P (C.t u) u * M.W u := by
-    let Φ : ℝ → ℝ → ℝ → ℝ := fun s Tval qval => Tval * s * M.W qval
-    have hq0_nn : 0 ≤ C.q0 := C.q0_mem_Icc.1
-    have hΦ_meas : AEStronglyMeasurable (fun u => Φ (C.vOfQ u) (C.t u) u)
-        (volume.restrict (Icc (0 : ℝ) C.q0)) := by
-      have ht_int : IntervalIntegrable C.t volume 0 C.q0 :=
-        (C.t_monotoneOn.mono (by rw [uIcc_of_le hq0_nn])).intervalIntegrable
-      have ht_m : AEStronglyMeasurable C.t (volume.restrict (Icc (0 : ℝ) C.q0)) :=
-        ((intervalIntegrable_iff_integrableOn_Icc_of_le hq0_nn).mp ht_int).aestronglyMeasurable
-      have hv_anti : AntitoneOn C.vOfQ (Icc (0 : ℝ) C.q0) := fun q₁ hq₁ q₂ hq₂ hle =>
-        csInf_le (s := {v ∈ Icc C.v_hat 1 | C.q v ≤ q₂}) ⟨C.v_hat, fun v hv => hv.1.1⟩
-          ⟨(C.vOfQ_spec hq₁).1, le_trans (C.vOfQ_spec hq₁).2.le hle⟩
-      have hv_int : IntervalIntegrable C.vOfQ volume 0 C.q0 :=
-        (hv_anti.mono (by rw [uIcc_of_le hq0_nn])).intervalIntegrable
-      have hv_m : AEStronglyMeasurable C.vOfQ (volume.restrict (Icc (0 : ℝ) C.q0)) :=
-        ((intervalIntegrable_iff_integrableOn_Icc_of_le hq0_nn).mp hv_int).aestronglyMeasurable
-      exact (ht_m.mul hv_m).mul M.W_continuous.aestronglyMeasurable
-    have hchg := C.integral_comp_q_of_v (left_mem_Icc.mpr C.hv_hat_mem.2) hΦ_meas
-    have hlhs : (M.n : ℝ) * ∫ s in C.v_hat..1, s * C.T s * g s =
-        ∫ s in C.v_hat..1, Φ s (C.T s) (C.q s) * C.w_riv s := by
-      rw [← intervalIntegral.integral_const_mul]
-      congr 1; ext s
-      simp only [Φ, g, Market.W, q]
-      have h1 : 1 - (1 - C.F_riv s) = C.F_riv s := by ring
-      rw [h1]; ring
-    rw [hlhs, hchg]
-    change ∫ u in (0 : ℝ)..C.q0, Φ (C.vOfQ u) (C.t u) u =
-      ∫ u in (0 : ℝ)..C.q0, M.cournotRev P.P (C.t u) u * M.W u
-    rw [intervalIntegral.integral_of_le hq0_nn, intervalIntegral.integral_of_le hq0_nn,
-      ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
-    refine setIntegral_congr_fun measurableSet_Icc (fun u hu => ?_)
-    have hv_spec := C.vOfQ_spec hu
-    have hv_a : C.vOfQ u ∈ Icc M.a 1 := ⟨le_trans C.v_hat_mem_Icc_a.1 hv_spec.1.1, hv_spec.1.2⟩
-    have hv_ρ : ρ ≤ C.vOfQ u := le_trans C.hρ_le_vhat hv_spec.1.1
-    have hmass := C.mass_conservation hv_a hv_ρ
-    rw [hv_spec.2] at hmass
-    have hP_eq : P.P (C.t u + ((M.m : ℝ) - 1) * u) = C.vOfQ u := by
-      unfold t; rw [hmass, P.hP_left _ hv_a]
-    simp only [Φ, Market.cournotRev, hP_eq]
-  -- Step 5: Assemble `sellerRev = pathRev`
+  -- Step 3: Apply the rival-payment Fubini identity `cr_prop3_rival_payment_fubini` and assemble
   unfold pathRev ell at *
-  rw [hrev_split, habove_eq_riv, habove_comb, mul_add, hcournot_eq]
-  dsimp only [c0]
+  rw [hrev_split, habove_eq_riv, cr_prop3_rival_payment_fubini C P]
   ring
 
 /-- **Border's Integral Identity in Quantity Coordinates (Appendix B, eq. (16))**:
