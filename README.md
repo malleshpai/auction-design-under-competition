@@ -1,32 +1,40 @@
-# Auction Design under Competition
+# When Do Competing Sellers Run Standard Auctions?
 
-
-Paper, slides, and Lean 4 formalization for *Auction Design under Competition*.
+Paper, Online Appendix, and Lean 4 formalization.
 
 ## Overview
 
-We study $m \ge 2$ sellers, each with one unit, competing for $n \ge 2$ private-value buyers via hierarchical mechanisms (auctions with a reserve price and finitely many pooling intervals). Expressing a seller's revenue in quantity coordinates shows that it equals a weighted integral of Cournot oligopoly revenues subject to Border's feasibility constraint, so Cournot's marginal revenue $\psi_m(v) = v - \frac{1}{m}\frac{1-F(v)}{f(v)}$ replaces Myerson's virtual valuation:
+Finitely many sellers of the same good compete for buyers with private values by announcing mechanisms: a reserve price, pools of values that are rationed at random, or a lottery over these. When do they all run the same standard auction, i.e. a second-price auction with a (possibly random) reserve?
 
-- **Covered markets ($a > 0$):** If $\psi_m$ is nondecreasing on $[a, 1]$ and $\psi_m(a) \ge 0$, symmetric second price auctions with Virág's slack reserve $\rho^*$ form an equilibrium against all hierarchical deviations for every $n \ge 2$ (Theorem 2). Monotonicity of $\psi_m$ cannot be weakened uniformly across $n$ (Theorem 5).
-- **Binding reserves ($\rho \ge a$):** Symmetric second price auctions never survive—an asking price captures marginal buyers at first order (Theorem 3)—and in duopoly ($a = 0$), asymmetric reserve profiles whose higher reserve has negative monopoly virtual valuation also fail against a pool for large $n$ (Theorem 4).
+The answer is in the marginal revenue of a Cournot oligopolist, `psi_m(v) = v - (1-F(v))/(m f(v))`, which takes the place of Myerson's virtual value.
 
-## Repository Layout
+- Its **slope** says whether they do. If it is nondecreasing, there is such an equilibrium, and essentially only one. Conversely, it has to be nondecreasing above the highest reserve (Theorem 1).
+- Its **sign** says what the reserve looks like. If it is nonnegative everywhere, the reserve can be public and excludes nobody (Corollary 1). If it is negative at some values, the reserve has to be random and secret, because a public one that binds invites asking prices (Proposition 2, Theorem 1(iii)).
 
-- `paper/` — LaTeX source (`auction-design-under-competition.tex`), compiled PDF (`auction-design-under-competition.pdf`), and figures (`figs/`).
-- `lean/` — Lean 4 (`v4.36.0`) + Mathlib formalization of the main results (544 theorems, zero `sorry`, standard axioms only). See [`lean/README.md`](lean/README.md).
-- `slides/` — Beamer deck (`slides.tex`, `slides.pdf`), handout (`slides-handout.pdf`), and speaker notes (`speaker-notes.txt`).
+So competition alone is a reason for secret reserve prices (Section 4.3). There is a gap between the sufficient and the necessary condition below the highest reserve, which Proposition 3 narrows but does not close.
+
+## Contents
+
+| Path | What it is |
+|---|---|
+| `paper/auction-design-under-competition.tex`, `.pdf` | The paper, with the proofs of all numbered results in its appendix |
+| `paper/online-appendix.tex`, `.pdf` | Side material, including the duopoly with different public reserves |
+| `lean/` | Lean 4 formalization covering all theorems, propositions, corollaries, Example 1, and Remark 1. See [`lean/README.md`](lean/README.md) |
 
 ## Building
 
-Paper:
+The paper and the Online Appendix (which reads the `.aux` file of the paper):
+
 ```bash
-cd paper && latexmk -pdf auction-design-under-competition.tex
+cd paper
+pdflatex auction-design-under-competition.tex
+pdflatex auction-design-under-competition.tex
+pdflatex online-appendix.tex
+pdflatex online-appendix.tex
 ```
 
-Lean proofs (requires `elan` / Lean `v4.36.0`):
+The Lean proofs (requires `elan`):
+
 ```bash
-cd lean
-lake exe cache get
-lake build AuctionCompetition
-lake env lean AxiomCheck.lean
+cd lean && lake exe cache get && lake build && lake env lean AxiomCheck.lean
 ```
