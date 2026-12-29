@@ -8,9 +8,9 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Order.Compact
 
 /-!
-# Sharpness of Cournot's Condition (Section 6 and Appendix C)
+# Sharpness of Cournot's Condition (Section 4.4 and Appendix C)
 
-Formalization of Section 6 (Theorem 5, small-numbers phenomenon, and smooth truncated Pareto
+Formalization of Section 4.4 (Theorem 3, small-numbers phenomenon, and smooth truncated Pareto
 family with `sup_F m̄(F) = ∞`) and Appendix C (Propositions C.1 and C.2) of Mallesh M. Pai,
 *Auction Design under Competition*.
 
@@ -18,11 +18,12 @@ family with `sup_F m̄(F) = ∞`) and Appendix C (Propositions C.1 and C.2) of M
 - `propC1_curvature_sign`: `2 ∂_{tt}Π + ∂_{tq}Π = P'(mq)((m + 3) - ((m + 1)/m) E(v))`,
   strictly negative iff `E(v) < X̄(m)` and strictly positive iff `E(v) > X̄(m)`.
 - `propC1_small_pool_expansion`: Leading-order `O(d³)` expansion of the single interior pool
-  revenue gain `D` as band width `d = q_hi - q_lo → 0` (equation (23)).
-- `propC1_narrow_pool_induces_interior_band`: Every sufficiently narrow pool `(α, β)` containing
-  `v ∈ (max ρ a, 1)` induces a narrow interior band `[v₁, v₄] ⊂ (max ρ a, 1)` with
-  `d ≤ F(β) - F(α) → 0`.
-- `theorem5_small_pools`: Theorem 5(i) — at any fixed `n ≥ 2`, narrow pools containing `v`
+  revenue gain `D` as band width `d = q_hi - q_lo → 0`.
+- `propC1_narrow_pool_induces_interior_band`: Interior-endpoint helper (`σ v₁ = 0` branch) for
+  narrow pools `(α, β)` containing `v ∈ (max ρ a, 1)`; the unconditional `IsSR` proof (covering
+  both `v₁ = max ρ a` and `v₁ > max ρ a` without assuming `σ v₁ = 0`) is in
+  `PaperGapsClosure.propC1_narrow_pool_induces_interior_band_from_isSR`.
+- `theorem5_small_pools`: **Theorem 3(i)** — at any fixed `n ≥ 2`, narrow pools containing `v`
   strictly lower revenue if `E(v) < X̄(m)` and strictly raise revenue if `E(v) > X̄(m)`.
 - `propC2_many_buyers_limit`: Proposition C.2(i) — `lim_{n → ∞} D_n / (1 - q_lo)^n = J(q_lo, q_hi)`.
 - `propC2_narrow_band_2m`: Proposition C.2(ii) — tangent equivalence and narrow-band expansion
@@ -30,7 +31,7 @@ family with `sup_F m̄(F) = ∞`) and Appendix C (Propositions C.1 and C.2) of M
 - `propC2_covered_counterexample`: Proposition C.2(iii) — explicit `C¹` covered-market
   distribution (`a > 0`, `ψ_m(a) > 0`, `E ≤ X` on `[a, 1]`) for every `X > m + 1` admitting an
   interior band with `J(q_lo, q_hi) > 0`.
-- `theorem5_many_buyers`: Theorem 5(ii) — for every `X > m + 1`, the covered-market distribution
+- `theorem5_many_buyers`: **Theorem 3(ii)** — for every `X > m + 1`, the covered-market distribution
   admits an interior band with `D_n > 0` for all sufficiently large `n`.
 - `mbar_finite_for_smooth_F`: For any fixed `SmoothMarket`, `|E(v)| ≤ K / f_min²`, so `ψ_m` is
   nondecreasing for all sufficiently large `m`.
@@ -1349,12 +1350,11 @@ theorem propC1_small_pool_expansion (M : SmoothMarket) (inv : M.toMarket.Inverse
           _ = η * (10 * C_W * M_2 + 1) := mul_comm _ _
           _ ≤ ε := h1
 
-/-- **Proposition C.1 (narrow pool induces narrow interior band)**:
-For a single pool `(α, β) ⊂ (max ρ a, 1)` with `η_p := F(β) - F(α) < min((1 - F(β))/m, (F(α) - F(v_lo))/m)`,
-any maximal non-uniform interval `[v₁, v₄] ⊆ [v_lo, 1]` containing `(α, β)` of an SR continuation
-under `r₁ = ρ` (characterized by its induced `F₁, F_riv, σ` satisfying the sub-interval properties
-of Lemma A.5) must be strictly interior (`v_lo < v₁ < v₄ < 1`) with band width
-`d = (F(v₄) - F(v₁)) / m ≤ F(β) - F(α)`. -/
+/-- **Proposition C.1 Interior-Endpoint Helper (`σ v₁ = 0` branch)**:
+Conditional helper used in the `v₁ > max ρ a` branch (where `σ v₁ = 0` holds by maximality) of
+the unconditional `IsSR` proof in `PaperGapsClosure.propC1_narrow_pool_induces_interior_band_from_isSR`
+(which proves Proposition C.1 directly from `IsSR` without assuming `σ v₁ = 0`, handling the
+boundary case `v₁ = max ρ a` separately). -/
 theorem propC1_narrow_pool_induces_interior_band (M : Market)
     {ρ α β v₁ v₄ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
     (hvlo_α : max ρ M.a < α) (hαβ : α < β) (hβ1 : β < 1)

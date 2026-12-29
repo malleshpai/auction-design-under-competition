@@ -1,31 +1,94 @@
-# Lean 4 Formalization
+# Lean formalization
 
-Lean 4 (`v4.36.0`) + Mathlib formalization of the main theorems and simplified proof arguments in `../paper/auction-design-under-competition.tex`.
+Lean 4 (`v4.36.0`) and Mathlib `v4.36.0`. There are two libraries:
 
-All 544 theorems across the library compile with zero `sorry`, zero `admit`, and zero custom axioms (`AxiomCheck.lean` verifies every theorem depends solely on `propext`, `Classical.choice`, and `Quot.sound`).
+- **`CompetingLotteries/`** formalizes the game in the paper: sellers announce lotteries over reserve-and-pool mechanisms, buyers respond, and an equilibrium is a profile that some continuation rule sustains. All the statements below are here, unless noted.
+- **`AuctionCompetition/`** is the library it builds on (market, mechanisms, visits, revenue bounds). It was written for an earlier version of the paper, and also contains results that are no longer in it. See [`AuctionCompetition/README.md`](AuctionCompetition/README.md).
 
-## Modules
+There is no `sorry`, and only the axioms `propext`, `Classical.choice` and `Quot.sound` are used.
 
-| File | Lines | Contents |
-|---|---:|---|
-| `AuctionCompetition/Defs.lean` | 306 | Standing assumptions (`Market`, `SmoothMarket`), `HierarchicalMech`, `SPA`, `VisitStrategy`, `effDist`, `alloc`, `surplus`, `payment`, `sellerRev`, `IsSR`, `InverseDemand`, `psi`, `psi1`, `rhoStar`, `W`, `cournotRev`, `curvatureE`, `varpi`, `Xbar`, `BorderFeasible`, `pathRev`. |
-| `AuctionCompetition/VisitStage.lean` | 9,814 | **Prop. 1** (direct concave-potential equivalence `vs_sr_iff_maximizes_potential_direct`, directional derivative, unique symmetric split, continuous/monotone cutoffs $w$), **Prop. 2(i)–(iii)** (rival symmetry, product $\Psi = \Delta F \cdot \Delta\sigma$ uniqueness `vs_prop2_uniqueness_via_psi`, finite-component localization), and **Lemma 1 / A.3** (band structure, $q^*$, pool–band bijection, top-reaching bands). |
-| `AuctionCompetition/Cournot.lean` | 3,887 | `exists_inverseDemand`, diagonal and generalized tangent bounds, **Prop. 3 & Lemma B.1** (Bulow–Roberts rival-payment Fubini proof `cr_prop3_rival_payment_fubini`, `prop3_quantity_path_rev`, `prop3_border_q`, `lemmaB1_rent_lower_bound`), **Theorem 1** (interior pools and Cournot's condition), and **Corollary 1**. |
-| `AuctionCompetition/CoveredMarkets.lean` | 2,936 | **Theorem 2** (Case 1 reserve dominance; unified subcase-free Case 2 proof `cm_theorem2_case2_simplified` via $\mu = \min\{a,\mathrm{MR}(mq_0)\}$, Jensen cancellation, and $\Delta_{\mathrm{base}}'(q_0) \le 0$; Virág's reserve game) and **Example 1** (truncated Pareto on $[1/2, 1]$: monopolist irons, duopolists do not). |
-| `AuctionCompetition/BindingReserves.lean` | 9,332 | **Theorem 3** (monotone-IVT asking-price `IsSR` split, exact sale-probability collapse `br_asking_pure_rho_collapse` to $\rho[(1-q_\rho)^n - (1-t_0)^n] + O(e^2)$, $\rho \in \{0, 1\}$ boundary cases) and **Theorem 4** (cutoff asymptotics, explicit `IsSR` deviation, two-line block bound `br_block_rev_two_line`, pre-limit cancellation `br_theorem4_prelimit_cancellation`, small-$u$ monopoly-trade-off limit $-\frac{u^2}{6}\psi_1(r_H)$, and failure for large $n$). |
-| `AuctionCompetition/Sharpness.lean` | 4,086 | **Prop. C.1 & Theorem 5(i)** ($d^3$ expansion, $\bar X = 1 + 1/\varpi(m)$, narrow pool $\implies$ narrow interior band), **Prop. C.2 & Theorem 5(ii)** (many-buyers limit $\mathcal{J}$, $E \le 2m$ narrow-band bound, elementary power-law secant-vs-tangent proof `sh_power_secant_gt_tangent` & $C^1$ covered-market counterexample for every $X > m+1$), `mbar_finite_for_smooth_F`, and `sup_mbar_infinite`. |
-| `AuctionCompetition/Integration.lean` | 943 | End-to-end `IsSR` $\to$ `sellerRev` bridges: `unilateralContinuation_of_isSR`, `end_to_end_theorem2_covered_markets`, `end_to_end_example1`, and `end_to_end_theorem5_many_buyers`. |
-| `AxiomCheck.lean` | 32 | Metaprogram auditing every theorem in `AuctionCompetition` for non-standard axioms. |
+## Is it up to date with the paper?
 
-## Scope Notes
+**Yes, for the results in the paper.** Every theorem, proposition and corollary, Example 1 and Remark 1 are formalized, for general `F` wherever the paper allows it. Of the appendix lemmas, the table lists those that have a counterpart in Lean which can be cited on its own. The others (e.g. Lemmas A.2 and B.4) are steps of the paper's proofs. In Lean they are either built into a proof or replaced by a different argument.
 
-- **General SR existence (Glicksberg's fixed-point theorem)** for arbitrary mechanism profiles in $\mathcal{M}^m$ (and arbitrary asymmetric reserve profiles in Prop. 1) is omitted because Mathlib does not currently contain Kakutani–Fan–Glicksberg. Every main theorem either bounds *all* SR continuations (Theorems 1–2) or explicitly constructs and verifies `IsSR` (Theorems 3, 4, and 5(ii)).
-- **Theorem 5(i)** (`theorem5_small_pools`) proves the $d^3$ expansion and narrow-pool interior-band implication at the reduced-form level (universal quantification over all narrow pools at `sellerRev` level would likewise require general SR existence).
+| Paper | Status | Lean | Remarks |
+|---|---|---|---|
+| Proposition 1 (continuations exist) | yes | `prop1_sr_exists_lottery` | |
+| Theorem 1(i) | yes | `theorem3_random_reserve` | |
+| Theorem 1(ii) | yes | `theorem1_ii` | `theorem4_robust` and `theorem4_payoffs` add that equivalent distributions give the same continuations and payoffs |
+| Theorem 1(iii) | yes | `theorem1_iii` | |
+| Corollary 1 | yes | `corollary1`; `theorem1_covered` for "robust" | |
+| Example 1 | yes | `example1_pareto` | |
+| Proposition 2 | yes | `theorem2_not_equilibrium`, `theorem2_a_zero`; the deviations are `theorem2_asking_price`, `theorem2_rho_one`, `theorem2_rho_zero` | without the size of the gain in the text |
+| Corollary 2(i) | yes | `corollary2_uniform`, `corollary2_uniform_two_two` | |
+| Corollary 2(ii) | yes | `corollary2_many_buyers`, `corollary2_factorization` | |
+| Proposition 3(i) | yes | `proposition3_i` | |
+| Proposition 3(ii) | yes | `proposition3_ii` | with a different `F` and a different deviation than in the paper, see below |
+| Remark 1 | yes | `theorem3_against_any_BIC`, `remark1_against_any_BIC` | for reduced-form mechanisms (`AnonymousBICMech`), see below |
+| Lemma A.4 | **partly** | `random_unique`; `prop1_payoff_unique`, `prop2_payoff_unique` in `AuctionCompetition` | covers random reserves without pools (all sellers' distributions may differ), and deterministic mechanisms against public reserves. **Random reserves combined with pools are not covered.** No other result in Lean relies on that case |
+| Lemma B.3 | yes | `lemmaB3` | |
+| Lemma B.5 | yes | `prop2_i`, `proposition2_ii`, `theorem2_rho_zero` | |
+| Lemma B.6 (ironing) | yes | `ironing` | |
+| Online Appendix, Proposition O.4.1 | yes | `prop3_uncovered`, `prop3_a_zero`, `prop3_binding` | |
 
-## Verification
+**Proposition 3(ii).** The Lean example (`exM` in `Counterexample`) has a density that is `1/10` on `[0, 1/2]`, falls with slope `-1` until `11/20`, and then increases. Seller 1 deviates to a random reserve whose distribution is constant on `[1/2, 13/25)` and otherwise close to `H*`. The proof in the paper pools these buyers instead. The idea is the same, i.e. to serve the many buyers just below some value a little more often, and the few just above it a little less. Without pools, `random_unique` is enough to pin down revenue in all continuations. So this verifies the statement of the proposition, and not the example in the paper's proof.
+
+The names of theorems contain numbers from an earlier version of the paper, e.g. `theorem2_not_equilibrium` is now Proposition 2. The comments in `CompetingLotteries/` use the current numbers.
+
+## Definitions
+
+| Paper | Lean | File |
+|---|---|---|
+| Market `(m, n, a, F, f)` | `Market` | `AuctionCompetition/`, `Defs` |
+| Deterministic mechanism `(r, P)` | `HierarchicalMech` | `AuctionCompetition/`, `Defs` |
+| Strategy (Borel probability measure on mechanisms) | `Lottery` | `Lottery` |
+| Deterministic strategy | `det m` (Dirac measure) | `Lottery` |
+| `SPA(H)` | `randSPA κ`, the law of `SPA(r)` with `r ~ κ` | `Lottery` |
+| `x_j`, `s_j`, `R_j` | `lAlloc`, `lSurplus`, `lSellerRev` | `Lottery` |
+| Continuation | `IsSRL` | `Lottery` |
+| Continuation rule | `ContinuationRule` | `Equilibrium` |
+| Equilibrium, robust equilibrium | `IsEquilibrium`, `IsRobustEquilibrium` | `Equilibrium` |
+| `ρ*`, `v*`, `H*` | `Market.rhoStar`, `rrVStar`, `HStar` | `AuctionCompetition` |
+| `SPA(ρ)^m`, `SPA(ρ*)^m`, `SPA(H*)^m` | `spaProfile`, `rhoStarProfile`, `hStarProfile` | `Equilibrium`, `Positive` |
+
+The σ-algebra on mechanisms is generated by the map that sends `(r, P)` to its reserve and the endpoints of its first, second, ... pool. Winning probabilities are defined by the interim formulas of the paper and then averaged over the lottery. `lAlloc_eq_average_exPost` and `lPayment_eq_average_exPost` show that they equal the averages of the ex-post priority-order Vickrey rule in the realized mechanism. For a deterministic strategy, `lAlloc_det`, `lSurplus_det`, `lSellerRev_det` and `isSRL_det_iff` recover the objects of the existing library.
+
+## How the proof of Theorem 1(ii) is organized
+
+The proof of Theorem 1(ii) is spread over these files, in order:
+
+| File | Content |
+|---|---|
+| `Perturb`, `Continuation`, `Bounds` | continuations after a seller replaces his draw by `λ` with probability `δ`; the change in visits is `O(δ)` |
+| `Revenue`, `Response`, `FirstOrder` | the change in revenue; `Resp.first_order` is the first-order condition of an equilibrium |
+| `Local`, `SpaDev`, `SpaCond` | the condition for `λ = SPA(r)`: `spa_high` for `r ≥ a`, `spa_low` for `r ≤ a` |
+| `Average` | the conditions average to zero under `H`, so they hold with equality almost surely |
+| `NoAtom` | narrow pools rule out atoms |
+| `Iron` | Lemma B.6: `ψ_m` is nondecreasing wherever `H` is constant and positive |
+| `Ode` | equality everywhere, and the differential equation for `H` |
+| `Uniqueness` | the conditions on `ψ_m` (`necessity`), uniqueness, Theorem 1(iii), Lemma B.5(ii), Corollary 1 |
+
+Some points about the statements:
+
+- `M` is any `Market`, so `m, n ≥ 2`, `0 ≤ a < 1`, and `f` is continuous and strictly positive on `[a, 1]`.
+- `rrVStar` is the paper's `v*`, i.e. the lowest value in `[a, 1]` above which `ψ_m` is never negative.
+- In `theorem1_ii`, `H` is `resCDF κ`, the distribution function of an arbitrary probability measure `κ` on `[0, 1]`. The two conditions there, `H = H*` on `[a, 1]` and equal integrals on `[0, a]`, are what the paper calls equivalent.
+- Deviations are by any seller to any lottery.
+- An `AnonymousBICMech` consists of a message space, interim winning probabilities and payments, a visit strategy, and a feasible anonymous ex-post allocation rule. That an arbitrary message-based mechanism, as described in Appendix E.3, induces such an object is not proved.
+
+## Also not formalized
+
+- The proofs as written in the paper. Several Lean proofs take a different route.
+- That an equilibrium in our sense is a weak perfect Bayesian equilibrium of the extensive form.
+- The remarks in the text and footnotes, the surplus comparison and the example with several continuations in the Online Appendix, and the figures.
+
+## Building
 
 ```bash
+cd lean
 lake exe cache get
-lake build AuctionCompetition
+lake build
 lake env lean AxiomCheck.lean
 ```
+
+The last command prints the axioms behind each headline theorem, and then checks every theorem in both libraries.

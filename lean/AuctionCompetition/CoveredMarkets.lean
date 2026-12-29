@@ -25,6 +25,13 @@ Appendix B of Mallesh M. Pai, *Auction Design under Competition*
      (`theorem2_jensen_ineq`).
    - `theorem2_virag_reserve_game`: `M.psi ≥ 0` on `[M.a, 1]` alone suffices
      against all reserve increases and reserve cuts (reserve cuts need only `P ≥ a`).
+   - `theorem2_psi_a_necessary`: necessity of `M.psi M.a ≥ 0` across `n`
+     (small reserve increase strictly raises revenue whenever
+     `(m - 2) * ρ* + (n - 1) * ψ_m(a) < 0`, holding for every `n ≥ 2` at `m = 2`
+     and for all sufficiently large `n` at any `m ≥ 3` whenever `ψ_m(a) < 0`).
+   - `remark1_arbitrary_bic_deviations`: **Remark 1** — Theorem 2 extends to
+     arbitrary anonymous BIC single-unit mechanisms (allowing withholding/burning
+     `B ≥ 0`, without requiring `0 ≤ excessSupply + η`).
 2. **Example 1 (`example1_pareto_market`, `example1_duopoly_cournot`,
    `example1_monopolist_irons`, `example1_psi1_pos_at_half`)**: Explicit smooth
    truncated Pareto market on `[1/2, 1]` with `m = 2` for every `n ≥ 2` where
@@ -2147,7 +2154,7 @@ Combining the `[0, q0]` diagonal tangent + Lemma B.1 rent bound (`≤ - n * μ *
 the unified lower bound `cm_qP_unified_lower_bound` on `[q0, 1 / m]`, and Jensen's inequality
 `η ≥ m (n - 1) J0` cancels `μ = min a (MR(m q0))` in one shot, yielding
 `R* - R_1 ≥ n * cm_deltaBase M q0 ≥ 0`. -/
-theorem cm_theorem2_case2_simplified (P : M.InverseDemand)
+theorem cm_theorem2_case2_core (P : M.InverseDemand)
     (hpsi_mono : MonotoneOn M.psi (Icc M.a 1))
     (hpsi_a : 0 ≤ M.psi M.a)
     {q0 t0 ℓ : ℝ} {t : ℝ → ℝ}
@@ -2157,7 +2164,7 @@ theorem cm_theorem2_case2_simplified (P : M.InverseDemand)
     (ht_bounds : ∀ q ∈ Icc (0 : ℝ) q0, 0 ≤ t q ∧ t q ≤ t0)
     (hborder : BorderFeasible M q0 t)
     (hrent : (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤ ℓ)
-    (hE_ge : 0 ≤ excessSupply M t q0 + cm_convexityGap M.n q0 t0) :
+    (hE_or_ℓ : 0 ≤ excessSupply M t q0 + cm_convexityGap M.n q0 t0 ∨ 0 ≤ ℓ) :
     pathRev M P.P M.rhoStar q0 t0 ℓ t ≤ baselineRev M P.P := by
   have hm : (0 : ℝ) < M.m := M.m_pos_real
   have hm1 : (0 : ℝ) < (M.m : ℝ) - 1 := M.m_sub_one_pos_real
@@ -2275,23 +2282,35 @@ theorem cm_theorem2_case2_simplified (P : M.InverseDemand)
       (∫ q in (0 : ℝ)..q0, M.cournotRev P.P (t q) q * M.W q) -
         (∫ q in (0 : ℝ)..q0, M.cournotRev P.P q q * M.W q) - ℓ ≤
       -((M.n : ℝ) * μ * cm_convexityGap M.n q0 t0) := by
-    have hterm1 : (MR M P ((M.m : ℝ) * q0) - μ) * excessSupply M t q0 ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr (min_le_right _ _)) hE_nonpos
-    have hterm2 : (μ - M.a) * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤ 0 :=
-      mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (min_le_left _ _)) hE_ge
-    have hlin : (M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * excessSupply M t q0 -
-        (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤
-        -((M.n : ℝ) * μ * cm_convexityGap M.n q0 t0) := by
-      have hid : (M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * excessSupply M t q0 -
-          (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) +
-          (M.n : ℝ) * μ * cm_convexityGap M.n q0 t0 =
-          (M.n : ℝ) * ((MR M P ((M.m : ℝ) * q0) - μ) * excessSupply M t q0 +
-            (μ - M.a) * (excessSupply M t q0 + cm_convexityGap M.n q0 t0)) := by ring
-      have hle0 : (M.n : ℝ) * ((MR M P ((M.m : ℝ) * q0) - μ) * excessSupply M t q0 +
-          (μ - M.a) * (excessSupply M t q0 + cm_convexityGap M.n q0 t0)) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos hn.le (by linarith)
+    by_cases hE_ge : 0 ≤ excessSupply M t q0 + cm_convexityGap M.n q0 t0
+    · have hterm1 : (MR M P ((M.m : ℝ) * q0) - μ) * excessSupply M t q0 ≤ 0 :=
+        mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr (min_le_right _ _)) hE_nonpos
+      have hterm2 : (μ - M.a) * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤ 0 :=
+        mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (min_le_left _ _)) hE_ge
+      have hlin : (M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * excessSupply M t q0 -
+          (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤
+          -((M.n : ℝ) * μ * cm_convexityGap M.n q0 t0) := by
+        have hid : (M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * excessSupply M t q0 -
+            (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) +
+            (M.n : ℝ) * μ * cm_convexityGap M.n q0 t0 =
+            (M.n : ℝ) * ((MR M P ((M.m : ℝ) * q0) - μ) * excessSupply M t q0 +
+              (μ - M.a) * (excessSupply M t q0 + cm_convexityGap M.n q0 t0)) := by ring
+        have hle0 : (M.n : ℝ) * ((MR M P ((M.m : ℝ) * q0) - μ) * excessSupply M t q0 +
+            (μ - M.a) * (excessSupply M t q0 + cm_convexityGap M.n q0 t0)) ≤ 0 :=
+          mul_nonpos_of_nonneg_of_nonpos hn.le (by linarith)
+        linarith
       linarith
-    linarith
+    · push Not at hE_ge
+      have hℓ_nn : 0 ≤ ℓ := hE_or_ℓ.resolve_left hE_ge.not_ge
+      have hMR_ge_μ : μ ≤ MR M P ((M.m : ℝ) * q0) := min_le_right _ _
+      have h1 : (M.n : ℝ) * MR M P ((M.m : ℝ) * q0) * excessSupply M t q0 ≤
+          (M.n : ℝ) * μ * excessSupply M t q0 := by
+        have := mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hMR_ge_μ) hE_nonpos
+        nlinarith
+      have h2 : (M.n : ℝ) * μ * excessSupply M t q0 ≤
+          -((M.n : ℝ) * μ * cm_convexityGap M.n q0 t0) := by
+        nlinarith [mul_nonneg hn.le hμ_nonneg]
+      linarith
   -- Step 2: Integrate `cm_qP_unified_lower_bound` over `[q0, 1 / m]`
   have hpow_int : ∫ q in q0..(1 / (M.m : ℝ)), ((M.n : ℝ) - 1) * (1 - q) ^ (M.n - 2) =
       (1 - q0) ^ (M.n - 1) - (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 1) := by
@@ -2403,6 +2422,21 @@ theorem cm_theorem2_case2_simplified (P : M.InverseDemand)
       (sub_nonneg.mpr (m_mul_n_sub_one_mul_J0_le_convexityGap M hq0_icc hq0_eq))
   linarith
 
+theorem cm_theorem2_case2_simplified (P : M.InverseDemand)
+    (hpsi_mono : MonotoneOn M.psi (Icc M.a 1))
+    (hpsi_a : 0 ≤ M.psi M.a)
+    {q0 t0 ℓ : ℝ} {t : ℝ → ℝ}
+    (ht0_ge : 1 / (M.m : ℝ) ≤ t0) (ht0_le_one : t0 ≤ 1)
+    (hq0_eq : t0 + ((M.m : ℝ) - 1) * q0 = 1)
+    (ht_mono : MonotoneOn t (Icc 0 q0))
+    (ht_bounds : ∀ q ∈ Icc (0 : ℝ) q0, 0 ≤ t q ∧ t q ≤ t0)
+    (hborder : BorderFeasible M q0 t)
+    (hrent : (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤ ℓ)
+    (hE_ge : 0 ≤ excessSupply M t q0 + cm_convexityGap M.n q0 t0) :
+    pathRev M P.P M.rhoStar q0 t0 ℓ t ≤ baselineRev M P.P :=
+  cm_theorem2_case2_core M P hpsi_mono hpsi_a ht0_ge ht0_le_one hq0_eq
+    ht_mono ht_bounds hborder hrent (Or.inl hE_ge)
+
 /-- Theorem 2, Case 2 (`t0 ≥ 1 / m`, so `q0 ≤ 1 / m`): every deviation gaining traffic
 that satisfies Border's condition and Lemma B.1's covered-market rent lower bound earns
 at most `R*`. Proved directly via the unified subcase-free proof `cm_theorem2_case2_simplified`. -/
@@ -2468,6 +2502,306 @@ theorem theorem2_virag_reserve_game (M : Market) (_ha : 0 < M.a) (P : M.InverseD
       pathRev M P.P M.rhoStar q0 t0 ℓ id ≤ baselineRev M P.P) :=
   ⟨fun _ ht0 => reserveIncreaseRev_le_baseline M P hpsi_nonneg ht0,
    fun _ _ _ hq0 hq0_eq hrent => pure_reserve_cut_le_baseline M P hq0 hq0_eq hrent⟩
+
+/-- **Remark 1 (Arbitrary Anonymous BIC Deviations in Covered Markets)**:
+Generalizes `theorem2_covered_markets` by dropping the hierarchical-mechanism equality
+`0 ≤ excessSupply M t q0 + cm_convexityGap M.n q0 t0` (allowing arbitrary withholding or
+burning `B ≥ 0`, where Border's inequality gives `ℓ ≥ n * a * max 0 (E(q0) + η)`). -/
+theorem remark1_arbitrary_bic_deviations (M : Market) (_ha : 0 < M.a) (P : M.InverseDemand)
+    (hpsi_mono : MonotoneOn M.psi (Icc M.a 1))
+    (hpsi_a : 0 ≤ M.psi M.a)
+    {q0 t0 ℓ : ℝ} {t : ℝ → ℝ}
+    (ht0_nonneg : 0 ≤ t0) (ht0_le_one : t0 ≤ 1)
+    (hq0_eq : t0 + ((M.m : ℝ) - 1) * q0 = 1)
+    (hℓ_nonneg : 0 ≤ ℓ)
+    (ht_mono : MonotoneOn t (Icc 0 q0))
+    (ht_bounds : ∀ q ∈ Icc (0 : ℝ) q0, 0 ≤ t q ∧ t q ≤ t0)
+    (hborder : BorderFeasible M q0 t)
+    (hrent : (M.n : ℝ) * M.a * (excessSupply M t q0 + cm_convexityGap M.n q0 t0) ≤ ℓ) :
+    pathRev M P.P M.rhoStar q0 t0 ℓ t ≤ baselineRev M P.P := by
+  by_cases ht0 : t0 ≤ 1 / (M.m : ℝ)
+  · exact theorem2_case1_lose_traffic M P hpsi_mono hpsi_a
+      ht0_nonneg ht0 hq0_eq hℓ_nonneg ht_mono ht_bounds hborder
+  · push Not at ht0
+    exact cm_theorem2_case2_core M P hpsi_mono hpsi_a
+      ht0.le ht0_le_one hq0_eq ht_mono ht_bounds hborder hrent (Or.inr hℓ_nonneg)
+
+/-- **Necessity of `ψ_m(a) ≥ 0` in Theorem 2 (Section 4.3 and Appendix B)**:
+Whenever `(m - 2) * ρ* + (n - 1) * ψ_m(a) < 0`, a small reserve increase strictly raises
+seller 1's revenue above `baselineRev` (`R*`). In particular, if `ψ_m(a) < 0`, this holds
+for every `n ≥ 2` in duopoly (`m = 2`), and for all sufficiently large `n` at any `m ≥ 3`. -/
+theorem theorem2_psi_a_necessary (M : Market) (P : M.InverseDemand)
+    (hneg : ((M.m : ℝ) - 2) * M.rhoStar + ((M.n : ℝ) - 1) * M.psi M.a < 0) :
+    ∃ δ > 0, ∀ t0 ∈ Ioo (1 / (M.m : ℝ) - δ) (1 / (M.m : ℝ)),
+      0 < t0 ∧ baselineRev M P.P < reserveIncreaseRev M P.P M.rhoStar t0 := by
+  have hm : (0 : ℝ) < M.m := M.m_pos_real
+  have hm1 : (0 : ℝ) < (M.m : ℝ) - 1 := M.m_sub_one_pos_real
+  have hn : (0 : ℝ) < M.n := M.n_pos_real
+  have hn1 : (0 : ℝ) < (M.n : ℝ) - 1 := M.n_sub_one_pos_real
+  have hinv_pos : 0 < 1 / (M.m : ℝ) := inv_m_pos M
+  set c : ℝ := -(((M.m : ℝ) - 2) * M.rhoStar + ((M.n : ℝ) - 1) * M.psi M.a)
+  have hc_pos : 0 < c := by linarith
+  have hc_ratio : 0 < ((M.m : ℝ) - 1) / (M.m : ℝ) := div_pos hm1 hm
+  have hpow_pos : 0 < (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) := pow_pos hc_ratio _
+  let g : ℝ × ℝ → ℝ := fun p =>
+    (P.P p.2 + p.1 * (-1 / M.f (P.P p.2))) *
+      (1 - (p.2 - p.1) / ((M.m : ℝ) - 1)) ^ (M.n - 2)
+  have hg_val : g (1 / (M.m : ℝ), 1) = M.psi M.a * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) := by
+    dsimp [g]
+    rw [P.hP_one]
+    unfold Market.psi
+    rw [M.hF_a, sub_zero]
+    have h1 : 1 - (1 - 1 / (M.m : ℝ)) / ((M.m : ℝ) - 1) = ((M.m : ℝ) - 1) / (M.m : ℝ) := by
+      field_simp [hm.ne', hm1.ne']
+    rw [h1]
+    congr 1
+    have hfa : M.f M.a ≠ 0 := (M.hf_pos M.a ⟨le_rfl, M.ha1.le⟩).ne'
+    field_simp [hm.ne', hfa]; ring
+  have hg_cont : ContinuousOn g (Set.univ ×ˢ Icc (0 : ℝ) 1) := by
+    apply ContinuousOn.mul
+    · apply ContinuousOn.add
+      · exact P.hP_cont.comp continuousOn_snd (fun p hp => hp.2)
+      · apply ContinuousOn.mul continuousOn_fst
+        apply ContinuousOn.div continuousOn_const
+        · exact M.hf_cont.comp (P.hP_cont.comp continuousOn_snd (fun p hp => hp.2))
+            (fun p hp => P.hP_mem p.2 hp.2)
+        · intro p hp; exact (M.hf_pos _ (P.hP_mem p.2 hp.2)).ne'
+    · apply ContinuousOn.pow
+      exact continuousOn_const.sub ((continuousOn_snd.sub continuousOn_fst).div_const _)
+  have h1m_mem : (1 / (M.m : ℝ), (1 : ℝ)) ∈ Set.univ ×ˢ Icc (0 : ℝ) 1 :=
+    ⟨Set.mem_univ _, right_mem_Icc.mpr zero_le_one⟩
+  set ε₁ : ℝ := c * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) / (4 * ((M.n : ℝ) - 1))
+  have hε₁_pos : 0 < ε₁ := by positivity
+  have hg_nhds := (Metric.continuousOn_iff.mp hg_cont) (1 / (M.m : ℝ), 1) h1m_mem ε₁ hε₁_pos
+  obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ := hg_nhds
+  let hq : ℝ → ℝ := fun t0 => (1 - (1 - t0) / ((M.m : ℝ) - 1)) ^ (M.n - 2)
+  have hq_val : hq (1 / (M.m : ℝ)) = (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) := by
+    dsimp [hq]
+    have : 1 - (1 - 1 / (M.m : ℝ)) / ((M.m : ℝ) - 1) = ((M.m : ℝ) - 1) / (M.m : ℝ) := by
+      field_simp [hm.ne', hm1.ne']
+    rw [this]
+  have hq_cont : Continuous hq :=
+    ((continuous_const.sub ((continuous_const.sub continuous_id).div_const _)).pow _)
+  set ε₂ : ℝ := c * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) /
+    (4 * (|((M.m : ℝ) - 2) * M.rhoStar| + 1))
+  have hε₂_pos : 0 < ε₂ := by positivity
+  obtain ⟨δ₂, hδ₂_pos, hδ₂⟩ := Metric.continuous_iff.mp hq_cont (1 / (M.m : ℝ)) ε₂ hε₂_pos
+  set δ : ℝ := min (1 / (2 * (M.m : ℝ))) (min (δ₁ / (2 * (M.m : ℝ))) δ₂)
+  have hδ_pos : 0 < δ := by positivity
+  refine ⟨δ, hδ_pos, ?_⟩
+  have hderiv_neg : ∀ s ∈ Ioo (1 / (M.m : ℝ) - δ) (1 / (M.m : ℝ)),
+      deriv (fun u => reserveIncreaseRev M P.P M.rhoStar u) s < 0 := by
+    intro s hs
+    have hs_pos : 0 < s := by
+      have h1 : δ ≤ 1 / (2 * (M.m : ℝ)) := min_le_left _ _
+      have h2 : 1 / (2 * (M.m : ℝ)) < 1 / (M.m : ℝ) := by
+        rw [div_lt_div_iff₀ (by positivity) hm]; linarith
+      linarith [hs.1]
+    have hs_ioo : s ∈ Ioo (0 : ℝ) (1 / (M.m : ℝ)) := ⟨hs_pos, hs.2⟩
+    rw [(reserveIncreaseRev_hasDerivAt M P hs_ioo).deriv]
+    set q0 := (1 - s) / ((M.m : ℝ) - 1)
+    have hdiff_pos : 0 < 1 / (M.m : ℝ) - s := sub_pos.mpr hs.2
+    have hqt_eq : q0 - s = ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) := by
+      dsimp [q0]; field_simp [hm.ne', hm1.ne']; ring
+    have hlen_eq : 1 - (M.m : ℝ) * s = (M.m : ℝ) * (1 / (M.m : ℝ) - s) := by
+      field_simp [hm.ne']
+    have hms_le : (M.m : ℝ) * s ≤ 1 := by
+      have hpos : 0 < (M.m : ℝ) * (1 / (M.m : ℝ) - s) := mul_pos hm hdiff_pos
+      linarith
+    have hint_le : ∫ z in ((M.m : ℝ) * s)..1, g (s, z) ≤
+        (1 - (M.m : ℝ) * s) * (g (1 / (M.m : ℝ), 1) + ε₁) := by
+      have hcont_z : ContinuousOn (fun z => g (s, z)) (Icc ((M.m : ℝ) * s) 1) := by
+        apply hg_cont.comp (continuousOn_const.prodMk continuousOn_id)
+        intro z hz; exact ⟨Set.mem_univ _, ⟨le_trans (mul_nonneg hm.le hs_pos.le) hz.1, hz.2⟩⟩
+      have hmono := intervalIntegral.integral_mono_on (μ := volume)
+        (g := fun _ => g (1 / (M.m : ℝ), 1) + ε₁) hms_le
+        (hcont_z.intervalIntegrable_of_Icc hms_le) intervalIntegrable_const
+        (fun z hz => by
+          have hz_icc : z ∈ Icc (0 : ℝ) 1 := ⟨le_trans (mul_nonneg hm.le hs_pos.le) hz.1, hz.2⟩
+          have hdist : dist (s, z) (1 / (M.m : ℝ), 1) < δ₁ := by
+            rw [Prod.dist_eq, max_lt_iff]
+            have hδ_le1 : δ ≤ δ₁ / (2 * (M.m : ℝ)) := (min_le_right _ _).trans (min_le_left _ _)
+            constructor
+            · rw [Real.dist_eq, abs_of_neg (by linarith [hs.2])]
+              have : δ₁ / (2 * (M.m : ℝ)) < δ₁ := by
+                rw [div_lt_iff₀ (by positivity)]
+                have hmR : (2 : ℝ) ≤ M.m := by exact_mod_cast M.hm
+                nlinarith
+              linarith [hs.1]
+            · rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hz.2)]
+              have : 1 - z ≤ (M.m : ℝ) * (1 / (M.m : ℝ) - s) := by linarith [hz.1, hlen_eq]
+              have hms_lt : (M.m : ℝ) * (1 / (M.m : ℝ) - s) < (M.m : ℝ) * δ :=
+                mul_lt_mul_of_pos_left (by linarith [hs.1]) hm
+              have hmd : (M.m : ℝ) * δ ≤ δ₁ / 2 := by
+                have := mul_le_mul_of_nonneg_left hδ_le1 hm.le
+                have hsimp : (M.m : ℝ) * (δ₁ / (2 * (M.m : ℝ))) = δ₁ / 2 := by
+                  field_simp [hm.ne']
+                linarith
+              linarith
+          have hclose := hδ₁ (s, z) ⟨Set.mem_univ _, hz_icc⟩ hdist
+          rw [Real.dist_eq, abs_lt] at hclose
+          linarith [hclose.2])
+      rwa [intervalIntegral.integral_const, smul_eq_mul] at hmono
+    have hq_close : |hq s - (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2)| < ε₂ := by
+      rw [← hq_val, ← Real.dist_eq]
+      apply hδ₂
+      rw [Real.dist_eq, abs_of_neg (by linarith [hs.2])]
+      have hδ_le2 : δ ≤ δ₂ := (min_le_right _ _).trans (min_le_right _ _)
+      linarith [hs.1]
+    have hterm1_le : ((M.m : ℝ) - 2) * M.rhoStar * hq s ≤
+        ((M.m : ℝ) - 2) * M.rhoStar * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) +
+          c * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) / 4 := by
+      have hbound : |((M.m : ℝ) - 2) * M.rhoStar * (hq s - (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2))| ≤
+          |((M.m : ℝ) - 2) * M.rhoStar| * ε₂ := by
+        rw [abs_mul]; exact mul_le_mul_of_nonneg_left hq_close.le (abs_nonneg _)
+      have hε₂_le : |((M.m : ℝ) - 2) * M.rhoStar| * ε₂ ≤
+          c * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) / 4 := by
+        dsimp [ε₂]
+        have hden : (0 : ℝ) < |((M.m : ℝ) - 2) * M.rhoStar| + 1 := by positivity
+        have hfrac : |((M.m : ℝ) - 2) * M.rhoStar| / (|((M.m : ℝ) - 2) * M.rhoStar| + 1) ≤ 1 := by
+          rw [div_le_one hden]; linarith
+        have heq : |((M.m : ℝ) - 2) * M.rhoStar| *
+            (c * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) / (4 * (|((M.m : ℝ) - 2) * M.rhoStar| + 1))) =
+            (|((M.m : ℝ) - 2) * M.rhoStar| / (|((M.m : ℝ) - 2) * M.rhoStar| + 1)) *
+              (c * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) / 4) := by
+          field_simp [hden.ne']
+        rw [heq]
+        nlinarith [mul_pos hc_pos hpow_pos]
+      have habs := (abs_le.mp (hbound.trans hε₂_le)).2
+      linarith
+    have hfac_pos : 0 < (M.n : ℝ) * ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) := by
+      positivity
+    have hcomb : (M.n : ℝ) * (M.rhoStar * ((M.m : ℝ) - 2) * (q0 - s) * (1 - q0) ^ (M.n - 2)) +
+        ((M.n : ℝ) * ((M.n : ℝ) - 1) / ((M.m : ℝ) - 1)) *
+          ∫ z in ((M.m : ℝ) * s)..1,
+            (P.P z + s * (-1 / M.f (P.P z))) * (1 - (z - s) / ((M.m : ℝ) - 1)) ^ (M.n - 2) ≤
+        (M.n : ℝ) * ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) *
+          (-(c / 2) * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2)) := by
+      have h1 : (M.n : ℝ) * (M.rhoStar * ((M.m : ℝ) - 2) * (q0 - s) * (1 - q0) ^ (M.n - 2)) =
+          (M.n : ℝ) * ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) *
+            (((M.m : ℝ) - 2) * M.rhoStar * hq s) := by
+        rw [hqt_eq]; dsimp [hq, q0]; ring
+      have h2 : ((M.n : ℝ) * ((M.n : ℝ) - 1) / ((M.m : ℝ) - 1)) *
+            ∫ z in ((M.m : ℝ) * s)..1, g (s, z) ≤
+          (M.n : ℝ) * ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) *
+            (((M.n : ℝ) - 1) * (g (1 / (M.m : ℝ), 1) + ε₁)) := by
+        have hmul := mul_le_mul_of_nonneg_left hint_le (by positivity : 0 ≤ (M.n : ℝ) * ((M.n : ℝ) - 1) / ((M.m : ℝ) - 1))
+        calc ((M.n : ℝ) * ((M.n : ℝ) - 1) / ((M.m : ℝ) - 1)) * ∫ z in ((M.m : ℝ) * s)..1, g (s, z)
+            ≤ ((M.n : ℝ) * ((M.n : ℝ) - 1) / ((M.m : ℝ) - 1)) *
+                ((1 - (M.m : ℝ) * s) * (g (1 / (M.m : ℝ), 1) + ε₁)) := hmul
+          _ = (M.n : ℝ) * ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) *
+                (((M.n : ℝ) - 1) * (g (1 / (M.m : ℝ), 1) + ε₁)) := by rw [hlen_eq]; ring
+      have hε₁_simp : ((M.n : ℝ) - 1) * ε₁ = c * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) / 4 := by
+        dsimp [ε₁]; field_simp [hn1.ne']
+      have hsum_le : ((M.m : ℝ) - 2) * M.rhoStar * hq s +
+          ((M.n : ℝ) - 1) * (g (1 / (M.m : ℝ), 1) + ε₁) ≤
+          -(c / 2) * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) := by
+        rw [hg_val, mul_add, hε₁_simp]
+        have hdef_c : ((M.m : ℝ) - 2) * M.rhoStar * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) +
+            ((M.n : ℝ) - 1) * (M.psi M.a * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2)) =
+            -c * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) := by dsimp [c]; ring
+        linarith
+      calc (M.n : ℝ) * (M.rhoStar * ((M.m : ℝ) - 2) * (q0 - s) * (1 - q0) ^ (M.n - 2)) +
+            ((M.n : ℝ) * ((M.n : ℝ) - 1) / ((M.m : ℝ) - 1)) * ∫ z in ((M.m : ℝ) * s)..1, g (s, z)
+          ≤ (M.n : ℝ) * ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) *
+              (((M.m : ℝ) - 2) * M.rhoStar * hq s) +
+            (M.n : ℝ) * ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) *
+              (((M.n : ℝ) - 1) * (g (1 / (M.m : ℝ), 1) + ε₁)) := by rw [h1]; linarith
+        _ = (M.n : ℝ) * ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) *
+              (((M.m : ℝ) - 2) * M.rhoStar * hq s +
+                ((M.n : ℝ) - 1) * (g (1 / (M.m : ℝ), 1) + ε₁)) := by ring
+        _ ≤ (M.n : ℝ) * ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) *
+              (-(c / 2) * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2)) :=
+            mul_le_mul_of_nonneg_left hsum_le hfac_pos.le
+    have hrhs_neg : (M.n : ℝ) * ((M.m : ℝ) / ((M.m : ℝ) - 1)) * (1 / (M.m : ℝ) - s) *
+        (-(c / 2) * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2)) < 0 := by
+      have : 0 < (c / 2) * (((M.m : ℝ) - 1) / (M.m : ℝ)) ^ (M.n - 2) := by positivity
+      nlinarith
+    exact lt_of_le_of_lt hcomb hrhs_neg
+  have hsub : Icc (1 / (M.m : ℝ) - δ) (1 / (M.m : ℝ)) ⊆ Icc (0 : ℝ) (1 / (M.m : ℝ)) := by
+    intro s hs
+    have h1 : δ ≤ 1 / (2 * (M.m : ℝ)) := min_le_left _ _
+    have h2 : 1 / (2 * (M.m : ℝ)) ≤ 1 / (M.m : ℝ) := by
+      rw [div_le_div_iff₀ (by positivity) hm]; linarith
+    exact ⟨by linarith [hs.1], hs.2⟩
+  have hanti : StrictAntiOn (fun u => reserveIncreaseRev M P.P M.rhoStar u)
+      (Icc (1 / (M.m : ℝ) - δ) (1 / (M.m : ℝ))) := by
+    apply strictAntiOn_of_deriv_neg (convex_Icc _ _)
+      ((reserveIncreaseRev_continuousOn M P).mono hsub)
+    intro s hs
+    rw [interior_Icc] at hs
+    exact hderiv_neg s hs
+  have hat_end : reserveIncreaseRev M P.P M.rhoStar (1 / (M.m : ℝ)) = baselineRev M P.P := by
+    unfold reserveIncreaseRev baselineRev pathRev
+    have hq_end : (1 - 1 / (M.m : ℝ)) / ((M.m : ℝ) - 1) = 1 / (M.m : ℝ) := by
+      field_simp [hm.ne', hm1.ne']
+    simp only [hq_end]
+    have hint_eq :
+        (∫ q in (0 : ℝ)..(1 / (M.m : ℝ)),
+          M.cournotRev P.P (reserveIncreasePath (1 / (M.m : ℝ)) q) q * M.W q) =
+        ∫ q in (0 : ℝ)..(1 / (M.m : ℝ)), M.cournotRev P.P (id q) q * M.W q := by
+      apply intervalIntegral.integral_congr
+      intro q hq
+      rw [uIcc_of_le hinv_pos.le] at hq
+      dsimp only [reserveIncreasePath, id]
+      rw [min_eq_left hq.2]
+    rw [hint_eq]
+  intro t0 ht0
+  have ht0_pos : 0 < t0 := by
+    have h1 : δ ≤ 1 / (2 * (M.m : ℝ)) := min_le_left _ _
+    have h2 : 1 / (2 * (M.m : ℝ)) < 1 / (M.m : ℝ) := by
+      rw [div_lt_div_iff₀ (by positivity) hm]; linarith
+    linarith [ht0.1]
+  have hlt : reserveIncreaseRev M P.P M.rhoStar (1 / (M.m : ℝ)) <
+      reserveIncreaseRev M P.P M.rhoStar t0 :=
+    hanti (Ioo_subset_Icc_self ht0) (right_mem_Icc.mpr (by linarith)) ht0.2
+  rw [hat_end] at hlt
+  exact ⟨ht0_pos, hlt⟩
+
+/-- **Necessity of `ψ_2(a) ≥ 0` in duopoly (`m = 2`) for every `n ≥ 2`**:
+When `m = 2` and `ψ_2(a) < 0`, a small reserve increase strictly raises revenue for every `n ≥ 2`. -/
+theorem theorem2_psi_a_necessary_duopoly (M : Market) (hm2 : M.m = 2) (P : M.InverseDemand)
+    (hpsi_neg : M.psi M.a < 0) :
+    ∃ δ > 0, ∀ t0 ∈ Ioo (1 / (M.m : ℝ) - δ) (1 / (M.m : ℝ)),
+      0 < t0 ∧ baselineRev M P.P < reserveIncreaseRev M P.P M.rhoStar t0 := by
+  apply theorem2_psi_a_necessary M P
+  have hm_eq : (M.m : ℝ) = 2 := by exact_mod_cast hm2
+  rw [hm_eq]
+  have hn1 : (0 : ℝ) < (M.n : ℝ) - 1 := M.n_sub_one_pos_real
+  nlinarith
+
+/-- **Necessity of `ψ_m(a) ≥ 0` for large `n` at any `m ≥ 2`**:
+For any `m ≥ 2`, `a ≥ 0`, and `ψ_m(a) < 0`, `(m - 2) * ρ*(n) + (n - 1) * ψ_m(a) < 0`
+for all sufficiently large `n`. -/
+theorem theorem2_psi_a_necessary_large_n {m : ℕ} (hm : 2 ≤ m) {a ψa : ℝ}
+    (hψ : ψa < 0) :
+    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → 2 ≤ n →
+      ((m : ℝ) - 2) * (((n : ℝ) - 1) * a / (((m : ℝ) - 1) ^ 2 + ((n : ℝ) - 1))) +
+        ((n : ℝ) - 1) * ψa < 0 := by
+  have hmR : (2 : ℝ) ≤ m := by exact_mod_cast hm
+  obtain ⟨N, hN⟩ := exists_nat_gt ((((m : ℝ) - 2) * max a 0) / (-ψa) + 1)
+  refine ⟨max N 2, fun n hn hn2 => ?_⟩
+  have hnR : (N : ℝ) ≤ n := by exact_mod_cast (le_trans (le_max_left _ _) hn)
+  have hn1_pos : (0 : ℝ) < (n : ℝ) - 1 := by
+    have hn2R : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn2
+    linarith
+  have hden_pos : (0 : ℝ) < ((m : ℝ) - 1) ^ 2 + ((n : ℝ) - 1) := by positivity
+  have hneg_psi : 0 < -ψa := by linarith
+  have hnum_lt : ((m : ℝ) - 2) * a < -ψa * (((m : ℝ) - 1) ^ 2 + ((n : ℝ) - 1)) := by
+    have h1 : (((m : ℝ) - 2) * max a 0) / (-ψa) < (n : ℝ) - 1 := by linarith
+    have h2 : ((m : ℝ) - 2) * max a 0 < ((n : ℝ) - 1) * (-ψa) := (div_lt_iff₀ hneg_psi).mp h1
+    have h3 : ((m : ℝ) - 2) * a ≤ ((m : ℝ) - 2) * max a 0 :=
+      mul_le_mul_of_nonneg_left (le_max_left _ _) (by linarith)
+    nlinarith [sq_nonneg ((m : ℝ) - 1)]
+  have hdiv : ((m : ℝ) - 2) * a / (((m : ℝ) - 1) ^ 2 + ((n : ℝ) - 1)) + ψa < 0 := by
+    have := (div_lt_iff₀ hden_pos).mpr hnum_lt
+    linarith
+  have hfac : ((m : ℝ) - 2) * (((n : ℝ) - 1) * a / (((m : ℝ) - 1) ^ 2 + ((n : ℝ) - 1))) +
+      ((n : ℝ) - 1) * ψa =
+      ((n : ℝ) - 1) * (((m : ℝ) - 2) * a / (((m : ℝ) - 1) ^ 2 + ((n : ℝ) - 1)) + ψa) := by
+    ring
+  rw [hfac]
+  exact mul_neg_of_pos_of_neg hn1_pos hdiv
 
 /-! ### Example 1: Non-Regular Truncated Pareto Distribution (`m = 2`, `a = 1/2`) -/
 

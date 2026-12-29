@@ -11,17 +11,19 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
-# Section 5 & Appendix B: Binding Reserves (Theorems 3 and 4)
+# Section 5 & Appendix B: Binding Reserves (Theorems 4 and 5)
 
 Formalization of:
-* **Theorem 3** (`theorem3_asking_price_sr`, `theorem3_asking_price_gain`,
-  `theorem3_rho_one_fails`, `theorem3_zero_reserve_fails`):
+* **Theorem 4** (`theorem3_asking_price_sr`, `theorem3_asking_price_gain`,
+  `theorem3_rho_one_fails`, `theorem3_zero_reserve_fails`,
+  `theorem4_asking_price_lowers_sales`):
   Symmetric binding reserves fail via asking-price deviations `(ρ, {(ρ, β)})`,
-  together with the boundary cases `ρ = 1` and `a = ρ = 0`.
-* **Theorem 4** (`theorem4_cutoff_asymptotics`, `theorem4_deviation_sr`,
+  which strictly lower total expected sales, together with the boundary cases
+  `ρ = 1` and `a = ρ = 0`.
+* **Theorem 5** (`theorem4_cutoff_asymptotics`, `theorem4_deviation_sr`,
   `theorem4_revenue_limit`, `theorem4_asymmetric_duopoly_fails`):
-  Asymmetric duopoly profiles `(SPA(r_{L,n}), SPA(r_{H,n}))` with `a = 0`,
-  `r_{L,n} → r_L < r_H ← r_{H,n}`, and `ψ₁(r_H) < 0` fail for all large `n`.
+  Asymmetric duopoly profiles `(SPA(r_{L,n}), SPA(r_{H,n}))` with `0 ≤ r_L < r_H < 1`,
+  `0 ≤ a < r_H < 1`, `r_{L,n} → r_L`, `r_{H,n} → r_H`, and `ψ₁(r_H) < 0` fail for all large `n`.
 -/
 
 open MeasureTheory Set Filter Topology Asymptotics
@@ -4215,7 +4217,7 @@ end Theorem3
 
 section Theorem4
 
-/-! ### Theorem 4: Asymmetric Duopoly Profiles (`m = 2`, `a = 0`) -/
+/-! ### Theorem 4: Asymmetric Duopoly Profiles (`m = 2`, `0 ≤ a < r_H < 1`) -/
 
 
 /-! #### Generic helpers for Theorem 4 -/
@@ -4348,6 +4350,64 @@ lemma br_effDist_sub (M : Market) (θ : VisitStrategy M) (j : Fin M.m) {x y c : 
     rw [intervalIntegral_congr_Ioo hxy (g := fun u => c * M.f u) (fun u hu => by rw [hc u hu]),
       intervalIntegral.integral_const_mul, ← M.F_sub_eq_integral hx hxy hy]
   rw [h3]; ring
+
+/-- `M.F` is continuous on `[0, 1]` for any `Market` (`0 ≤ M.a < 1`), since `M.F ≡ 0` on `[0, M.a]`. -/
+lemma br_F_continuousOn_zero_one (M : Market) : ContinuousOn M.F (Icc (0 : ℝ) 1) := by
+  have hunion : Icc (0 : ℝ) 1 = Icc 0 M.a ∪ Icc M.a 1 :=
+    (Icc_union_Icc_eq_Icc M.ha0 M.ha1.le).symm
+  rw [hunion]
+  refine ContinuousOn.union_of_isClosed ?_ M.F_continuousOn isClosed_Icc isClosed_Icc
+  exact continuousOn_const.congr (fun v hv => M.hF_below v hv.2)
+
+/-- `M.F v ∈ [0, 1]` for every `v ∈ [0, 1]` in any `Market`. -/
+lemma br_F_mem_Icc_zero_one (M : Market) {v : ℝ} (hv : v ∈ Icc (0 : ℝ) 1) :
+    M.F v ∈ Icc (0 : ℝ) 1 := by
+  by_cases hva : v ≤ M.a
+  · rw [M.hF_below v hva]; exact ⟨le_rfl, zero_le_one⟩
+  · push Not at hva; exact M.F_mem_Icc ⟨hva.le, hv.2⟩
+
+/-- `M.F` is monotone on `[0, 1]` for any `Market`. -/
+lemma br_F_monotoneOn_zero_one (M : Market) : MonotoneOn M.F (Icc (0 : ℝ) 1) := by
+  intro x hx y hy hxy
+  by_cases hxa : x ≤ M.a
+  · rw [M.hF_below x hxa]; exact (br_F_mem_Icc_zero_one M hy).1
+  · push Not at hxa
+    exact M.F_strictMonoOn.monotoneOn ⟨hxa.le, hx.2⟩ ⟨le_trans hxa.le hxy, hy.2⟩ hxy
+
+/-- `br_effDist_sub` extended to any `0 ≤ x ≤ y ≤ 1` (since `M.f = 0` and `M.F = 0` below `M.a`). -/
+lemma br_effDist_sub_zero (M : Market) (θ : VisitStrategy M) (j : Fin M.m) {x y c : ℝ}
+    (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1) (hc : ∀ u ∈ Ioo x y, θ.θ j u = c) :
+    effDist M θ j x = effDist M θ j y - c * (M.F y - M.F x) := by
+  by_cases hxa : M.a ≤ x
+  · exact br_effDist_sub M θ j hxa hxy hy hc
+  · push Not at hxa
+    have hzero_below : ∀ {u₁ u₂ : ℝ}, u₁ ≤ u₂ → u₂ ≤ M.a →
+        IntervalIntegrable (fun u => θ.θ j u * M.f u) volume u₁ u₂ ∧
+        ∫ u in u₁..u₂, θ.θ j u * M.f u = 0 := by
+      intro u₁ u₂ h12 h2a
+      have hcongr : ∀ u ∈ Ioo u₁ u₂, θ.θ j u * M.f u = 0 := fun u hu => by
+        rw [M.hf_below u (lt_of_lt_of_le hu.2 h2a), mul_zero]
+      have hae : ∀ᵐ u ∂volume, u ∈ uIoc u₁ u₂ → θ.θ j u * M.f u = 0 := by
+        rw [uIoc_of_le h12]
+        have hne : ∀ᵐ u ∂volume, u ≠ u₂ := by
+          rw [ae_iff]; simp only [not_not]; exact measure_singleton u₂
+        filter_upwards [hne] with u hu2 hu
+        exact hcongr u ⟨hu.1, lt_of_le_of_ne hu.2 hu2⟩
+      have hae' : (fun _ => (0 : ℝ)) =ᵐ[volume.restrict (uIoc u₁ u₂)] (fun u => θ.θ j u * M.f u) :=
+        (ae_restrict_iff' measurableSet_uIoc).mpr (by filter_upwards [hae] with u hu h; exact (hu h).symm)
+      exact ⟨intervalIntegrable_const.congr_ae hae',
+        (intervalIntegral.integral_congr_ae hae).trans intervalIntegral.integral_zero⟩
+    have heff_below : ∀ {z : ℝ}, z ≤ M.a → effDist M θ j z = effDist M θ j M.a := by
+      intro z hza
+      unfold effDist
+      have h1 := hzero_below hza le_rfl
+      have h2 := br_theta_f_intervalIntegrable M θ j le_rfl M.ha1.le le_rfl
+      rw [← intervalIntegral.integral_add_adjacent_intervals h1.1 h2, h1.2, zero_add]
+    by_cases hya : y ≤ M.a
+    · rw [heff_below hxa.le, heff_below hya, M.hF_below x hxa.le, M.hF_below y hya]; ring
+    · push Not at hya
+      rw [heff_below hxa.le, M.hF_below x hxa.le, ← M.hF_a]
+      exact br_effDist_sub M θ j le_rfl hya.le hy (fun u hu => hc u ⟨lt_trans hxa hu.1, hu.2⟩)
 
 lemma br_surplus_step (M : Market) (mech : HierarchicalMech) (G : ℝ → ℝ) {b v : ℝ}
     (hbv : b ≤ v) (hint : IntervalIntegrable (alloc M mech G) volume 0 b)
@@ -4761,24 +4821,24 @@ lemma br_exp_pow_tendsto {x : ℕ → ℝ} {L : ℝ} (hx : Tendsto x atTop (nhds
   simp only [Pi.div_apply]
   rw [hpow, mul_div_cancel_right₀ _ hne]
 
-/-- Asymptotic limit of the localized power integral `n * (∫_{α_n}^{b_n} (c_n + lam * F v)^(n-1)) / (c_n + lam * F(b_n))^n`. -/
-lemma br_P2_limit (M : Market) (ha : M.a = 0) {lam rH G_lim δ₀ : ℝ}
-    (hlam : 0 < lam) (hrH0 : 0 < rH) (hrH1 : rH < 1) (hGlim : 0 < G_lim) (hδ₀ : 0 < δ₀)
+/-- Helper: `br_P2_limit` when `M.a ≤ α n` eventually. -/
+private lemma br_P2_limit_ge_a (M : Market) {lam rH G_lim δ₀ : ℝ}
+    (hlam : 0 < lam) (haH : M.a < rH) (hrH1 : rH < 1) (hGlim : 0 < G_lim) (hδ₀ : 0 < δ₀)
     {α b c : ℕ → ℝ} (hb : Tendsto b atTop (nhds rH))
     (hGb : Tendsto (fun n => c n + lam * M.F (b n)) atTop (nhds G_lim))
-    (hdom : ∀ᶠ n : ℕ in atTop, 0 ≤ α n ∧ α n ≤ b n ∧ b n ≤ 1 ∧ 0 ≤ c n + lam * M.F (α n))
+    (hdom : ∀ᶠ n : ℕ in atTop, M.a ≤ α n ∧ α n ≤ b n ∧ b n ≤ 1 ∧ 0 ≤ c n + lam * M.F (α n))
     (hsep : ∀ᶠ n : ℕ in atTop, α n ≤ rH - δ₀) :
     Tendsto (fun n : ℕ =>
       ((n : ℝ) * ∫ v in α n..b n, (c n + lam * M.F v) ^ (n - 1)) /
         (c n + lam * M.F (b n)) ^ n) atTop (nhds (1 / (lam * M.f rH))) := by
   obtain ⟨fmin, hfmin, hf_lo⟩ := M.exists_f_min
-  have hfH : 0 < M.f rH := M.hf_pos rH ⟨by linarith, hrH1.le⟩
+  have hfH : 0 < M.f rH := M.hf_pos rH ⟨haH.le, hrH1.le⟩
   rw [Metric.tendsto_nhds]
   intro ε hε
   let ε₁ := min (M.f rH / 2) (ε * lam * M.f rH ^ 2 / 8)
   have hε₁ : 0 < ε₁ := lt_min (by positivity) (by positivity)
   have hε₁2 : ε₁ ≤ M.f rH / 2 := min_le_left _ _
-  have hfc := Metric.continuousWithinAt_iff.mp (M.hf_cont rH ⟨by linarith, hrH1.le⟩) ε₁ hε₁
+  have hfc := Metric.continuousWithinAt_iff.mp (M.hf_cont rH ⟨haH.le, hrH1.le⟩) ε₁ hε₁
   obtain ⟨δ₁, hδ₁, hfδ⟩ := hfc
   let η := min (δ₁ / 3) (min (δ₀ / 2) (G_lim / (4 * lam * fmin)))
   have hη : 0 < η := lt_min (by positivity) (lt_min (by positivity) (by positivity))
@@ -4827,17 +4887,16 @@ lemma br_P2_limit (M : Market) (ha : M.a = 0) {lam rH G_lim δ₀ : ℝ}
       have h1 : |b n - rH| < δ₁ / 3 := lt_of_lt_of_le hbn (min_le_left _ _)
       rw [abs_lt] at h1 ⊢
       constructor <;> linarith [ht.2, htb, hη_le1]
-    have htmem : t ∈ Icc M.a 1 := ⟨by rw [ha]; exact le_trans hdn.1 (le_trans (le_max_left _ _) ht.1), le_trans ht.2 hdn.2.2.1⟩
+    have htmem : t ∈ Icc M.a 1 := ⟨le_trans hdn.1 (le_trans (le_max_left _ _) ht.1), le_trans ht.2 hdn.2.2.1⟩
     exact (le_of_lt (by simpa [Real.dist_eq] using hfδ htmem hdist))
-  have hdet := br_P2_det M n hn hlam hfH hε₁ hε₁2 hη hf_lo (by rw [ha]; exact hdn.1) hdn.2.1 hdn.2.2.1 hdn.2.2.2 hwin
-  -- Also Gα ≤ max 0 (Gb - lam * fmin * η) ≤ r_ratio * Gb
+  have hdet := br_P2_det M n hn hlam hfH hε₁ hε₁2 hη hf_lo hdn.1 hdn.2.1 hdn.2.2.1 hdn.2.2.2 hwin
   have hα_le : α n ≤ b n - η := by
     have h1 : |b n - rH| < δ₀ / 2 := lt_of_lt_of_le hbn (min_le_right _ _)
     rw [abs_lt] at h1; linarith [hsepn, hη_le2]
   have hGα_le : Gα ≤ Gb - lam * fmin * η := by
     obtain ⟨fmax, _, hf_hi⟩ := M.exists_f_max
-    have hα_mem : α n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hdn.1, le_trans hdn.2.1 hdn.2.2.1⟩
-    have hb_mem : b n ∈ Icc M.a 1 := ⟨by rw [ha]; exact le_trans hdn.1 hdn.2.1, hdn.2.2.1⟩
+    have hα_mem : α n ∈ Icc M.a 1 := ⟨hdn.1, le_trans hdn.2.1 hdn.2.2.1⟩
+    have hb_mem : b n ∈ Icc M.a 1 := ⟨le_trans hdn.1 hdn.2.1, hdn.2.2.1⟩
     have hlip := (M.F_lipschitz_bounds hα_mem hb_mem hdn.2.1 hf_lo hf_hi).1
     have h1 : lam * fmin * η ≤ lam * (M.F (b n) - M.F (α n)) := by
       have : fmin * η ≤ M.F (b n) - M.F (α n) := le_trans (mul_le_mul_of_nonneg_left (by linarith) hfmin.le) hlip
@@ -4927,6 +4986,149 @@ lemma br_P2_limit (M : Market) (ha : M.a = 0) {lam rH G_lim δ₀ : ℝ}
       (2 * ε₁ * Gb ^ n / (lam * M.f rH ^ 2)) / Gb ^ n + ((n : ℝ) * K ^ (n - 1)) / Gb ^ n + (K ^ n / (lam * M.f rH)) / Gb ^ n := by ring
   rw [hRHS_eq] at hdiv
   linarith only [hdiv, htri, hT1, hT2, hT3, hT4, hε]
+
+/-- General `br_P2_limit` for any `Market` with `M.a < rH < 1` and `0 ≤ α n`:
+splits `∫_{α n}^{b n}` at `max (α n) M.a`; the piece below `M.a` is `O((c n)^(n-1)) = o(G(b n)^n / n)`
+since `M.F(b n) → M.F rH > 0`. -/
+lemma br_P2_limit (M : Market) {lam rH G_lim δ₀ : ℝ}
+    (hlam : 0 < lam) (haH : M.a < rH) (hrH1 : rH < 1) (hGlim : 0 < G_lim) (hδ₀ : 0 < δ₀)
+    {α b c : ℕ → ℝ} (hb : Tendsto b atTop (nhds rH))
+    (hGb : Tendsto (fun n => c n + lam * M.F (b n)) atTop (nhds G_lim))
+    (hdom : ∀ᶠ n : ℕ in atTop, 0 ≤ α n ∧ α n ≤ b n ∧ b n ≤ 1 ∧ 0 ≤ c n + lam * M.F (α n))
+    (hsep : ∀ᶠ n : ℕ in atTop, α n ≤ rH - δ₀) :
+    Tendsto (fun n : ℕ =>
+      ((n : ℝ) * ∫ v in α n..b n, (c n + lam * M.F v) ^ (n - 1)) /
+        (c n + lam * M.F (b n)) ^ n) atTop (nhds (1 / (lam * M.f rH))) := by
+  let α' : ℕ → ℝ := fun n => max (α n) M.a
+  let δ₀' : ℝ := min δ₀ ((rH - M.a) / 2)
+  have hδ₀' : 0 < δ₀' := lt_min hδ₀ (by linarith)
+  have hb_gt_a : ∀ᶠ n : ℕ in atTop, M.a < b n := hb.eventually (Ioi_mem_nhds haH)
+  have hmain : Tendsto (fun n : ℕ =>
+      ((n : ℝ) * ∫ v in α' n..b n, (c n + lam * M.F v) ^ (n - 1)) /
+        (c n + lam * M.F (b n)) ^ n) atTop (nhds (1 / (lam * M.f rH))) := by
+    apply br_P2_limit_ge_a M hlam haH hrH1 hGlim hδ₀' hb hGb
+    · filter_upwards [hdom, hb_gt_a] with n hdn hba
+      refine ⟨le_max_right _ _, max_le hdn.2.1 hba.le, hdn.2.2.1, ?_⟩
+      by_cases hαa : α n ≤ M.a
+      · rw [show α' n = M.a by exact max_eq_right hαa, M.hF_a]
+        have := hdn.2.2.2; rwa [M.hF_below (α n) hαa] at this
+      · push Not at hαa
+        rw [show α' n = α n by exact max_eq_left hαa.le]; exact hdn.2.2.2
+    · filter_upwards [hsep] with n hsn
+      exact max_le (hsn.trans (by dsimp [δ₀']; linarith [min_le_left δ₀ ((rH - M.a) / 2)]))
+        (by dsimp [δ₀']; linarith [min_le_right δ₀ ((rH - M.a) / 2)])
+  have hF_rH_pos : 0 < M.F rH := by
+    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨haH.le, hrH1.le⟩ haH
+  have hFb_lim : Tendsto (fun n => M.F (b n)) atTop (nhds (M.F rH)) :=
+    (M.F_continuousOn.continuousAt (Icc_mem_nhds haH hrH1)).tendsto.comp hb
+  set r0 : ℝ := max 0 (1 - lam * M.F rH / (4 * G_lim))
+  have hr0_nn : 0 ≤ r0 := le_max_left _ _
+  have hr0_lt1 : r0 < 1 := max_lt zero_lt_one (by linarith [show 0 < lam * M.F rH / (4 * G_lim) by positivity])
+  have hnpow0 : Tendsto (fun n : ℕ => (2 / G_lim) * ((n : ℝ) * r0 ^ (n - 1))) atTop (nhds 0) := by
+    have hpow0 : Tendsto (fun n : ℕ => r0 ^ n) atTop (nhds 0) :=
+      tendsto_pow_atTop_nhds_zero_of_lt_one hr0_nn hr0_lt1
+    have h := tendsto_self_mul_const_pow_of_lt_one hr0_nn hr0_lt1
+    have hshift : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ) * r0 ^ n) atTop (nhds 0) := by
+      have h2 := h.add hpow0; rw [add_zero] at h2
+      exact h2.congr (fun n => by push_cast; ring)
+    have hsub : Tendsto (fun n : ℕ => (n : ℝ) * r0 ^ (n - 1)) atTop (nhds 0) :=
+      (hshift.comp (tendsto_sub_atTop_nat 1)).congr' (by
+        filter_upwards [eventually_ge_atTop 1] with n hn
+        simp only [Function.comp_apply, Nat.sub_add_cancel hn])
+    simpa using hsub.const_mul (2 / G_lim)
+  have hbelow0 : Tendsto (fun n : ℕ =>
+      ((n : ℝ) * ∫ v in α n..α' n, (c n + lam * M.F v) ^ (n - 1)) /
+        (c n + lam * M.F (b n)) ^ n) atTop (nhds 0) := by
+    refine squeeze_zero' ?_ ?_ hnpow0
+    · filter_upwards [hdom, hb_gt_a] with n hdn hba
+      have hGb_nn : 0 ≤ c n + lam * M.F (b n) := by
+        have hF_le : M.F (α n) ≤ M.F (b n) := by
+          by_cases hαa : α n ≤ M.a
+          · rw [M.hF_below (α n) hαa]; exact (M.F_mem_Icc ⟨hba.le, hdn.2.2.1⟩).1
+          · push Not at hαa
+            exact M.F_strictMonoOn.monotoneOn ⟨hαa.le, le_trans hdn.2.1 hdn.2.2.1⟩ ⟨hba.le, hdn.2.2.1⟩ hdn.2.1
+        nlinarith [hdn.2.2.2]
+      apply div_nonneg (mul_nonneg (Nat.cast_nonneg n) _) (pow_nonneg hGb_nn _)
+      apply intervalIntegral.integral_nonneg (le_max_left _ _)
+      intro v hv
+      by_cases hαa : α n ≤ M.a
+      · have hva : v ≤ M.a := hv.2.trans (max_le hαa le_rfl)
+        rw [M.hF_below v hva]
+        have hcn_nn : 0 ≤ c n := by have := hdn.2.2.2; rwa [M.hF_below (α n) hαa, mul_zero, add_zero] at this
+        exact pow_nonneg (by linarith) _
+      · push Not at hαa
+        have h1 : α' n = α n := max_eq_left hαa.le
+        have hveq : v = α n := le_antisymm (by linarith [hv.2, h1]) hv.1
+        rw [hveq]; exact pow_nonneg hdn.2.2.2 _
+    · filter_upwards [eventually_ge_atTop 1, hdom, hb_gt_a,
+        hGb.eventually (Ioo_mem_nhds (show G_lim / 2 < G_lim by linarith) (show G_lim < 2 * G_lim by linarith)),
+        hFb_lim.eventually (Ioi_mem_nhds (show M.F rH / 2 < M.F rH by linarith))] with n hn hdn hba hGb_b hFb_b
+      by_cases hαa : α n ≤ M.a
+      · have hα'_eq : α' n = M.a := max_eq_right hαa
+        have hcn_nn : 0 ≤ c n := by
+          have := hdn.2.2.2; rwa [M.hF_below (α n) hαa, mul_zero, add_zero] at this
+        have hint : ∫ v in α n..α' n, (c n + lam * M.F v) ^ (n - 1) = (M.a - α n) * c n ^ (n - 1) := by
+          rw [hα'_eq]
+          have hcongr : ∫ v in α n..M.a, (c n + lam * M.F v) ^ (n - 1) =
+              ∫ _ in α n..M.a, c n ^ (n - 1) := by
+            apply intervalIntegral.integral_congr
+            intro v hv
+            rw [uIcc_of_le hαa] at hv
+            dsimp only
+            rw [M.hF_below v hv.2, mul_zero, add_zero]
+          rw [hcongr, intervalIntegral.integral_const, smul_eq_mul]
+        rw [hint]
+        set Gb := c n + lam * M.F (b n)
+        have hGb_pos : 0 < Gb := by linarith [hGb_b.1]
+        have hcn_le : c n / Gb ≤ r0 := by
+          apply le_trans _ (le_max_right 0 _)
+          rw [div_le_iff₀ hGb_pos]
+          have h1 : lam * M.F rH / (4 * G_lim) * Gb ≤ lam * M.F rH / 2 := by
+            have hgb2 : Gb / (2 * G_lim) ≤ 1 := (div_le_one (by positivity)).mpr hGb_b.2.le
+            calc lam * M.F rH / (4 * G_lim) * Gb
+                = (lam * M.F rH / 2) * (Gb / (2 * G_lim)) := by ring
+              _ ≤ (lam * M.F rH / 2) * 1 := mul_le_mul_of_nonneg_left hgb2 (by positivity)
+              _ = lam * M.F rH / 2 := mul_one _
+          have h2 : lam * M.F rH / 2 ≤ lam * M.F (b n) := by nlinarith [hFb_b]
+          dsimp [Gb]; linarith
+        have hpow_le : (c n / Gb) ^ (n - 1) ≤ r0 ^ (n - 1) :=
+          pow_le_pow_left₀ (div_nonneg hcn_nn hGb_pos.le) hcn_le (n - 1)
+        have hGb_split : Gb ^ n = Gb ^ (n - 1) * Gb := by rw [← pow_succ, Nat.sub_add_cancel hn]
+        have hMa_le1 : M.a - α n ≤ 1 := by linarith [M.ha1, hdn.1]
+        have hinv_le : 1 / Gb ≤ 2 / G_lim := by rw [div_le_div_iff₀ hGb_pos hGlim]; linarith [hGb_b.1]
+        have hstep1 : ((n : ℝ) * ((M.a - α n) * c n ^ (n - 1))) / Gb ^ n ≤
+            ((n : ℝ) * c n ^ (n - 1)) / Gb ^ n := by
+          apply div_le_div_of_nonneg_right _ (pow_pos hGb_pos n).le
+          have h0 : 0 ≤ c n ^ (n - 1) := pow_nonneg hcn_nn _
+          exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_left h0 hMa_le1) (Nat.cast_nonneg n)
+        have hstep2 : ((n : ℝ) * c n ^ (n - 1)) / Gb ^ n =
+            (1 / Gb) * ((n : ℝ) * (c n / Gb) ^ (n - 1)) := by
+          rw [hGb_split, div_pow]; field_simp [hGb_pos.ne']
+        calc ((n : ℝ) * ((M.a - α n) * c n ^ (n - 1))) / Gb ^ n
+            ≤ (1 / Gb) * ((n : ℝ) * (c n / Gb) ^ (n - 1)) := by rw [← hstep2]; exact hstep1
+          _ ≤ (2 / G_lim) * ((n : ℝ) * r0 ^ (n - 1)) :=
+              mul_le_mul hinv_le (mul_le_mul_of_nonneg_left hpow_le (Nat.cast_nonneg n))
+                (by positivity) (by positivity)
+      · push Not at hαa
+        have hα'_eq : α' n = α n := max_eq_left hαa.le
+        rw [hα'_eq, intervalIntegral.integral_same, mul_zero, zero_div]
+        positivity
+  have hsum := hbelow0.add hmain
+  rw [zero_add] at hsum
+  refine hsum.congr' ?_
+  filter_upwards [hdom, hb_gt_a] with n hdn hba
+  have hFc := br_F_continuousOn_zero_one M
+  have hG_int1 : IntervalIntegrable (fun v => (c n + lam * M.F v) ^ (n - 1)) volume (α n) (α' n) := by
+    have hsub : uIcc (α n) (α' n) ⊆ Icc (0 : ℝ) 1 := by
+      rw [uIcc_of_le (le_max_left _ _)]
+      exact Icc_subset_Icc hdn.1 (max_le (le_trans hdn.2.1 hdn.2.2.1) M.ha1.le)
+    exact (((continuousOn_const.add (continuousOn_const.mul hFc)).pow (n - 1)).mono hsub).intervalIntegrable
+  have hG_int2 : IntervalIntegrable (fun v => (c n + lam * M.F v) ^ (n - 1)) volume (α' n) (b n) := by
+    have hsub : uIcc (α' n) (b n) ⊆ Icc (0 : ℝ) 1 := by
+      rw [uIcc_of_le (max_le hdn.2.1 hba.le)]
+      exact Icc_subset_Icc (le_trans hdn.1 (le_max_left _ _)) hdn.2.2.1
+    exact (((continuousOn_const.add (continuousOn_const.mul hFc)).pow (n - 1)).mono hsub).intervalIntegrable
+  rw [← add_div, ← mul_add, intervalIntegral.integral_add_adjacent_intervals hG_int1 hG_int2]
 
 /-! #### Small-`u` Taylor bounds for `γ = -log(sinh u / u)` and eq. (22) -/
 
@@ -5200,12 +5402,12 @@ lemma br_exists_good_u (M : Market) {rH : ℝ} (hpsi1 : M.psi1 rH < 0) :
 noncomputable def br_cutoffPhi (M : Market) (rL rH : ℝ) (n : ℕ) (w : ℝ) : ℝ :=
   (∫ v in rL..w, ((1 - M.F w) / 2 + M.F v) ^ (n - 1)) - (w - rH) * (br_Ah M w) ^ (n - 1)
 
-lemma br_cutoffPhi_strictAntiOn (M : Market) (ha : M.a = 0) {rL rH : ℝ} (n : ℕ) (hn : 2 ≤ n)
-    (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1) :
+lemma br_cutoffPhi_strictAntiOn (M : Market) {rL rH : ℝ} (n : ℕ) (hn : 2 ≤ n)
+    (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (haH : M.a < rH) (hrH1 : rH < 1) :
     StrictAntiOn (br_cutoffPhi M rL rH n) (Icc rH 1) := by
   intro w₁ hw₁ w₂ hw₂ hw12
   have hn1 : 1 ≤ n - 1 := by omega
-  have hmem : ∀ w ∈ Icc rH 1, w ∈ Icc M.a 1 := fun w hw => ⟨by rw [ha]; linarith [hrL0, hrLH, hw.1], hw.2⟩
+  have hmem : ∀ w ∈ Icc rH 1, w ∈ Icc M.a 1 := fun w hw => ⟨by linarith [haH, hw.1], hw.2⟩
   have hF12 : M.F w₁ < M.F w₂ := M.F_strictMonoOn (hmem w₁ hw₁) (hmem w₂ hw₂) hw12
   have hA12 : br_Ah M w₁ < br_Ah M w₂ := by unfold br_Ah; linarith
   have hA1_pos : 0 < br_Ah M w₁ := by
@@ -5214,13 +5416,13 @@ lemma br_cutoffPhi_strictAntiOn (M : Market) (ha : M.a = 0) {rL rH : ℝ} (n : �
   set G₁ : ℝ → ℝ := fun v => (1 - M.F w₁) / 2 + M.F v
   set G₂ : ℝ → ℝ := fun v => (1 - M.F w₂) / 2 + M.F v
   have hG1c : ContinuousOn (fun v => G₁ v ^ (n - 1)) (Icc rL w₁) := by
-    have hFc : ContinuousOn M.F (Icc rL w₁) := M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hrL0) hw₁.2)
+    have hFc : ContinuousOn M.F (Icc rL w₁) := (br_F_continuousOn_zero_one M).mono (Icc_subset_Icc hrL0 hw₁.2)
     exact (continuousOn_const.add hFc).pow _
   have hG2c : ContinuousOn (fun v => G₂ v ^ (n - 1)) (Icc rL w₂) := by
-    have hFc : ContinuousOn M.F (Icc rL w₂) := M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hrL0) hw₂.2)
+    have hFc : ContinuousOn M.F (Icc rL w₂) := (br_F_continuousOn_zero_one M).mono (Icc_subset_Icc hrL0 hw₂.2)
     exact (continuousOn_const.add hFc).pow _
   have hG2_nn : ∀ v ∈ Icc rL w₂, 0 ≤ G₂ v := fun v hv => by
-    have h1 := (M.F_mem_Icc ⟨by rw [ha]; linarith [hrL0, hv.1], le_trans hv.2 hw₂.2⟩).1
+    have h1 := (br_F_mem_Icc_zero_one M ⟨by linarith [hrL0, hv.1], le_trans hv.2 hw₂.2⟩).1
     have h2 := (M.F_mem_Icc (hmem w₂ hw₂)).2
     dsimp [G₂]; linarith
   have hrLw1 : rL ≤ w₁ := le_trans hrLH.le hw₁.1
@@ -5241,14 +5443,14 @@ lemma br_cutoffPhi_strictAntiOn (M : Market) (ha : M.a = 0) {rL rH : ℝ} (n : �
         (continuousOn_const.sub (hG2c.mono (Icc_subset_Icc hrLw1 le_rfl)))
       · intro v hv
         have hFv : M.F v ≤ M.F w₂ :=
-          M.F_strictMonoOn.monotoneOn ⟨by rw [ha]; linarith [hrL0, hrLH, hw₁.1, hv.1.le], le_trans hv.2 hw₂.2⟩ (hmem w₂ hw₂) hv.2
+          M.F_strictMonoOn.monotoneOn ⟨by linarith [haH, hw₁.1, hv.1.le], le_trans hv.2 hw₂.2⟩ (hmem w₂ hw₂) hv.2
         have hle : G₂ v ≤ br_Ah M w₂ := by unfold br_Ah; dsimp [G₂]; linarith
         simp only [Pi.sub_apply]
         linarith [pow_le_pow_left₀ (hG2_nn v ⟨by linarith [hrLw1, hv.1], hv.2⟩) hle (n - 1)]
       · let vm := (w₁ + w₂) / 2
         refine ⟨vm, ⟨by dsimp [vm]; linarith, by dsimp [vm]; linarith⟩, ?_⟩
         have hFlt : M.F vm < M.F w₂ :=
-          M.F_strictMonoOn ⟨by rw [ha]; dsimp [vm]; linarith [hrL0, hrLH, hw₁.1, hw12], by dsimp [vm]; linarith [hw₂.2, hw12]⟩
+          M.F_strictMonoOn ⟨by dsimp [vm]; linarith [haH, hw₁.1, hw12], by dsimp [vm]; linarith [hw₂.2, hw12]⟩
             (hmem w₂ hw₂) (by dsimp [vm]; linarith)
         have hlt : G₂ vm < br_Ah M w₂ := by unfold br_Ah; dsimp [G₂]; linarith
         have hplt : G₂ vm ^ (n - 1) < br_Ah M w₂ ^ (n - 1) :=
@@ -5267,12 +5469,12 @@ lemma br_cutoffPhi_strictAntiOn (M : Market) (ha : M.a = 0) {rL rH : ℝ} (n : �
   rw [hsplit]
   linarith
 
-lemma br_cutoffPhi_continuousOn (M : Market) (ha : M.a = 0) {rL rH : ℝ} (n : ℕ) (hn : 2 ≤ n)
+lemma br_cutoffPhi_continuousOn (M : Market) {rL rH : ℝ} (n : ℕ) (hn : 2 ≤ n)
     (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1) :
     ContinuousOn (br_cutoffPhi M rL rH n) (Icc rH 1) := by
   unfold br_cutoffPhi
   have hF_sub : ContinuousOn M.F (Icc rH 1) :=
-    M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; linarith) le_rfl)
+    (br_F_continuousOn_zero_one M).mono (Icc_subset_Icc (by linarith) le_rfl)
   have hR : ContinuousOn (fun w => (w - rH) * br_Ah M w ^ (n - 1)) (Icc rH 1) :=
     (continuousOn_id.sub continuousOn_const).mul (((continuousOn_const.add hF_sub).div_const 2).pow _)
   refine ContinuousOn.sub ?_ hR
@@ -5287,7 +5489,7 @@ lemma br_cutoffPhi_continuousOn (M : Market) (ha : M.a = 0) {rL rH : ℝ} (n : �
       refine Finset.sum_congr rfl fun k _ => by ring
     simp_rw [hpow]
     have hFc : ContinuousOn M.F (Icc rL w) :=
-      M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hrL0) hw.2)
+      (br_F_continuousOn_zero_one M).mono (Icc_subset_Icc hrL0 hw.2)
     have hsum_int := intervalIntegral_finset_sum_local (Finset.range n)
       (f := fun k v => ((n - 1).choose k : ℝ) * ((1 - M.F w) / 2) ^ (n - 1 - k) * M.F v ^ k)
       (a := rL) (b := w) (fun k _ => by
@@ -5298,7 +5500,7 @@ lemma br_cutoffPhi_continuousOn (M : Market) (ha : M.a = 0) {rL rH : ℝ} (n : �
   refine (continuousOn_finset_sum_local (Finset.range n)
     (f := fun k w => ((n - 1).choose k : ℝ) * ((1 - M.F w) / 2) ^ (n - 1 - k) * (∫ v in rL..w, M.F v ^ k))
     (fun k _ => ?_)).congr hcongr
-  have hFc : ContinuousOn M.F (Icc rL 1) := M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hrL0) le_rfl)
+  have hFc : ContinuousOn M.F (Icc rL 1) := (br_F_continuousOn_zero_one M).mono (Icc_subset_Icc hrL0 le_rfl)
   have hFk : ContinuousOn (fun v => M.F v ^ k) (Icc rL 1) := hFc.pow k
   have hprim : ContinuousOn (fun w => ∫ v in rL..w, M.F v ^ k) (Icc rH 1) :=
     (continuousOn_primitive_Icc (by linarith : rL ≤ 1) hFk).mono (Icc_subset_Icc hrLH.le le_rfl)
@@ -5311,13 +5513,14 @@ open scoped Classical in
 noncomputable def asymW (M : Market) (r_L r_H : ℕ → ℝ) (n : ℕ) : ℝ :=
   if h : ∃ w ∈ Ioo (r_H n) 1, br_cutoffPhi M (r_L n) (r_H n) n w = 0 then h.choose else r_H n
 
-/-- **Theorem 4 (Part 1 — Indifference Cutoff Existence and Asymptotics)**:
-For `m = 2`, `a = 0`, and sequences `r_L n → rL`, `r_H n → rH` with `0 ≤ rL < rH < 1`,
-for all sufficiently large `n`, there exists a unique interior cutoff `w_n ∈ (r_H n, 1)` solving
+/-- **Theorem 5 (Part 1 — Indifference Cutoff Existence and Asymptotics)**:
+For `m = 2`, `0 ≤ a < 1`, and sequences `r_L n → rL`, `r_H n → rH` with `0 ≤ rL < rH < 1`
+and `M.a < rH`, for all sufficiently large `n`, there exists a unique interior cutoff
+`w_n ∈ (r_H n, 1)` solving
 `∫_{r_L n}^{w_n} ((1 - F w_n)/2 + F v)^(n-1) dv = (w_n - r_H n) * A(w_n)^(n-1)`,
 with `w_n → rH` and `w_n - r_H n = (1 - q_{w_n}) / (n * f(rH)) + o(1/n)`. -/
-theorem theorem4_cutoff_asymptotics (M : Market) (hm : M.m = 2) (ha : M.a = 0)
-    {r_L r_H : ℕ → ℝ} {rL rH : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1)
+theorem theorem4_cutoff_asymptotics (M : Market) (hm : M.m = 2)
+    {r_L r_H : ℕ → ℝ} {rL rH : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (haH : M.a < rH) (hrH1 : rH < 1)
     (hL_lim : Tendsto r_L atTop (nhds rL)) (hH_lim : Tendsto r_H atTop (nhds rH))
     (hL_nn : ∀ᶠ n in atTop, 0 ≤ r_L n) :
     (∀ᶠ n : ℕ in atTop,
@@ -5330,102 +5533,171 @@ theorem theorem4_cutoff_asymptotics (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       (n : ℝ) * ((asymW M r_L r_H n - r_H n) - (1 - (1 - M.F (asymW M r_L r_H n)) / 2) / ((n : ℝ) * M.f rH)))
       atTop (nhds 0) := by
   obtain ⟨fmin, hfmin, hf_lo⟩ := M.exists_f_min
-  have hfH : 0 < M.f rH := M.hf_pos rH ⟨by rw [ha]; linarith, hrH1.le⟩
-  have hord : ∀ᶠ n : ℕ in atTop, r_L n < r_H n ∧ r_H n < (rH + 1) / 2 ∧ r_L n ≤ (rL + rH) / 2 := by
+  have hfH : 0 < M.f rH := M.hf_pos rH ⟨haH.le, hrH1.le⟩
+  set mid_a : ℝ := (M.a + rH) / 2
+  have hmid_a_gt : M.a < mid_a := by dsimp [mid_a]; linarith
+  have hmid_a_lt : mid_a < rH := by dsimp [mid_a]; linarith
+  set cF : ℝ := M.F mid_a
+  have hcF_pos : 0 < cF := by
+    dsimp [cF]; rw [← M.hF_a]
+    exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨hmid_a_gt.le, by linarith⟩ hmid_a_gt
+  have hcF_le1 : cF ≤ 1 := (M.F_mem_Icc ⟨hmid_a_gt.le, by linarith⟩).2
+  have hord : ∀ᶠ n : ℕ in atTop, r_L n < r_H n ∧ r_H n < (rH + 1) / 2 ∧ r_L n ≤ (rL + rH) / 2 ∧ mid_a < r_H n := by
     have d1 := Metric.tendsto_nhds.mp hL_lim ((rH - rL) / 4) (by linarith)
-    have d2 := Metric.tendsto_nhds.mp hH_lim (min ((rH - rL) / 4) ((1 - rH) / 2)) (lt_min (by linarith) (by linarith))
+    have d2 := Metric.tendsto_nhds.mp hH_lim (min (min ((rH - rL) / 4) ((1 - rH) / 2)) ((rH - M.a) / 2))
+      (lt_min (lt_min (by linarith) (by linarith)) (by linarith))
     filter_upwards [d1, d2] with n h1 h2
     rw [Real.dist_eq, abs_lt] at h1 h2
-    have h2a : |r_H n - rH| < (rH - rL) / 4 := by rw [abs_lt]; exact ⟨lt_of_le_of_lt (neg_le_neg (min_le_left _ _)) h2.1, lt_of_lt_of_le h2.2 (min_le_left _ _)⟩
-    have h2b : |r_H n - rH| < (1 - rH) / 2 := by rw [abs_lt]; exact ⟨lt_of_le_of_lt (neg_le_neg (min_le_right _ _)) h2.1, lt_of_lt_of_le h2.2 (min_le_right _ _)⟩
-    rw [abs_lt] at h2a h2b
-    exact ⟨by linarith, by linarith, by linarith⟩
-  have hlarge : ∀ᶠ n : ℕ in atTop, 1 / ((n : ℝ) * fmin) < (1 - rH) / 2 := by
-    have h0 : Tendsto (fun n : ℕ => 1 / ((n : ℝ) * fmin)) atTop (nhds 0) := by
+    have h2a : |r_H n - rH| < (rH - rL) / 4 := by
+      rw [abs_lt]; exact ⟨lt_of_le_of_lt (neg_le_neg ((min_le_left _ _).trans (min_le_left _ _))) h2.1,
+        lt_of_lt_of_le h2.2 ((min_le_left _ _).trans (min_le_left _ _))⟩
+    have h2b : |r_H n - rH| < (1 - rH) / 2 := by
+      rw [abs_lt]; exact ⟨lt_of_le_of_lt (neg_le_neg ((min_le_left _ _).trans (min_le_right _ _))) h2.1,
+        lt_of_lt_of_le h2.2 ((min_le_left _ _).trans (min_le_right _ _))⟩
+    have h2c : |r_H n - rH| < (rH - M.a) / 2 := by
+      rw [abs_lt]; exact ⟨lt_of_le_of_lt (neg_le_neg (min_le_right _ _)) h2.1,
+        lt_of_lt_of_le h2.2 (min_le_right _ _)⟩
+    rw [abs_lt] at h2a h2b h2c
+    exact ⟨by linarith, by linarith, by linarith, by dsimp [mid_a]; linarith⟩
+  have herr0 : Tendsto (fun n : ℕ => (1 - cF) ^ (n - 1) + 1 / ((n : ℝ) * fmin)) atTop (nhds 0) := by
+    have h1 : Tendsto (fun n : ℕ => (1 - cF) ^ n) atTop (nhds 0) :=
+      tendsto_pow_atTop_nhds_zero_of_lt_one (by linarith) (by linarith)
+    have h1' : Tendsto (fun n : ℕ => (1 - cF) ^ (n - 1)) atTop (nhds 0) :=
+      h1.comp (tendsto_sub_atTop_nat 1)
+    have h2 : Tendsto (fun n : ℕ => 1 / ((n : ℝ) * fmin)) atTop (nhds 0) := by
       have := tendsto_const_nhds (x := (1 : ℝ)).div_atTop
         (tendsto_natCast_atTop_atTop.atTop_mul_const hfmin)
       simpa using this
-    exact h0.eventually (Iio_mem_nhds (by linarith))
+    simpa using h1'.add h2
+  have hlarge : ∀ᶠ n : ℕ in atTop, (1 - cF) ^ (n - 1) + 1 / ((n : ℝ) * fmin) < (1 - rH) / 2 :=
+    herr0.eventually (Iio_mem_nhds (by linarith))
   have hex_ev : ∀ᶠ n : ℕ in atTop,
       asymW M r_L r_H n ∈ Ioo (r_H n) 1 ∧
       (∀ w ∈ Ioo (r_H n) 1, br_cutoffPhi M (r_L n) (r_H n) n w = 0 → w = asymW M r_L r_H n) ∧
       br_cutoffPhi M (r_L n) (r_H n) n (asymW M r_L r_H n) = 0 ∧
-      asymW M r_L r_H n - r_H n ≤ 1 / ((n : ℝ) * fmin) := by
+      asymW M r_L r_H n - r_H n ≤ (1 - cF) ^ (n - 1) + 1 / ((n : ℝ) * fmin) := by
     filter_upwards [eventually_ge_atTop 2, hL_nn, hord, hlarge] with n hn hLn ho hl
     have hrH1' : r_H n < 1 := by linarith [ho.2.1]
+    have haH' : M.a < r_H n := lt_trans hmid_a_gt ho.2.2.2
     have hPhi_pos : 0 < br_cutoffPhi M (r_L n) (r_H n) n (r_H n) := by
       unfold br_cutoffPhi; rw [sub_self, zero_mul, sub_zero]
       have hFc : ContinuousOn M.F (Icc (r_L n) (r_H n)) :=
-        M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hLn) hrH1'.le)
+        (br_F_continuousOn_zero_one M).mono (Icc_subset_Icc hLn hrH1'.le)
       have hGcont : ContinuousOn (fun v => ((1 - M.F (r_H n)) / 2 + M.F v) ^ (n - 1)) (Icc (r_L n) (r_H n)) :=
         (continuousOn_const.add hFc).pow _
       apply intervalIntegral.integral_pos ho.1 hGcont
       · intro v hv
-        have hF1 := (M.F_mem_Icc ⟨by rw [ha]; linarith [hLn, hv.1], le_trans hv.2 hrH1'.le⟩).1
-        have hF2 := (M.F_mem_Icc ⟨by rw [ha]; linarith [hLn, ho.1], hrH1'.le⟩).2
+        have hF1 := (br_F_mem_Icc_zero_one M ⟨by linarith [hLn, hv.1], le_trans hv.2 hrH1'.le⟩).1
+        have hF2 := (M.F_mem_Icc ⟨haH'.le, hrH1'.le⟩).2
         exact pow_nonneg (by linarith) _
       · let vm := (r_L n + r_H n) / 2
         refine ⟨vm, ⟨by dsimp [vm]; linarith [ho.1], by dsimp [vm]; linarith [ho.1]⟩, ?_⟩
-        have hvm_mem : vm ∈ Icc M.a 1 := ⟨by rw [ha]; dsimp [vm]; linarith [hLn, ho.1], by dsimp [vm]; linarith [ho.1, hrH1']⟩
-        have hF1 := (M.F_mem_Icc hvm_mem).1
+        have hF1 := (br_F_mem_Icc_zero_one M (v := vm) ⟨by dsimp [vm]; linarith [hLn, ho.1], by dsimp [vm]; linarith [ho.1, hrH1']⟩).1
         have hF2 : M.F (r_H n) < 1 := by
-          rw [← M.hF_1]; exact M.F_strictMonoOn ⟨by rw [ha]; linarith [hLn, ho.1], hrH1'.le⟩ (right_mem_Icc.mpr M.ha1.le) hrH1'
+          rw [← M.hF_1]; exact M.F_strictMonoOn ⟨haH'.le, hrH1'.le⟩ (right_mem_Icc.mpr M.ha1.le) hrH1'
         exact pow_pos (by linarith) _
     have hInt_bound : ∀ w ∈ Icc (r_H n) 1,
-        ∫ v in r_L n..w, ((1 - M.F w) / 2 + M.F v) ^ (n - 1) ≤ br_Ah M w ^ n / ((n : ℝ) * fmin) := by
+        ∫ v in r_L n..w, ((1 - M.F w) / 2 + M.F v) ^ (n - 1) ≤
+          br_Ah M w ^ (n - 1) * ((1 - cF) ^ (n - 1) + 1 / ((n : ℝ) * fmin)) := by
       intro w hw
       set G : ℝ → ℝ := fun v => (1 - M.F w) / 2 + M.F v
-      have hFc : ContinuousOn M.F (Icc (r_L n) w) :=
-        M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hLn) hw.2)
-      have hfc : ContinuousOn M.f (Icc (r_L n) w) :=
-        M.hf_cont.mono (Icc_subset_Icc (by rw [ha]; exact hLn) hw.2)
-      have hGc : ContinuousOn G (Icc (r_L n) w) := continuousOn_const.add hFc
-      have hGnn : ∀ v ∈ Icc (r_L n) w, 0 ≤ G v := fun v hv => by
-        have h1 := (M.F_mem_Icc ⟨by rw [ha]; linarith [hLn, hv.1], le_trans hv.2 hw.2⟩).1
-        have h2 := (M.F_mem_Icc ⟨by rw [ha]; linarith [hLn, ho.1, hw.1], hw.2⟩).2
-        dsimp [G]; linarith
-      have hnR : (0 : ℝ) < (n : ℝ) := by positivity
-      have hFTC : ∫ v in r_L n..w, G v ^ (n - 1) * M.f v = (G w ^ n - G (r_L n) ^ n) / (n : ℝ) := by
-        have hd : ∀ v ∈ Ioo (r_L n) w, HasDerivAt (fun v => G v ^ n / (n : ℝ)) (G v ^ (n - 1) * M.f v) v := by
+      set uL : ℝ := max (r_L n) M.a
+      have huL_ge_rL : r_L n ≤ uL := le_max_left _ _
+      have huL_ge_a : M.a ≤ uL := le_max_right _ _
+      have huL_le_w : uL ≤ w := max_le (le_trans ho.1.le hw.1) (le_trans haH'.le hw.1)
+      have hFc_all : ContinuousOn M.F (Icc (r_L n) w) :=
+        (br_F_continuousOn_zero_one M).mono (Icc_subset_Icc hLn hw.2)
+      have hGc_all : ContinuousOn G (Icc (r_L n) w) := continuousOn_const.add hFc_all
+      have hGk_all : ContinuousOn (fun v => G v ^ (n - 1)) (Icc (r_L n) w) := hGc_all.pow (n - 1)
+      have hsplit : ∫ v in r_L n..w, G v ^ (n - 1) =
+          (∫ v in r_L n..uL, G v ^ (n - 1)) + ∫ v in uL..w, G v ^ (n - 1) :=
+        (intervalIntegral.integral_add_adjacent_intervals
+          ((hGk_all.mono (by rw [uIcc_of_le huL_ge_rL]; exact Icc_subset_Icc le_rfl huL_le_w)).intervalIntegrable)
+          ((hGk_all.mono (by rw [uIcc_of_le huL_le_w]; exact Icc_subset_Icc huL_ge_rL le_rfl)).intervalIntegrable)).symm
+      -- Part A: [r_L n, uL] where M.F v = 0
+      have hFw_ge_cF : cF ≤ M.F w :=
+        M.F_strictMonoOn.monotoneOn ⟨hmid_a_gt.le, by linarith⟩ ⟨le_trans haH'.le hw.1, hw.2⟩
+          (le_trans ho.2.2.2.le hw.1)
+      have hFw_mem := M.F_mem_Icc ⟨le_trans haH'.le hw.1, hw.2⟩
+      have hAw_pos : 0 < br_Ah M w := by unfold br_Ah; linarith [hFw_mem.1]
+      have hAw_le1 : br_Ah M w ≤ 1 := by unfold br_Ah; linarith [hFw_mem.2]
+      have hpartA : ∫ v in r_L n..uL, G v ^ (n - 1) ≤ br_Ah M w ^ (n - 1) * (1 - cF) ^ (n - 1) := by
+        by_cases hLa : r_L n ≤ M.a
+        · have huL_eq : uL = M.a := max_eq_right hLa
+          rw [huL_eq]
+          have hcongr : ∫ v in r_L n..M.a, G v ^ (n - 1) = ∫ _ in r_L n..M.a, ((1 - M.F w) / 2) ^ (n - 1) := by
+            apply intervalIntegral.integral_congr
+            intro v hv; rw [uIcc_of_le hLa] at hv
+            dsimp [G]; rw [M.hF_below v hv.2, add_zero]
+          rw [hcongr, intervalIntegral.integral_const, smul_eq_mul]
+          have h1 : (1 - M.F w) / 2 ≤ br_Ah M w * (1 - cF) := by
+            unfold br_Ah; nlinarith [hFw_ge_cF, hFw_mem.1, hFw_mem.2]
+          have hpow : ((1 - M.F w) / 2) ^ (n - 1) ≤ (br_Ah M w * (1 - cF)) ^ (n - 1) :=
+            pow_le_pow_left₀ (by linarith [hFw_mem.2]) h1 (n - 1)
+          rw [mul_pow] at hpow
+          have hlen : M.a - r_L n ≤ 1 := by linarith [M.ha1, hLn]
+          exact le_trans (mul_le_of_le_one_left (pow_nonneg (by linarith [hFw_mem.2]) _) hlen) hpow
+        · push Not at hLa
+          have huL_eq : uL = r_L n := max_eq_left hLa.le
+          rw [huL_eq, intervalIntegral.integral_same]
+          exact mul_nonneg (pow_nonneg hAw_pos.le _) (pow_nonneg (by linarith) _)
+      -- Part B: [uL, w] ⊆ [M.a, 1] via FTC
+      have hpartB : ∫ v in uL..w, G v ^ (n - 1) ≤ br_Ah M w ^ (n - 1) * (1 / ((n : ℝ) * fmin)) := by
+        have hFc : ContinuousOn M.F (Icc uL w) := M.F_continuousOn.mono (Icc_subset_Icc huL_ge_a hw.2)
+        have hfc : ContinuousOn M.f (Icc uL w) := M.hf_cont.mono (Icc_subset_Icc huL_ge_a hw.2)
+        have hGc : ContinuousOn G (Icc uL w) := continuousOn_const.add hFc
+        have hGnn : ∀ v ∈ Icc uL w, 0 ≤ G v := fun v hv => by
+          have h1 := (M.F_mem_Icc ⟨le_trans huL_ge_a hv.1, le_trans hv.2 hw.2⟩).1
+          dsimp [G]; linarith [hFw_mem.2]
+        have hnR : (0 : ℝ) < (n : ℝ) := by positivity
+        have hFTC : ∫ v in uL..w, G v ^ (n - 1) * M.f v = (G w ^ n - G uL ^ n) / (n : ℝ) := by
+          have hd : ∀ v ∈ Ioo uL w, HasDerivAt (fun v => G v ^ n / (n : ℝ)) (G v ^ (n - 1) * M.f v) v := by
+            intro v hv
+            have hv' : v ∈ Ioo M.a 1 := ⟨lt_of_le_of_lt huL_ge_a hv.1, lt_of_lt_of_le hv.2 hw.2⟩
+            have hGd : HasDerivAt G (M.f v) v := (M.hF_deriv_open v hv').const_add _
+            have h := (hGd.pow n).div_const (n : ℝ)
+            convert h using 1; field_simp [hnR.ne']
+          have hGn : ContinuousOn (fun v => G v ^ n / (n : ℝ)) (Icc uL w) := (hGc.pow n).div_const _
+          have hGk : ContinuousOn (fun v => G v ^ (n - 1) * M.f v) (Icc uL w) := (hGc.pow (n - 1)).mul hfc
+          rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le huL_le_w hGn hd
+            (hGk.mono (by rw [uIcc_of_le huL_le_w])).intervalIntegrable]
+          ring
+        have hGk : ContinuousOn (fun v => G v ^ (n - 1)) (Icc uL w) := hGc.pow (n - 1)
+        have hle : ∫ v in uL..w, G v ^ (n - 1) ≤ ∫ v in uL..w, G v ^ (n - 1) * M.f v / fmin := by
+          apply intervalIntegral.integral_mono_on huL_le_w
+            ((hGk.mono (by rw [uIcc_of_le huL_le_w])).intervalIntegrable)
+            (((hGk.mul hfc).div_const _).mono (by rw [uIcc_of_le huL_le_w])).intervalIntegrable
           intro v hv
-          have hv' : v ∈ Ioo M.a 1 := ⟨by rw [ha]; linarith [hLn, hv.1], lt_of_lt_of_le hv.2 hw.2⟩
-          have hGd : HasDerivAt G (M.f v) v := (M.hF_deriv_open v hv').const_add _
-          have h := (hGd.pow n).div_const (n : ℝ)
-          convert h using 1; field_simp [hnR.ne']
-        have hGn : ContinuousOn (fun v => G v ^ n / (n : ℝ)) (Icc (r_L n) w) := (hGc.pow n).div_const _
-        have hGk : ContinuousOn (fun v => G v ^ (n - 1) * M.f v) (Icc (r_L n) w) := (hGc.pow (n - 1)).mul hfc
-        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (by linarith [ho.1, hw.1]) hGn hd
-          (hGk.mono (by rw [uIcc_of_le (by linarith [ho.1, hw.1])])).intervalIntegrable]
-        ring
-      have hGk : ContinuousOn (fun v => G v ^ (n - 1)) (Icc (r_L n) w) := hGc.pow (n - 1)
-      have hle : ∫ v in r_L n..w, G v ^ (n - 1) ≤ ∫ v in r_L n..w, G v ^ (n - 1) * M.f v / fmin := by
-        apply intervalIntegral.integral_mono_on (by linarith [ho.1, hw.1])
-          ((hGk.mono (by rw [uIcc_of_le (by linarith [ho.1, hw.1])])).intervalIntegrable)
-          (((hGk.mul hfc).div_const _).mono (by rw [uIcc_of_le (by linarith [ho.1, hw.1])])).intervalIntegrable
-        intro v hv
-        have h0 : 0 ≤ G v ^ (n - 1) := pow_nonneg (hGnn v hv) _
-        have hfv : fmin ≤ M.f v := hf_lo v ⟨by rw [ha]; linarith [hLn, hv.1], le_trans hv.2 hw.2⟩
-        have h1 : 1 ≤ M.f v / fmin := (one_le_div hfmin).mpr hfv
-        calc G v ^ (n - 1) = G v ^ (n - 1) * 1 := (mul_one _).symm
-          _ ≤ G v ^ (n - 1) * (M.f v / fmin) := mul_le_mul_of_nonneg_left h1 h0
-          _ = G v ^ (n - 1) * M.f v / fmin := by ring
-      rw [intervalIntegral.integral_div, hFTC] at hle
-      have hGw : G w = br_Ah M w := by dsimp [G]; unfold br_Ah; ring
-      have hGrL_nn : 0 ≤ G (r_L n) ^ n := pow_nonneg (hGnn (r_L n) ⟨le_rfl, by linarith [ho.1, hw.1]⟩) _
-      rw [hGw] at hle
-      calc _ ≤ (br_Ah M w ^ n - G (r_L n) ^ n) / (n : ℝ) / fmin := hle
-        _ ≤ br_Ah M w ^ n / (n : ℝ) / fmin := by
-            apply div_le_div_of_nonneg_right _ hfmin.le
-            apply div_le_div_of_nonneg_right (by linarith) hnR.le
-        _ = br_Ah M w ^ n / ((n : ℝ) * fmin) := by rw [div_div]
+          have h0 : 0 ≤ G v ^ (n - 1) := pow_nonneg (hGnn v hv) _
+          have hfv : fmin ≤ M.f v := hf_lo v ⟨le_trans huL_ge_a hv.1, le_trans hv.2 hw.2⟩
+          have h1 : 1 ≤ M.f v / fmin := (one_le_div hfmin).mpr hfv
+          calc G v ^ (n - 1) = G v ^ (n - 1) * 1 := (mul_one _).symm
+            _ ≤ G v ^ (n - 1) * (M.f v / fmin) := mul_le_mul_of_nonneg_left h1 h0
+            _ = G v ^ (n - 1) * M.f v / fmin := by ring
+        rw [intervalIntegral.integral_div, hFTC] at hle
+        have hGw : G w = br_Ah M w := by dsimp [G]; unfold br_Ah; ring
+        have hGuL_nn : 0 ≤ G uL ^ n := pow_nonneg (hGnn uL ⟨le_rfl, huL_le_w⟩) _
+        rw [hGw] at hle
+        have hpow : br_Ah M w ^ n = br_Ah M w ^ (n - 1) * br_Ah M w := by
+          rw [← pow_succ, Nat.sub_add_cancel (by omega)]
+        calc ∫ v in uL..w, G v ^ (n - 1)
+            ≤ (br_Ah M w ^ n - G uL ^ n) / (n : ℝ) / fmin := hle
+          _ ≤ br_Ah M w ^ n / (n : ℝ) / fmin := by
+              apply div_le_div_of_nonneg_right _ hfmin.le
+              apply div_le_div_of_nonneg_right (by linarith) hnR.le
+          _ = br_Ah M w ^ (n - 1) * (br_Ah M w / ((n : ℝ) * fmin)) := by rw [div_div, hpow]; ring
+          _ ≤ br_Ah M w ^ (n - 1) * (1 / ((n : ℝ) * fmin)) :=
+              mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hAw_le1 (by positivity))
+                (pow_pos hAw_pos _).le
+      rw [hsplit]; linarith
     have hPhi_neg : br_cutoffPhi M (r_L n) (r_H n) n 1 < 0 := by
       unfold br_cutoffPhi
       have h1 := hInt_bound 1 (right_mem_Icc.mpr hrH1'.le)
       have hA1 : br_Ah M 1 = 1 := by unfold br_Ah; rw [M.hF_1]; ring
-      rw [hA1, one_pow] at h1
+      rw [hA1, one_pow, one_mul] at h1
       rw [hA1, one_pow, mul_one]
       linarith [ho.2.1, hl]
-    have hcont := br_cutoffPhi_continuousOn M ha n hn hLn ho.1 hrH1'
+    have hcont := br_cutoffPhi_continuousOn M n hn hLn ho.1 hrH1'
     obtain ⟨w, hw_cc, hw_zero⟩ := intermediate_value_Icc' hrH1'.le hcont ⟨hPhi_neg.le, hPhi_pos.le⟩
     have hw_oo : w ∈ Ioo (r_H n) 1 := by
       refine ⟨lt_of_le_of_ne hw_cc.1 ?_, lt_of_le_of_ne hw_cc.2 ?_⟩
@@ -5436,36 +5708,22 @@ theorem theorem4_cutoff_asymptotics (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       unfold asymW; simp only [hex, ↓reduceDIte]; exact hex.choose_spec.1
     have hasym_zero : br_cutoffPhi M (r_L n) (r_H n) n (asymW M r_L r_H n) = 0 := by
       unfold asymW; simp only [hex, ↓reduceDIte]; exact hex.choose_spec.2
-    have hanti := br_cutoffPhi_strictAntiOn M ha n hn hLn ho.1 hrH1'
+    have hanti := br_cutoffPhi_strictAntiOn M n hn hLn ho.1 haH' hrH1'
     have huniq : ∀ w' ∈ Ioo (r_H n) 1, br_cutoffPhi M (r_L n) (r_H n) n w' = 0 → w' = asymW M r_L r_H n :=
       fun w' hw' h0 => hanti.injOn (Ioo_subset_Icc_self hw') (Ioo_subset_Icc_self hasym_mem) (h0.trans hasym_zero.symm)
-    have hgap : asymW M r_L r_H n - r_H n ≤ 1 / ((n : ℝ) * fmin) := by
+    have hgap : asymW M r_L r_H n - r_H n ≤ (1 - cF) ^ (n - 1) + 1 / ((n : ℝ) * fmin) := by
       have hb := hInt_bound (asymW M r_L r_H n) (Ioo_subset_Icc_self hasym_mem)
       unfold br_cutoffPhi at hasym_zero
       have hAw_pos : 0 < br_Ah M (asymW M r_L r_H n) := by
-        unfold br_Ah; have := (M.F_mem_Icc ⟨by rw [ha]; linarith [hLn, ho.1, hasym_mem.1], hasym_mem.2.le⟩).1; linarith
-      have hAw_le1 : br_Ah M (asymW M r_L r_H n) ≤ 1 := by
-        unfold br_Ah; have := (M.F_mem_Icc ⟨by rw [ha]; linarith [hLn, ho.1, hasym_mem.1], hasym_mem.2.le⟩).2; linarith
-      have hpow : br_Ah M (asymW M r_L r_H n) ^ n =
-          br_Ah M (asymW M r_L r_H n) ^ (n - 1) * br_Ah M (asymW M r_L r_H n) := by
-        rw [← pow_succ, Nat.sub_add_cancel (by omega)]
+        unfold br_Ah; have := (M.F_mem_Icc ⟨le_trans haH'.le hasym_mem.1.le, hasym_mem.2.le⟩).1; linarith
       have hle2 : (asymW M r_L r_H n - r_H n) * br_Ah M (asymW M r_L r_H n) ^ (n - 1) ≤
-          br_Ah M (asymW M r_L r_H n) ^ (n - 1) * (1 / ((n : ℝ) * fmin)) := by
-        calc _ = ∫ v in r_L n..asymW M r_L r_H n, ((1 - M.F (asymW M r_L r_H n)) / 2 + M.F v) ^ (n - 1) := by linarith
-          _ ≤ br_Ah M (asymW M r_L r_H n) ^ n / ((n : ℝ) * fmin) := hb
-          _ = br_Ah M (asymW M r_L r_H n) ^ (n - 1) * (br_Ah M (asymW M r_L r_H n) / ((n : ℝ) * fmin)) := by
-              rw [hpow]; ring
-          _ ≤ br_Ah M (asymW M r_L r_H n) ^ (n - 1) * (1 / ((n : ℝ) * fmin)) := by
-              apply mul_le_mul_of_nonneg_left _ (pow_pos hAw_pos _).le
-              exact div_le_div_of_nonneg_right hAw_le1 (by positivity)
+          br_Ah M (asymW M r_L r_H n) ^ (n - 1) * ((1 - cF) ^ (n - 1) + 1 / ((n : ℝ) * fmin)) := by
+        linarith
       exact le_of_mul_le_mul_right (by linarith) (pow_pos hAw_pos (n - 1))
     exact ⟨hasym_mem, huniq, hasym_zero, hgap⟩
   have hw_lim : Tendsto (asymW M r_L r_H) atTop (nhds rH) := by
-    have h0 : Tendsto (fun n : ℕ => 1 / ((n : ℝ) * fmin)) atTop (nhds 0) := by
-      have := tendsto_const_nhds (x := (1 : ℝ)).div_atTop (tendsto_natCast_atTop_atTop.atTop_mul_const hfmin)
-      simpa using this
-    have hhi : Tendsto (fun n : ℕ => r_H n + 1 / ((n : ℝ) * fmin)) atTop (nhds rH) := by
-      simpa using hH_lim.add h0
+    have hhi : Tendsto (fun n : ℕ => r_H n + ((1 - cF) ^ (n - 1) + 1 / ((n : ℝ) * fmin))) atTop (nhds rH) := by
+      simpa using hH_lim.add herr0
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hH_lim hhi ?_ ?_
     · filter_upwards [hex_ev] with n hn using hn.1.1.le
     · filter_upwards [hex_ev] with n hn using by linarith [hn.2.2.2]
@@ -5477,22 +5735,22 @@ theorem theorem4_cutoff_asymptotics (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         atTop (nhds (br_Ah M rH)) := by
       have hFlim : Tendsto (fun n => M.F (asymW M r_L r_H n)) atTop (nhds (M.F rH)) := by
         have hFc : ContinuousAt M.F rH :=
-          M.F_continuousOn.continuousAt (Icc_mem_nhds (by rw [ha]; linarith) hrH1)
+          M.F_continuousOn.continuousAt (Icc_mem_nhds haH hrH1)
         exact hFc.tendsto.comp hw_lim
       have h := ((tendsto_const_nhds (x := (1 : ℝ)).sub hFlim).div_const 2).add (hFlim.const_mul 1)
       convert h using 1; unfold br_Ah; ring
     have hAh_pos : 0 < br_Ah M rH := by
-      unfold br_Ah; have := (M.F_mem_Icc ⟨by rw [ha]; linarith, hrH1.le⟩).1; linarith
-    refine br_P2_limit M ha one_pos (by linarith) hrH1 hAh_pos (show 0 < (rH - rL) / 2 by linarith)
+      unfold br_Ah; have := (M.F_mem_Icc ⟨haH.le, hrH1.le⟩).1; linarith
+    refine br_P2_limit M one_pos haH hrH1 hAh_pos (show 0 < (rH - rL) / 2 by linarith)
       hw_lim hAh_lim ?_ ?_
     · filter_upwards [hL_nn, hord, hex_ev] with n hLn ho he
-      have h1 := (M.F_mem_Icc ⟨by rw [ha]; exact hLn, le_trans (le_trans ho.1.le he.1.1.le) he.1.2.le⟩).1
-      have h2 := (M.F_mem_Icc ⟨by rw [ha]; linarith [hLn, ho.1, he.1.1], he.1.2.le⟩).2
+      have h1 := (br_F_mem_Icc_zero_one M ⟨hLn, le_trans (le_trans ho.1.le he.1.1.le) he.1.2.le⟩).1
+      have h2 := (M.F_mem_Icc ⟨le_trans (lt_trans hmid_a_gt ho.2.2.2).le he.1.1.le, he.1.2.le⟩).2
       exact ⟨hLn, le_trans ho.1.le he.1.1.le, he.1.2.le, by linarith⟩
-    · filter_upwards [hord] with n ho using by linarith [ho.2.2]
+    · filter_upwards [hord] with n ho using by linarith [ho.2.2.1]
   have hAh_lim' : Tendsto (fun n => br_Ah M (asymW M r_L r_H n)) atTop (nhds (br_Ah M rH)) := by
     have hFc : ContinuousAt M.F rH :=
-      M.F_continuousOn.continuousAt (Icc_mem_nhds (by rw [ha]; linarith) hrH1)
+      M.F_continuousOn.continuousAt (Icc_mem_nhds haH hrH1)
     have hFlim := hFc.tendsto.comp hw_lim
     exact (tendsto_const_nhds.add hFlim).div_const 2
   have ho_lim : Tendsto (fun n : ℕ =>
@@ -5506,7 +5764,7 @@ theorem theorem4_cutoff_asymptotics (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     filter_upwards [eventually_ge_atTop 2, hL_nn, hord, hex_ev] with n hn hLn ho he
     have hnR : (n : ℝ) ≠ 0 := by positivity
     have hAw_pos : 0 < br_Ah M (asymW M r_L r_H n) := by
-      unfold br_Ah; have := (M.F_mem_Icc ⟨by rw [ha]; linarith [hLn, ho.1, he.1.1], he.1.2.le⟩).1; linarith
+      unfold br_Ah; have := (M.F_mem_Icc ⟨le_trans (lt_trans hmid_a_gt ho.2.2.2).le he.1.1.le, he.1.2.le⟩).1; linarith
     have heq_A : (1 - M.F (asymW M r_L r_H n)) / 2 + 1 * M.F (asymW M r_L r_H n) = br_Ah M (asymW M r_L r_H n) := by
       unfold br_Ah; ring
     have heq_1q : 1 - (1 - M.F (asymW M r_L r_H n)) / 2 = br_Ah M (asymW M r_L r_H n) := by
@@ -5575,10 +5833,10 @@ open scoped Classical in
 /-- Lower reserve `v_{0,n}` solving eq. (20):
 `∫_{v_0}^{\hat v_n} (q_{0,n} + F v)^(n-1) dv = (\hat v_n - r_{H,n}) * (1 - q_{0,n})^(n-1)`. -/
 noncomputable def asymV0 (M : Market) (r_L r_H : ℕ → ℝ) (u : ℝ) (n : ℕ) : ℝ :=
-  if h : ∃ v0 ∈ Ioo (0 : ℝ) (asymVhat M r_L r_H u n),
+  if h : ∃ v0 ∈ Ioo M.a (asymVhat M r_L r_H u n),
       ∫ v in v0..asymVhat M r_L r_H u n, (asymQ0 M r_L r_H u n + M.F v) ^ (n - 1) =
         (asymVhat M r_L r_H u n - r_H n) * (1 - asymQ0 M r_L r_H u n) ^ (n - 1)
-  then h.choose else 0
+  then h.choose else M.a
 
 /-- Upper pool endpoint `β_n ∈ (v_{2,n}, v_{a,n})`. -/
 noncomputable def asymBeta (M : Market) (r_L r_H : ℕ → ℝ) (u : ℝ) (n : ℕ) : ℝ :=
@@ -5602,8 +5860,8 @@ noncomputable def asymDevVisit (M : Market) (r_L r_H : ℕ → ℝ) (u : ℝ) (n
     (fun v => by split_ifs <;> norm_num)
 
 /-- Convergence `γ_n → γ = -log(sinh u / u)` and `q_{a,n} < q_{0,n} < \hat T_n`. -/
-lemma br_gammaN_tendsto (M : Market) (hm : M.m = 2) (ha : M.a = 0)
-    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1)
+lemma br_gammaN_tendsto (M : Market) (hm : M.m = 2)
+    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (haH : M.a < rH) (hrH1 : rH < 1)
     (hL_lim : Tendsto r_L atTop (nhds rL)) (hH_lim : Tendsto r_H atTop (nhds rH))
     (hL_nn : ∀ᶠ n in atTop, 0 ≤ r_L n) (hu : 0 < u) :
     (∀ᶠ n : ℕ in atTop,
@@ -5612,14 +5870,14 @@ lemma br_gammaN_tendsto (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       (1 - asymQ0 M r_L r_H u n) ^ (n - 1) = asymBarX M r_L r_H u n ∧
       |asymGammaN M r_L r_H u n| < u) ∧
     Tendsto (asymGammaN M r_L r_H u) atTop (nhds (br_gamma u)) := by
-  have hcut := theorem4_cutoff_asymptotics M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn
+  have hcut := theorem4_cutoff_asymptotics M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn
   have hw_lim := hcut.2.1
   have hF_lim : Tendsto (fun n => M.F (asymW M r_L r_H n)) atTop (nhds (M.F rH)) :=
-    (M.F_continuousOn.continuousAt (Icc_mem_nhds (by rw [ha]; linarith) hrH1)).tendsto.comp hw_lim
+    (M.F_continuousOn.continuousAt (Icc_mem_nhds haH hrH1)).tendsto.comp hw_lim
   have hFH_pos : 0 < M.F rH := by
-    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨by rw [ha]; linarith, hrH1.le⟩ (by rw [ha]; linarith)
+    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨haH.le, hrH1.le⟩ haH
   have hFH_lt1 : M.F rH < 1 := by
-    rw [← M.hF_1]; exact M.F_strictMonoOn ⟨by rw [ha]; linarith, hrH1.le⟩ (right_mem_Icc.mpr M.ha1.le) hrH1
+    rw [← M.hF_1]; exact M.F_strictMonoOn ⟨haH.le, hrH1.le⟩ (right_mem_Icc.mpr M.ha1.le) hrH1
   have hqw_lim : Tendsto (asymQw M r_L r_H) atTop (nhds ((1 - M.F rH) / 2)) :=
     (tendsto_const_nhds.sub hF_lim).div_const 2
   have hAn_lim : Tendsto (asymAn M r_L r_H) atTop (nhds (1 - (1 - M.F rH) / 2)) :=
@@ -5781,12 +6039,12 @@ lemma br_gammaN_tendsto (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   field_simp [hn1', hnR]
 
 /-- Helper (Part A1): ordering of `\hat v_n, w_n, v_{2,n}, β_n, v_{a,n}` and convergence to `rH`. -/
-lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
-    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1)
+lemma br_dev_ord (M : Market) (hm : M.m = 2)
+    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (haH : M.a < rH) (hrH1 : rH < 1)
     (hL_lim : Tendsto r_L atTop (nhds rL)) (hH_lim : Tendsto r_H atTop (nhds rH))
     (hL_nn : ∀ᶠ n in atTop, 0 ≤ r_L n) (hu : 0 < u) :
     (∀ᶠ n : ℕ in atTop,
-      0 < asymVhat M r_L r_H u n ∧ asymVhat M r_L r_H u n < asymW M r_L r_H n ∧
+      M.a < asymVhat M r_L r_H u n ∧ asymVhat M r_L r_H u n < asymW M r_L r_H n ∧
       asymW M r_L r_H n < asymV2 M r_L r_H u n ∧ asymV2 M r_L r_H u n < asymVa M r_L r_H u n ∧
       asymVa M r_L r_H u n < 1 ∧
       M.F (asymVa M r_L r_H u n) = 1 - 2 * asymQa M r_L r_H u n ∧
@@ -5796,17 +6054,17 @@ lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     Tendsto (asymVhat M r_L r_H u) atTop (nhds rH) ∧
     Tendsto (asymV2 M r_L r_H u) atTop (nhds rH) ∧
     Tendsto (asymVa M r_L r_H u) atTop (nhds rH) := by
-  have hcut := theorem4_cutoff_asymptotics M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn
-  have hγ := br_gammaN_tendsto M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu
+  have hcut := theorem4_cutoff_asymptotics M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn
+  have hγ := br_gammaN_tendsto M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu
   have hb := br_sinh_div_bounds hu
   have hw_lim := hcut.2.1
   have hF_lim : Tendsto (fun n => M.F (asymW M r_L r_H n)) atTop (nhds (M.F rH)) :=
-    (M.F_continuousOn.continuousAt (Icc_mem_nhds (by rw [ha]; linarith) hrH1)).tendsto.comp hw_lim
+    (M.F_continuousOn.continuousAt (Icc_mem_nhds haH hrH1)).tendsto.comp hw_lim
   have hFH_pos : 0 < M.F rH := by
-    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨by rw [ha]; linarith, hrH1.le⟩ (by rw [ha]; linarith)
+    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨haH.le, hrH1.le⟩ haH
   have hFH_lt1 : M.F rH < 1 := by
-    rw [← M.hF_1]; exact M.F_strictMonoOn ⟨by rw [ha]; linarith, hrH1.le⟩ (right_mem_Icc.mpr M.ha1.le) hrH1
-  have hfH : 0 < M.f rH := M.hf_pos rH ⟨by rw [ha]; linarith, hrH1.le⟩
+    rw [← M.hF_1]; exact M.F_strictMonoOn ⟨haH.le, hrH1.le⟩ (right_mem_Icc.mpr M.ha1.le) hrH1
+  have hfH : 0 < M.f rH := M.hf_pos rH ⟨haH.le, hrH1.le⟩
   have hqw_lim : Tendsto (asymQw M r_L r_H) atTop (nhds ((1 - M.F rH) / 2)) :=
     (tendsto_const_nhds.sub hF_lim).div_const 2
   have hAn_lim : Tendsto (asymAn M r_L r_H) atTop (nhds (1 - (1 - M.F rH) / 2)) :=
@@ -5822,7 +6080,6 @@ lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hqa_lim hThat_lim ?_ ?_
     · filter_upwards [hγ.1] with n hn using hn.2.1.le
     · filter_upwards [hγ.1] with n hn using hn.2.2.1.le
-  -- Convergence of invF arguments to M.F rH ∈ (0, 1)
   have harg_a : Tendsto (fun n => 1 - 2 * asymQa M r_L r_H u n) atTop (nhds (M.F rH)) := by
     have h := tendsto_const_nhds (x := (1 : ℝ)).sub (hqa_lim.const_mul 2)
     convert h using 1; ring
@@ -5834,16 +6091,15 @@ lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     convert h using 1; ring
   have hinv_c : ContinuousAt M.invF (M.F rH) :=
     M.invF_continuousOn.continuousAt (Icc_mem_nhds hFH_pos hFH_lt1)
-  have hinv_rH : M.invF (M.F rH) = rH := M.invF_F ⟨by rw [ha]; linarith, hrH1.le⟩
+  have hinv_rH : M.invF (M.F rH) = rH := M.invF_F ⟨haH.le, hrH1.le⟩
   have hva_lim : Tendsto (asymVa M r_L r_H u) atTop (nhds rH) := by
     unfold asymVa; simpa [hinv_rH, Function.comp_def] using hinv_c.tendsto.comp harg_a
   have hv2_lim : Tendsto (asymV2 M r_L r_H u) atTop (nhds rH) := by
     unfold asymV2; simpa [hinv_rH, Function.comp_def] using hinv_c.tendsto.comp harg_2
   have hvhat_lim : Tendsto (asymVhat M r_L r_H u) atTop (nhds rH) := by
     unfold asymVhat; simpa [hinv_rH, Function.comp_def] using hinv_c.tendsto.comp harg_h
-  -- Ordering 0 < v_hat < w_n < v_2 < v_a < 1 and F values
   have hord1 : ∀ᶠ n : ℕ in atTop,
-      0 < asymVhat M r_L r_H u n ∧ asymVhat M r_L r_H u n < asymW M r_L r_H n ∧
+      M.a < asymVhat M r_L r_H u n ∧ asymVhat M r_L r_H u n < asymW M r_L r_H n ∧
       asymW M r_L r_H n < asymV2 M r_L r_H u n ∧ asymV2 M r_L r_H u n < asymVa M r_L r_H u n ∧
       asymVa M r_L r_H u n < 1 ∧
       M.F (asymVa M r_L r_H u n) = 1 - 2 * asymQa M r_L r_H u n ∧
@@ -5858,8 +6114,8 @@ lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       harg_2.eventually (Ioo_mem_nhds hFH_pos hFH_lt1),
       harg_h.eventually (Ioo_mem_nhds hFH_pos hFH_lt1),
       hAn_lim.eventually (Ioi_mem_nhds (show (1 / 2 : ℝ) < 1 - (1 - M.F rH) / 2 by linarith)),
-      hH_lim.eventually (Ioi_mem_nhds (show (0 : ℝ) < rH by linarith))]
-      with n hn hcn hγn hγp ha_in h2_in hh_in hAn5 hrHpos
+      hH_lim.eventually (Ioi_mem_nhds haH)]
+      with n hn hcn hγn hγp ha_in h2_in hh_in hAn5 hrHa
     have hδpos : 0 < asymDelta M r_L r_H n := div_pos (by linarith) (by positivity)
     have hq0_eq : asymQ0 M r_L r_H u n = asymQw M r_L r_H n + asymGammaN M r_L r_H u n * asymDelta M r_L r_H n := by
       unfold asymGammaN; field_simp [hδpos.ne']; ring
@@ -5873,10 +6129,10 @@ lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       rw [hFw_eq, hq0_eq]; unfold asymQa; nlinarith [hγp.2, hu, hδpos]
     have h3 : 1 - (asymQa M r_L r_H u n + asymQ0 M r_L r_H u n) < 1 - 2 * asymQa M r_L r_H u n := by
       linarith [hγn.2.1]
-    have hvh_pos : 0 < asymVhat M r_L r_H u n := by
-      rw [← ha, ← M.invF_F (left_mem_Icc.mpr M.ha1.le), M.hF_a]
+    have hvh_pos : M.a < asymVhat M r_L r_H u n := by
+      rw [← M.invF_F (left_mem_Icc.mpr M.ha1.le), M.hF_a]
       exact M.invF_strictMonoOn (left_mem_Icc.mpr zero_le_one) (Ioo_subset_Icc_self hh_in) hh_in.1
-    have hw_mem : asymW M r_L r_H n ∈ Icc M.a 1 := ⟨by rw [ha]; linarith [hrHpos, hcn.1.1], hcn.1.2.le⟩
+    have hw_mem : asymW M r_L r_H n ∈ Icc M.a 1 := ⟨by linarith [hrHa, hcn.1.1], hcn.1.2.le⟩
     have hvh_w : asymVhat M r_L r_H u n < asymW M r_L r_H n := by
       rw [← M.invF_F hw_mem]
       exact M.invF_strictMonoOn (Ioo_subset_Icc_self hh_in) (M.F_mem_Icc hw_mem) h1
@@ -5888,14 +6144,13 @@ lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     have hva_lt1 : asymVa M r_L r_H u n < 1 := by
       rw [← M.invF_F (right_mem_Icc.mpr M.ha1.le), M.hF_1]
       exact M.invF_strictMonoOn (Ioo_subset_Icc_self ha_in) (right_mem_Icc.mpr zero_le_one) ha_in.2
-    -- Show β_n ∈ (v_2, v_a)
     have hden : 0 < (1 - asymQa M r_L r_H u n) ^ (n - 1) - asymBarX M r_L r_H u n := by
       rw [← hγn.2.2.2.2.1]
       have : (1 - asymQ0 M r_L r_H u n) ^ (n - 1) < (1 - asymQa M r_L r_H u n) ^ (n - 1) :=
         pow_lt_pow_left₀ (by linarith [hγn.2.1]) (by linarith [hγn.2.2.1, hγn.2.2.2.1]) (by omega)
       linarith
     have hFc : ContinuousOn M.F (Icc (asymV2 M r_L r_H u n) (asymVa M r_L r_H u n)) :=
-      M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; linarith) hva_lt1.le)
+      M.F_continuousOn.mono (Icc_subset_Icc (by linarith) hva_lt1.le)
     have hI_pos : 0 < ∫ v in asymV2 M r_L r_H u n..asymVa M r_L r_H u n,
         ((asymQa M r_L r_H u n + M.F v) ^ (n - 1) - asymBarX M r_L r_H u n) := by
       apply intervalIntegral.integral_pos hv2_va (((continuousOn_const.add hFc).pow _).sub continuousOn_const)
@@ -5903,8 +6158,8 @@ lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         simp only [Pi.sub_apply, Pi.pow_apply, Pi.add_apply]
         rw [← hγn.2.2.2.2.1]
         have hFv : M.F (asymV2 M r_L r_H u n) ≤ M.F v :=
-          M.F_strictMonoOn.monotoneOn ⟨by rw [ha]; linarith, le_trans hv2_va.le hva_lt1.le⟩
-            ⟨by rw [ha]; linarith [hv.1], le_trans hv.2 hva_lt1.le⟩ hv.1.le
+          M.F_strictMonoOn.monotoneOn ⟨by linarith, le_trans hv2_va.le hva_lt1.le⟩
+            ⟨by linarith [hv.1], le_trans hv.2 hva_lt1.le⟩ hv.1.le
         have hlo : 1 - asymQ0 M r_L r_H u n ≤ asymQa M r_L r_H u n + M.F v := by linarith [hFv2]
         linarith [pow_le_pow_left₀ (by linarith [hγn.2.2.1, hγn.2.2.2.1]) hlo (n - 1)]
       · let vm := (asymV2 M r_L r_H u n + asymVa M r_L r_H u n) / 2
@@ -5912,8 +6167,8 @@ lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         simp only [Pi.sub_apply, Pi.pow_apply, Pi.add_apply]
         rw [← hγn.2.2.2.2.1]
         have hFv : M.F (asymV2 M r_L r_H u n) < M.F vm :=
-          M.F_strictMonoOn ⟨by rw [ha]; linarith, le_trans hv2_va.le hva_lt1.le⟩
-            ⟨by rw [ha]; dsimp [vm]; linarith, by dsimp [vm]; linarith⟩ (by dsimp [vm]; linarith)
+          M.F_strictMonoOn ⟨by linarith, le_trans hv2_va.le hva_lt1.le⟩
+            ⟨by dsimp [vm]; linarith, by dsimp [vm]; linarith⟩ (by dsimp [vm]; linarith)
         have hlo : 1 - asymQ0 M r_L r_H u n < asymQa M r_L r_H u n + M.F vm := by linarith [hFv2]
         have hpow : (1 - asymQ0 M r_L r_H u n) ^ (n - 1) < (asymQa M r_L r_H u n + M.F vm) ^ (n - 1) :=
           pow_lt_pow_left₀ hlo (by linarith [hγn.2.2.1, hγn.2.2.2.1]) (by omega)
@@ -5927,20 +6182,20 @@ lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         · intro v hv
           simp only [Pi.sub_apply, Pi.pow_apply, Pi.add_apply]
           have hFv : M.F v ≤ M.F (asymVa M r_L r_H u n) :=
-            M.F_strictMonoOn.monotoneOn ⟨by rw [ha]; linarith [hv.1], le_trans hv.2 hva_lt1.le⟩
-              ⟨by rw [ha]; linarith, hva_lt1.le⟩ hv.2
+            M.F_strictMonoOn.monotoneOn ⟨by linarith [hv.1], le_trans hv.2 hva_lt1.le⟩
+              ⟨by linarith, hva_lt1.le⟩ hv.2
           have hhi : asymQa M r_L r_H u n + M.F v ≤ 1 - asymQa M r_L r_H u n := by linarith [hFva]
           have hnn : 0 ≤ asymQa M r_L r_H u n + M.F v := by
-            have := (M.F_mem_Icc ⟨by rw [ha]; linarith [hv.1], le_trans hv.2 hva_lt1.le⟩).1; linarith [hγn.1]
+            have := (M.F_mem_Icc ⟨by linarith [hv.1], le_trans hv.2 hva_lt1.le⟩).1; linarith [hγn.1]
           linarith [pow_le_pow_left₀ hnn hhi (n - 1)]
         · let vm := (asymV2 M r_L r_H u n + asymVa M r_L r_H u n) / 2
           refine ⟨vm, ⟨by dsimp [vm]; linarith, by dsimp [vm]; linarith⟩, ?_⟩
           simp only [Pi.sub_apply, Pi.pow_apply, Pi.add_apply]
           have hFv : M.F vm < M.F (asymVa M r_L r_H u n) :=
-            M.F_strictMonoOn ⟨by rw [ha]; dsimp [vm]; linarith, by dsimp [vm]; linarith⟩
-              ⟨by rw [ha]; linarith, hva_lt1.le⟩ (by dsimp [vm]; linarith)
+            M.F_strictMonoOn ⟨by dsimp [vm]; linarith, by dsimp [vm]; linarith⟩
+              ⟨by linarith, hva_lt1.le⟩ (by dsimp [vm]; linarith)
           have hhi : asymQa M r_L r_H u n + M.F vm < 1 - asymQa M r_L r_H u n := by linarith [hFva]
-          have hvm_mem : vm ∈ Icc M.a 1 := ⟨by rw [ha]; dsimp [vm]; linarith, by dsimp [vm]; linarith⟩
+          have hvm_mem : vm ∈ Icc M.a 1 := ⟨by dsimp [vm]; linarith, by dsimp [vm]; linarith⟩
           have hnn : 0 ≤ asymQa M r_L r_H u n + M.F vm := by
             have := (M.F_mem_Icc hvm_mem).1; linarith [hγn.1]
           have hpow : (asymQa M r_L r_H u n + M.F vm) ^ (n - 1) < (1 - asymQa M r_L r_H u n) ^ (n - 1) :=
@@ -5968,23 +6223,23 @@ lemma br_dev_ord (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   exact ⟨hord1, hvhat_lim, hv2_lim, hva_lim⟩
 
 /-- Helper (Part A2): `(\hat v_n - r_H n) / δ_n → (1 - u - γ) / f(rH)`. -/
-lemma br_dev_gap_hr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
-    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1)
+lemma br_dev_gap_hr (M : Market) (hm : M.m = 2)
+    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (haH : M.a < rH) (hrH1 : rH < 1)
     (hL_lim : Tendsto r_L atTop (nhds rL)) (hH_lim : Tendsto r_H atTop (nhds rH))
     (hL_nn : ∀ᶠ n in atTop, 0 ≤ r_L n) (hu : 0 < u) :
     Tendsto (fun n : ℕ => (asymVhat M r_L r_H u n - r_H n) / asymDelta M r_L r_H n)
       atTop (nhds ((1 - u - br_gamma u) / M.f rH)) := by
-  have hcut := theorem4_cutoff_asymptotics M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn
-  have hγ := br_gammaN_tendsto M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu
-  have hord := br_dev_ord M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu
+  have hcut := theorem4_cutoff_asymptotics M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn
+  have hγ := br_gammaN_tendsto M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu
+  have hord := br_dev_ord M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu
   have hord1 := hord.1
   have hvhat_lim := hord.2.1
   have hw_lim := hcut.2.1
   have hF_lim : Tendsto (fun n => M.F (asymW M r_L r_H n)) atTop (nhds (M.F rH)) :=
-    (M.F_continuousOn.continuousAt (Icc_mem_nhds (by rw [ha]; linarith) hrH1)).tendsto.comp hw_lim
+    (M.F_continuousOn.continuousAt (Icc_mem_nhds haH hrH1)).tendsto.comp hw_lim
   have hFH_pos : 0 < M.F rH := by
-    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨by rw [ha]; linarith, hrH1.le⟩ (by rw [ha]; linarith)
-  have hfH : 0 < M.f rH := M.hf_pos rH ⟨by rw [ha]; linarith, hrH1.le⟩
+    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨haH.le, hrH1.le⟩ haH
+  have hfH : 0 < M.f rH := M.hf_pos rH ⟨haH.le, hrH1.le⟩
   have hqw_lim : Tendsto (asymQw M r_L r_H) atTop (nhds ((1 - M.F rH) / 2)) :=
     (tendsto_const_nhds.sub hF_lim).div_const 2
   have hAn_lim : Tendsto (asymAn M r_L r_H) atTop (nhds (1 - (1 - M.F rH) / 2)) :=
@@ -5997,7 +6252,7 @@ lemma br_dev_gap_hr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     let ε₁ := min (M.f rH / 2) (ε * M.f rH ^ 2 / (8 * (u + 2)))
     have hε₁ : 0 < ε₁ := lt_min (by positivity) (by positivity)
     have hε₁2 : ε₁ ≤ M.f rH / 2 := min_le_left _ _
-    obtain ⟨δ₁, hδ₁, hfδ⟩ := Metric.continuousWithinAt_iff.mp (M.hf_cont rH ⟨by rw [ha]; linarith, hrH1.le⟩) ε₁ hε₁
+    obtain ⟨δ₁, hδ₁, hfδ⟩ := Metric.continuousWithinAt_iff.mp (M.hf_cont rH ⟨haH.le, hrH1.le⟩) ε₁ hε₁
     have hγ_near := Metric.tendsto_nhds.mp hγ.2 (ε * M.f rH / 4) (by positivity)
     filter_upwards [eventually_ge_atTop 2, hord1, hγ.1, hγ_near,
       Metric.tendsto_nhds.mp hw_lim δ₁ hδ₁, Metric.tendsto_nhds.mp hvhat_lim δ₁ hδ₁,
@@ -6010,8 +6265,8 @@ lemma br_dev_gap_hr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       have hdist : dist t rH < δ₁ := by
         rw [Real.dist_eq] at hwb hvhb ⊢; rw [abs_lt] at hwb hvhb ⊢
         constructor <;> linarith [ht.1, ht.2]
-      exact le_of_lt (by simpa [Real.dist_eq] using hfδ ⟨by rw [ha]; linarith [ho.1, ht.1], le_trans ht.2 hw1.le⟩ hdist)
-    have hFb := br_F_diff_bound M (by rw [ha]; exact ho.1.le) ho.2.1.le hw1.le hwin
+      exact le_of_lt (by simpa [Real.dist_eq] using hfδ ⟨by linarith [ho.1, ht.1], le_trans ht.2 hw1.le⟩ hdist)
+    have hFb := br_F_diff_bound M ho.1.le ho.2.1.le hw1.le hwin
     have hFdiff : M.F (asymW M r_L r_H n) - M.F (asymVhat M r_L r_H u n) =
         (u + asymGammaN M r_L r_H u n) * asymDelta M r_L r_H n := by
       rw [ho.2.2.2.2.2.2.2.1]
@@ -6079,14 +6334,14 @@ lemma br_dev_gap_hr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   exact hgap_hr
 
 /-- Asymptotics of `v_{a,n}`, `v_{2,n}`, `\hat v_n`, `v_{0,n}`, `β_n`, and eq. (21). -/
-lemma br_dev_coords_asym (M : Market) (hm : M.m = 2) (ha : M.a = 0)
-    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1)
+lemma br_dev_coords_asym (M : Market) (hm : M.m = 2)
+    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (haH : M.a < rH) (hrH1 : rH < 1)
     (hL_lim : Tendsto r_L atTop (nhds rL)) (hH_lim : Tendsto r_H atTop (nhds rH))
     (hL_nn : ∀ᶠ n in atTop, 0 ≤ r_L n)
     (hu : 0 < u) (huγ : u + br_gamma u < 1)
     (hfeas : (1 - u - br_gamma u) * Real.exp (-br_gamma u) < Real.exp (-u)) :
     (∀ᶠ n : ℕ in atTop,
-      0 < asymV0 M r_L r_H u n ∧ asymV0 M r_L r_H u n < r_H n ∧
+      M.a < asymV0 M r_L r_H u n ∧ asymV0 M r_L r_H u n < r_H n ∧
       r_H n < asymVhat M r_L r_H u n ∧ asymVhat M r_L r_H u n < asymW M r_L r_H n ∧
       asymW M r_L r_H n < asymV2 M r_L r_H u n ∧ asymV2 M r_L r_H u n < asymBeta M r_L r_H u n ∧
       asymBeta M r_L r_H u n < asymVa M r_L r_H u n ∧ asymVa M r_L r_H u n < 1 ∧
@@ -6102,20 +6357,20 @@ lemma br_dev_coords_asym (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     Tendsto (fun n => ((1 - asymThat M r_L r_H u n) ^ n -
       (asymQ0 M r_L r_H u n + M.F (asymV0 M r_L r_H u n)) ^ n) / asymAn M r_L r_H n ^ n)
       atTop (nhds ((1 - u - br_gamma u) * Real.exp (-br_gamma u))) := by
-  have hcut := theorem4_cutoff_asymptotics M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn
-  have hγ := br_gammaN_tendsto M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu
-  have hpartA := br_dev_ord M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu
+  have hcut := theorem4_cutoff_asymptotics M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn
+  have hγ := br_gammaN_tendsto M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu
+  have hpartA := br_dev_ord M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu
   have hord1 := hpartA.1
   have hvhat_lim := hpartA.2.1
   have hv2_lim := hpartA.2.2.1
   have hva_lim := hpartA.2.2.2
-  have hgap_hr := br_dev_gap_hr M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu
+  have hgap_hr := br_dev_gap_hr M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu
   have hw_lim := hcut.2.1
   have hF_lim : Tendsto (fun n => M.F (asymW M r_L r_H n)) atTop (nhds (M.F rH)) :=
-    (M.F_continuousOn.continuousAt (Icc_mem_nhds (by rw [ha]; linarith) hrH1)).tendsto.comp hw_lim
+    (M.F_continuousOn.continuousAt (Icc_mem_nhds haH hrH1)).tendsto.comp hw_lim
   have hFH_pos : 0 < M.F rH := by
-    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨by rw [ha]; linarith, hrH1.le⟩ (by rw [ha]; linarith)
-  have hfH : 0 < M.f rH := M.hf_pos rH ⟨by rw [ha]; linarith, hrH1.le⟩
+    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨haH.le, hrH1.le⟩ haH
+  have hfH : 0 < M.f rH := M.hf_pos rH ⟨haH.le, hrH1.le⟩
   have hqw_lim : Tendsto (asymQw M r_L r_H) atTop (nhds ((1 - M.F rH) / 2)) :=
     (tendsto_const_nhds.sub hF_lim).div_const 2
   have hAn_lim : Tendsto (asymAn M r_L r_H) atTop (nhds (1 - (1 - M.F rH) / 2)) :=
@@ -6161,12 +6416,11 @@ lemma br_dev_coords_asym (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       refine h1.congr' ?_
       filter_upwards [hord1] with n ho
       rw [one_mul, ho.2.2.2.2.2.2.2.1]; ring
-    have hP2 := br_P2_limit M ha one_pos (by linarith) hrH1 hAnH_pos (show 0 < rH - c₀ by linarith)
+    have hP2 := br_P2_limit M one_pos haH hrH1 hAnH_pos (show 0 < rH - c₀ by linarith)
       hvhat_lim hG_lim
       (by
         filter_upwards [hord1, hγ.1, hvhat_lim.eventually (Ioi_mem_nhds hc₀H)] with n ho hγn hvhc
-        have hc0_mem : c₀ ∈ Icc M.a 1 := ⟨by rw [ha]; exact hc₀0, by linarith⟩
-        have hFc0 := (M.F_mem_Icc hc0_mem).1
+        have hFc0 := (br_F_mem_Icc_zero_one M ⟨hc₀0, by linarith⟩).1
         exact ⟨hc₀0, hvhc.le, by linarith [ho.2.1, ho.2.2.1, ho.2.2.2.1, ho.2.2.2.2.1], by linarith [hγn.1, hγn.2.1, hFc0]⟩)
       (by filter_upwards with n; linarith)
     have hexp_u : Tendsto (fun n : ℕ => (1 + (-u) / (n : ℝ)) ^ n) atTop (nhds (Real.exp (-u))) :=
@@ -6216,89 +6470,88 @@ lemma br_dev_coords_asym (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     rw [← sub_div, div_pos_iff_of_pos_right (pow_pos hAn_pos n)] at h0
     nlinarith
   have hv0_ev : ∀ᶠ n : ℕ in atTop,
-      0 < asymV0 M r_L r_H u n ∧ asymV0 M r_L r_H u n < r_H n ∧
+      M.a < asymV0 M r_L r_H u n ∧ asymV0 M r_L r_H u n < r_H n ∧
       ∫ v in asymV0 M r_L r_H u n..asymVhat M r_L r_H u n, (asymQ0 M r_L r_H u n + M.F v) ^ (n - 1) =
         (asymVhat M r_L r_H u n - r_H n) * (1 - asymQ0 M r_L r_H u n) ^ (n - 1) := by
-    filter_upwards [eventually_ge_atTop 2, hord1, hγ.1, hgap_pos, hv0_below 0 le_rfl (by linarith),
-      hH_lim.eventually (Ioi_mem_nhds (show (0 : ℝ) < rH by linarith))] with n hn ho hγn hgh hlt0 hrHpos
+    filter_upwards [eventually_ge_atTop 2, hord1, hγ.1, hgap_pos, hv0_below M.a M.ha0 haH,
+      hH_lim.eventually (Ioi_mem_nhds haH)] with n hn ho hγn hgh hlt0 hrHa
     set vh := asymVhat M r_L r_H u n
     set q0 := asymQ0 M r_L r_H u n
     set rhs := (vh - r_H n) * (1 - q0) ^ (n - 1)
     have hvh1 : vh < 1 := lt_trans ho.2.1 (lt_trans ho.2.2.1 (lt_trans ho.2.2.2.1 ho.2.2.2.2.1))
-    have hFc : ContinuousOn M.F (Icc 0 vh) :=
-      M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]) hvh1.le)
-    have hGc : ContinuousOn (fun v => (q0 + M.F v) ^ (n - 1)) (Icc 0 vh) := (continuousOn_const.add hFc).pow _
-    let ψ : ℝ → ℝ := fun x => (∫ v in 0..vh, (q0 + M.F v) ^ (n - 1)) - ∫ v in 0..x, (q0 + M.F v) ^ (n - 1)
-    have hψ_eq : ∀ x ∈ Icc (0 : ℝ) vh, ψ x = ∫ v in x..vh, (q0 + M.F v) ^ (n - 1) := by
+    have hFc : ContinuousOn M.F (Icc M.a vh) :=
+      M.F_continuousOn.mono (Icc_subset_Icc le_rfl hvh1.le)
+    have hGc : ContinuousOn (fun v => (q0 + M.F v) ^ (n - 1)) (Icc M.a vh) := (continuousOn_const.add hFc).pow _
+    let ψ : ℝ → ℝ := fun x => (∫ v in M.a..vh, (q0 + M.F v) ^ (n - 1)) - ∫ v in M.a..x, (q0 + M.F v) ^ (n - 1)
+    have hψ_eq : ∀ x ∈ Icc M.a vh, ψ x = ∫ v in x..vh, (q0 + M.F v) ^ (n - 1) := by
       intro x hx
-      have hi1 : IntervalIntegrable (fun v => (q0 + M.F v) ^ (n - 1)) volume 0 x :=
+      have hi1 : IntervalIntegrable (fun v => (q0 + M.F v) ^ (n - 1)) volume M.a x :=
         (hGc.mono (by rw [uIcc_of_le hx.1]; exact Icc_subset_Icc le_rfl hx.2)).intervalIntegrable
       have hi2 : IntervalIntegrable (fun v => (q0 + M.F v) ^ (n - 1)) volume x vh :=
         (hGc.mono (by rw [uIcc_of_le hx.2]; exact Icc_subset_Icc hx.1 le_rfl)).intervalIntegrable
       have hadd := intervalIntegral.integral_add_adjacent_intervals hi1 hi2
       dsimp [ψ]; linarith
-    have hψ_cont : ContinuousOn ψ (Icc 0 vh) :=
+    have hψ_cont : ContinuousOn ψ (Icc M.a vh) :=
       continuousOn_const.sub (continuousOn_primitive_Icc ho.1.le hGc)
-    have hψ_0 : rhs < ψ 0 := by rw [hψ_eq 0 (left_mem_Icc.mpr ho.1.le)]; exact hlt0
+    have hψ_0 : rhs < ψ M.a := by rw [hψ_eq M.a (left_mem_Icc.mpr ho.1.le)]; exact hlt0
     have hψ_vh : ψ vh = 0 := by rw [hψ_eq vh (right_mem_Icc.mpr ho.1.le)]; exact intervalIntegral.integral_same
     have hrhs_pos : 0 < rhs := mul_pos (by linarith) (pow_pos (by linarith [hγn.2.2.1, hγn.2.2.2.1]) _)
     obtain ⟨v0, hv0_cc, hv0_eq⟩ := intermediate_value_Icc' ho.1.le hψ_cont ⟨by linarith, hψ_0.le⟩
-    have hv0_oo : v0 ∈ Ioo (0 : ℝ) vh := by
+    have hv0_oo : v0 ∈ Ioo M.a vh := by
       refine ⟨lt_of_le_of_ne hv0_cc.1 ?_, lt_of_le_of_ne hv0_cc.2 ?_⟩
       · intro h; rw [← h] at hv0_eq; linarith
       · intro h; rw [h, hψ_vh] at hv0_eq; linarith
-    have hex : ∃ v0 ∈ Ioo (0 : ℝ) vh, ∫ v in v0..vh, (q0 + M.F v) ^ (n - 1) = rhs :=
+    have hex : ∃ v0 ∈ Ioo M.a vh, ∫ v in v0..vh, (q0 + M.F v) ^ (n - 1) = rhs :=
       ⟨v0, hv0_oo, by rw [← hψ_eq v0 hv0_cc]; exact hv0_eq⟩
-    have hv0_spec : asymV0 M r_L r_H u n ∈ Ioo (0 : ℝ) vh ∧
+    have hv0_spec : asymV0 M r_L r_H u n ∈ Ioo M.a vh ∧
         ∫ v in asymV0 M r_L r_H u n..vh, (q0 + M.F v) ^ (n - 1) = rhs := by
       dsimp only [vh, q0, rhs] at hex ⊢
       unfold asymV0; rw [dite_eq_left hex]; exact hex.choose_spec
-    -- Show asymV0 < r_H n because ∫_{r_H n}^{vh} (q0 + F v)^(n-1) < rhs
     have hrH_lt : ∫ v in r_H n..vh, (q0 + M.F v) ^ (n - 1) < rhs := by
       have hG_lt : ∀ v ∈ Icc (r_H n) vh, (q0 + M.F v) ^ (n - 1) < (1 - q0) ^ (n - 1) := by
         intro v hv
         have hFv : M.F v ≤ M.F vh :=
-          M.F_strictMonoOn.monotoneOn ⟨by rw [ha]; linarith [hrHpos, hv.1], by linarith [hv.2, hvh1]⟩
-            ⟨by rw [ha]; exact ho.1.le, hvh1.le⟩ hv.2
+          M.F_strictMonoOn.monotoneOn ⟨by linarith [hrHa, hv.1], by linarith [hv.2, hvh1]⟩
+            ⟨ho.1.le, hvh1.le⟩ hv.2
         have hle : q0 + M.F v ≤ 1 - asymThat M r_L r_H u n := by linarith [ho.2.2.2.2.2.2.2.1]
         have hlt : q0 + M.F v < 1 - q0 := by linarith [hγn.2.2.1]
         have hnn : 0 ≤ q0 + M.F v := by
-          have hv_mem : v ∈ Icc M.a 1 := ⟨by rw [ha]; linarith [hrHpos, hv.1], by linarith [hv.2, hvh1]⟩
+          have hv_mem : v ∈ Icc M.a 1 := ⟨by linarith [hrHa, hv.1], by linarith [hv.2, hvh1]⟩
           have := (M.F_mem_Icc hv_mem).1
           linarith [hγn.1, hγn.2.1]
         exact pow_lt_pow_left₀ hlt hnn (by omega)
       have hsub : 0 < ∫ v in r_H n..vh, ((1 - q0) ^ (n - 1) - (q0 + M.F v) ^ (n - 1)) := by
         apply intervalIntegral.integral_pos hgh
-          (continuousOn_const.sub (hGc.mono (Icc_subset_Icc hrHpos.le le_rfl)))
+          (continuousOn_const.sub (hGc.mono (Icc_subset_Icc hrHa.le le_rfl)))
         · intro v hv; simp only [Pi.sub_apply]; linarith [hG_lt v (Ioc_subset_Icc_self hv)]
         · refine ⟨(r_H n + vh) / 2, ⟨by linarith, by linarith⟩, ?_⟩
           simp only [Pi.sub_apply]
           linarith [hG_lt ((r_H n + vh) / 2) ⟨by linarith, by linarith⟩]
       rw [intervalIntegral.integral_sub intervalIntegrable_const
-        ((hGc.mono (by rw [uIcc_of_le hgh.le]; exact Icc_subset_Icc hrHpos.le le_rfl)).intervalIntegrable),
+        ((hGc.mono (by rw [uIcc_of_le hgh.le]; exact Icc_subset_Icc hrHa.le le_rfl)).intervalIntegrable),
         intervalIntegral.integral_const, smul_eq_mul] at hsub
       dsimp [rhs]; linarith
     have hv0_lt_rH : asymV0 M r_L r_H u n < r_H n := by
       by_contra hge; push Not at hge
       have hi1 : IntervalIntegrable (fun v => (q0 + M.F v) ^ (n - 1)) volume (r_H n) (asymV0 M r_L r_H u n) :=
-        (hGc.mono (by rw [uIcc_of_le hge]; exact Icc_subset_Icc hrHpos.le hv0_spec.1.2.le)).intervalIntegrable
+        (hGc.mono (by rw [uIcc_of_le hge]; exact Icc_subset_Icc hrHa.le hv0_spec.1.2.le)).intervalIntegrable
       have hi2 : IntervalIntegrable (fun v => (q0 + M.F v) ^ (n - 1)) volume (asymV0 M r_L r_H u n) vh :=
         (hGc.mono (by rw [uIcc_of_le hv0_spec.1.2.le]; exact Icc_subset_Icc hv0_spec.1.1.le le_rfl)).intervalIntegrable
       have hsp := intervalIntegral.integral_add_adjacent_intervals hi1 hi2
       have hnn : 0 ≤ ∫ v in r_H n..asymV0 M r_L r_H u n, (q0 + M.F v) ^ (n - 1) :=
         intervalIntegral.integral_nonneg hge fun v hv => pow_nonneg (by
-          have hv_mem : v ∈ Icc M.a 1 := ⟨by rw [ha]; linarith [hrHpos, hv.1], by linarith [hv.2, hv0_spec.1.2, hvh1]⟩
+          have hv_mem : v ∈ Icc M.a 1 := ⟨by linarith [hrHa, hv.1], by linarith [hv.2, hv0_spec.1.2, hvh1]⟩
           have := (M.F_mem_Icc hv_mem).1
           linarith [hγn.1, hγn.2.1]) _
       linarith [hv0_spec.2]
     exact ⟨hv0_spec.1.1, hv0_lt_rH, hv0_spec.2⟩
-  -- Convergence v_{0,n} → rH
   have hv0_lim : Tendsto (asymV0 M r_L r_H u) atTop (nhds rH) := by
     rw [Metric.tendsto_nhds]
     intro ε hε
-    let c₀ := max 0 (rH - ε / 2)
-    have hc₀0 : 0 ≤ c₀ := le_max_left _ _
-    have hc₀H : c₀ < rH := max_lt (by linarith) (by linarith)
+    let c₀ := max M.a (rH - ε / 2)
+    have hc₀a : M.a ≤ c₀ := le_max_left _ _
+    have hc₀0 : 0 ≤ c₀ := le_trans M.ha0 hc₀a
+    have hc₀H : c₀ < rH := max_lt haH (by linarith)
     filter_upwards [eventually_ge_atTop 2, hord1, hγ.1, hgap_pos, hv0_ev, hv0_below c₀ hc₀0 hc₀H,
       hvhat_lim.eventually (Ioi_mem_nhds hc₀H), Metric.tendsto_nhds.mp hH_lim ε hε]
       with n hn ho hγn hgh hv0n hltc hvhc hHb
@@ -6306,18 +6559,18 @@ lemma br_dev_coords_asym (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       by_contra hle; push Not at hle
       have hvh1 : asymVhat M r_L r_H u n < 1 := lt_trans ho.2.1 (lt_trans ho.2.2.1 (lt_trans ho.2.2.2.1 ho.2.2.2.2.1))
       have hv0_lt_vh : asymV0 M r_L r_H u n < asymVhat M r_L r_H u n := lt_trans hv0n.2.1 hgh
-      have hFc : ContinuousOn M.F (Icc 0 (asymVhat M r_L r_H u n)) :=
-        M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]) hvh1.le)
-      have hGc : ContinuousOn (fun v => (asymQ0 M r_L r_H u n + M.F v) ^ (n - 1)) (Icc 0 (asymVhat M r_L r_H u n)) :=
+      have hFc : ContinuousOn M.F (Icc M.a (asymVhat M r_L r_H u n)) :=
+        M.F_continuousOn.mono (Icc_subset_Icc le_rfl hvh1.le)
+      have hGc : ContinuousOn (fun v => (asymQ0 M r_L r_H u n + M.F v) ^ (n - 1)) (Icc M.a (asymVhat M r_L r_H u n)) :=
         (continuousOn_const.add hFc).pow _
       have hi1 : IntervalIntegrable (fun v => (asymQ0 M r_L r_H u n + M.F v) ^ (n - 1)) volume (asymV0 M r_L r_H u n) c₀ :=
         (hGc.mono (by rw [uIcc_of_le hle]; exact Icc_subset_Icc hv0n.1.le hvhc.le)).intervalIntegrable
       have hi2 : IntervalIntegrable (fun v => (asymQ0 M r_L r_H u n + M.F v) ^ (n - 1)) volume c₀ (asymVhat M r_L r_H u n) :=
-        (hGc.mono (by rw [uIcc_of_le hvhc.le]; exact Icc_subset_Icc hc₀0 le_rfl)).intervalIntegrable
+        (hGc.mono (by rw [uIcc_of_le hvhc.le]; exact Icc_subset_Icc hc₀a le_rfl)).intervalIntegrable
       have hsp := intervalIntegral.integral_add_adjacent_intervals hi1 hi2
       have hnn : 0 ≤ ∫ v in asymV0 M r_L r_H u n..c₀, (asymQ0 M r_L r_H u n + M.F v) ^ (n - 1) :=
         intervalIntegral.integral_nonneg hle fun v hv => pow_nonneg (by
-          have hv_mem : v ∈ Icc M.a 1 := ⟨by rw [ha]; linarith [hv0n.1, hv.1], by linarith [hv.2, hvhc, hvh1]⟩
+          have hv_mem : v ∈ Icc M.a 1 := ⟨by linarith [hv0n.1, hv.1], by linarith [hv.2, hvhc, hvh1]⟩
           have := (M.F_mem_Icc hv_mem).1
           linarith [hγn.1, hγn.2.1]) _
       linarith [hv0n.2.2]
@@ -6325,7 +6578,6 @@ lemma br_dev_coords_asym (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     rw [abs_lt] at hHb ⊢
     have : rH - ε / 2 ≤ c₀ := le_max_right _ _
     constructor <;> linarith [hv0n.2.1]
-  -- Eq. (21): ((1 - T_hat n)^n - (q_0 n + F(v_0 n))^n) / A_n^n → (1 - u - γ) * exp(-γ)
   have heq21 : Tendsto (fun n => ((1 - asymThat M r_L r_H u n) ^ n -
       (asymQ0 M r_L r_H u n + M.F (asymV0 M r_L r_H u n)) ^ n) / asymAn M r_L r_H n ^ n)
       atTop (nhds ((1 - u - br_gamma u) * Real.exp (-br_gamma u))) := by
@@ -6335,7 +6587,7 @@ lemma br_dev_coords_asym (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     have hL_pos : 0 < L := mul_pos (by linarith) (Real.exp_pos _)
     let ε₁ := min (M.f rH / 2) (ε * M.f rH / (4 * (L + 1)))
     have hε₁ : 0 < ε₁ := lt_min (by positivity) (by positivity)
-    obtain ⟨δ₁, hδ₁, hfδ⟩ := Metric.continuousWithinAt_iff.mp (M.hf_cont rH ⟨by rw [ha]; linarith, hrH1.le⟩) ε₁ hε₁
+    obtain ⟨δ₁, hδ₁, hfδ⟩ := Metric.continuousWithinAt_iff.mp (M.hf_cont rH ⟨haH.le, hrH1.le⟩) ε₁ hε₁
     have hRHS_near := Metric.tendsto_nhds.mp hRHS_lim (min (L / (2 * M.f rH)) (ε / (4 * M.f rH)))
       (lt_min (by positivity) (by positivity))
     filter_upwards [eventually_ge_atTop 2, hord1, hγ.1, hgap_pos, hv0_ev,
@@ -6350,14 +6602,14 @@ lemma br_dev_coords_asym (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     have hvh1 : vh < 1 := lt_trans ho.2.1 (lt_trans ho.2.2.1 (lt_trans ho.2.2.2.1 ho.2.2.2.2.1))
     have hAn_pos : 0 < An := by linarith
     have hnR : (0 : ℝ) < (n : ℝ) := by positivity
-    have hFc : ContinuousOn M.F (Icc v0 vh) := M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hv0n.1.le) hvh1.le)
-    have hfc : ContinuousOn M.f (Icc v0 vh) := M.hf_cont.mono (Icc_subset_Icc (by rw [ha]; exact hv0n.1.le) hvh1.le)
+    have hFc : ContinuousOn M.F (Icc v0 vh) := M.F_continuousOn.mono (Icc_subset_Icc hv0n.1.le hvh1.le)
+    have hfc : ContinuousOn M.f (Icc v0 vh) := M.hf_cont.mono (Icc_subset_Icc hv0n.1.le hvh1.le)
     have hGc : ContinuousOn (fun v => q0 + M.F v) (Icc v0 vh) := continuousOn_const.add hFc
     have hFTC : (1 - asymThat M r_L r_H u n) ^ n - (q0 + M.F v0) ^ n =
         (n : ℝ) * ∫ v in v0..vh, (q0 + M.F v) ^ (n - 1) * M.f v := by
       have hd : ∀ v ∈ Ioo v0 vh, HasDerivAt (fun v => (q0 + M.F v) ^ n) ((n : ℝ) * ((q0 + M.F v) ^ (n - 1) * M.f v)) v := by
         intro v hv
-        have hv' : v ∈ Ioo M.a 1 := ⟨by rw [ha]; linarith [hv0n.1, hv.1], by linarith [hv.2, hvh1]⟩
+        have hv' : v ∈ Ioo M.a 1 := ⟨by linarith [hv0n.1, hv.1], by linarith [hv.2, hvh1]⟩
         have h := ((M.hF_deriv_open v hv').const_add q0).pow n
         convert h using 1; ring
       have hGn : ContinuousOn (fun v => (q0 + M.F v) ^ n) (Icc v0 vh) := hGc.pow n
@@ -6372,12 +6624,12 @@ lemma br_dev_coords_asym (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       have hdist : dist v rH < δ₁ := by
         rw [Real.dist_eq] at hv0d hvhd ⊢; rw [abs_lt] at hv0d hvhd ⊢
         constructor <;> linarith [hv.1, hv.2]
-      have h := hfδ ⟨by rw [ha]; linarith [hv0n.1, hv.1], by linarith [hv.2, hvh1]⟩ hdist
+      have h := hfδ ⟨by linarith [hv0n.1, hv.1], by linarith [hv.2, hvh1]⟩ hdist
       rw [Real.dist_eq, abs_lt] at h
       exact ⟨by linarith, by linarith⟩
     have hGk : ContinuousOn (fun v => (q0 + M.F v) ^ (n - 1)) (Icc v0 vh) := hGc.pow (n - 1)
     have hGnn : ∀ v ∈ Icc v0 vh, 0 ≤ (q0 + M.F v) ^ (n - 1) := fun v hv => pow_nonneg (by
-      have hv_mem : v ∈ Icc M.a 1 := ⟨by rw [ha]; linarith [hv0n.1, hv.1], by linarith [hv.2, hvh1]⟩
+      have hv_mem : v ∈ Icc M.a 1 := ⟨by linarith [hv0n.1, hv.1], by linarith [hv.2, hvh1]⟩
       have := (M.F_mem_Icc hv_mem).1
       linarith [hγn.1, hγn.2.1]) _
     have hlo : (M.f rH - ε₁) * (∫ v in v0..vh, (q0 + M.F v) ^ (n - 1)) ≤
@@ -6439,8 +6691,8 @@ lemma br_dev_coords_asym (M : Market) (hm : M.m = 2) (ha : M.a = 0)
 
 /-! #### Theorem 4, Part 2 (cont.): Verification of Sequential Rationality (`theorem4_deviation_sr`) -/
 
-/-- Exact `effDist` for `asymBaseVisit M w` in a duopoly (`M.m = 2`, `M.a = 0`). -/
-lemma br_effDist_asymBase (M : Market) (hm : M.m = 2) (ha : M.a = 0) {w : ℝ}
+/-- Exact `effDist` for `asymBaseVisit M w` in a duopoly (`M.m = 2`). -/
+lemma br_effDist_asymBase (M : Market) (hm : M.m = 2) {w : ℝ}
     (hw0 : 0 ≤ w) (hw1 : w ≤ 1) {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) :
     effDist M (asymBaseVisit M w) (seller0 M) v =
       (if v ≤ w then (1 - M.F w) / 2 + M.F v else br_Ah M v) ∧
@@ -6452,26 +6704,26 @@ lemma br_effDist_asymBase (M : Market) (hm : M.m = 2) (ha : M.a = 0) {w : ℝ}
       ∀ j : Fin M.m, j ≠ seller0 M → effDist M (asymBaseVisit M w) j x = br_Ah M x := by
     intro x hx
     refine ⟨?_, fun j hj => ?_⟩
-    · rw [br_effDist_sub M _ (seller0 M) (by rw [ha]; linarith [hw0, hx.1]) hx.2 le_rfl (c := 1 / 2)
+    · rw [br_effDist_sub_zero M _ (seller0 M) (by linarith [hw0, hx.1]) hx.2 le_rfl (c := 1 / 2)
         (fun u hu => by unfold asymBaseVisit; rw [br_visit_seller0]; simp [not_le.mpr (lt_of_le_of_lt hx.1 hu.1)]),
         br_effDist_one, M.hF_1]; unfold br_Ah; ring
-    · rw [br_effDist_sub M _ j (by rw [ha]; linarith [hw0, hx.1]) hx.2 le_rfl (c := 1 / 2)
+    · rw [br_effDist_sub_zero M _ j (by linarith [hw0, hx.1]) hx.2 le_rfl (c := 1 / 2)
         (fun u hu => by unfold asymBaseVisit; rw [br_visit_rival M hm _ _ _ _ hj]; simp [not_le.mpr (lt_of_le_of_lt hx.1 hu.1)]; ring),
         br_effDist_one, M.hF_1]; unfold br_Ah; ring
   refine ⟨?_, fun j hj => ?_⟩
   · split_ifs with hvw
-    · rw [br_effDist_sub M _ (seller0 M) (by rw [ha]; exact hv0) hvw hw1 (c := 1)
+    · rw [br_effDist_sub_zero M _ (seller0 M) hv0 hvw hw1 (c := 1)
         (fun u hu => by unfold asymBaseVisit; rw [br_visit_seller0]; simp [hu.2.le]),
         (htop w (left_mem_Icc.mpr hw1)).1]; unfold br_Ah; ring
     · push Not at hvw; exact (htop v ⟨hvw.le, hv1⟩).1
   · split_ifs with hvw
-    · rw [br_effDist_sub M _ j (by rw [ha]; exact hv0) hvw hw1 (c := 0)
+    · rw [br_effDist_sub_zero M _ j hv0 hvw hw1 (c := 0)
         (fun u hu => by unfold asymBaseVisit; rw [br_visit_rival M hm _ _ _ _ hj]; simp [hu.2.le]),
         (htop w (left_mem_Icc.mpr hw1)).2 j hj]; ring
     · push Not at hvw; exact (htop v ⟨hvw.le, hv1⟩).2 j hj
 
 /-- Exact `surplus` for `asymBaseVisit M w` under `(SPA rL, SPA rH)` in a duopoly. -/
-lemma br_surplus_asymBase (M : Market) (hm : M.m = 2) (ha : M.a = 0) {rL rH w : ℝ}
+lemma br_surplus_asymBase (M : Market) (hm : M.m = 2) {rL rH w : ℝ}
     (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrHw : rH < w) (hw1 : w ≤ 1)
     {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) :
     surplus M (br_spa rL) (effDist M (asymBaseVisit M w) (seller0 M)) v =
@@ -6487,7 +6739,7 @@ lemma br_surplus_asymBase (M : Market) (hm : M.m = 2) (ha : M.a = 0) {rL rH w : 
   have hrH0 : 0 ≤ rH := by linarith
   have hrL1 : rL ≤ 1 := by linarith
   have hrH1 : rH ≤ 1 := by linarith
-  have hFc : ContinuousOn M.F (Icc 0 1) := by rw [← ha]; exact M.F_continuousOn
+  have hFc : ContinuousOn M.F (Icc 0 1) := br_F_continuousOn_zero_one M
   have hFLc : ContinuousOn (fun u => ((1 - M.F w) / 2 + M.F u) ^ (M.n - 1)) (Icc 0 1) :=
     (continuousOn_const.add hFc).pow _
   have hAc : ContinuousOn (fun u => br_Ah M u ^ (M.n - 1)) (Icc 0 1) := by
@@ -6505,7 +6757,7 @@ lemma br_surplus_asymBase (M : Market) (hm : M.m = 2) (ha : M.a = 0) {rL rH w : 
       hL0.1 (hFLc.mono (Icc_subset_Icc hrL0 hw1))
       (fun u hu => by
         rw [br_alloc_spa M hrL0 hrL1, ite_eq_right (not_lt.mpr hu.1.le),
-          (br_effDist_asymBase M hm ha hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).1, ite_eq_left hu.2.le])
+          (br_effDist_asymBase M hm hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).1, ite_eq_left hu.2.le])
     rw [hL0.2, zero_add] at h; exact h
   refine ⟨?_, fun j hj => ?_⟩
   · split_ifs with h1 h2
@@ -6518,7 +6770,7 @@ lemma br_surplus_asymBase (M : Market) (hm : M.m = 2) (ha : M.a = 0) {rL rH w : 
         hL0.1 (hFLc.mono (Icc_subset_Icc hrL0 hv1))
         (fun u hu => by
           rw [br_alloc_spa M hrL0 hrL1, ite_eq_right (not_lt.mpr hu.1.le),
-            (br_effDist_asymBase M hm ha hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).1,
+            (br_effDist_asymBase M hm hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).1,
             ite_eq_left (le_trans hu.2.le h2)])
       rw [hL0.2, zero_add] at h; exact h.2
     · push Not at h1 h2
@@ -6526,7 +6778,7 @@ lemma br_surplus_asymBase (M : Market) (hm : M.m = 2) (ha : M.a = 0) {rL rH w : 
         hLw.1 (hAc.mono (Icc_subset_Icc hw0 hv1))
         (fun u hu => by
           rw [br_alloc_spa M hrL0 hrL1, ite_eq_right (not_lt.mpr (by linarith [hu.1])),
-            (br_effDist_asymBase M hm ha hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).1,
+            (br_effDist_asymBase M hm hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).1,
             ite_eq_right (not_le.mpr hu.1)])
       rw [hLw.2] at h; exact h.2
   · have hH0 : IntervalIntegrable (alloc M (br_spa rH) (effDist M (asymBaseVisit M w) j)) volume 0 rH ∧
@@ -6541,7 +6793,7 @@ lemma br_surplus_asymBase (M : Market) (hm : M.m = 2) (ha : M.a = 0) {rL rH w : 
         hH0.1 (φ := fun _ => br_Ah M w ^ (M.n - 1)) continuousOn_const
         (fun u hu => by
           rw [br_alloc_spa M hrH0 hrH1, ite_eq_right (not_lt.mpr hu.1.le),
-            (br_effDist_asymBase M hm ha hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).2 j hj,
+            (br_effDist_asymBase M hm hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).2 j hj,
             ite_eq_left hu.2.le])
       rw [hH0.2, zero_add, intervalIntegral.integral_const, smul_eq_mul] at h; exact h
     split_ifs with h1 h2
@@ -6554,7 +6806,7 @@ lemma br_surplus_asymBase (M : Market) (hm : M.m = 2) (ha : M.a = 0) {rL rH w : 
         hH0.1 (φ := fun _ => br_Ah M w ^ (M.n - 1)) continuousOn_const
         (fun u hu => by
           rw [br_alloc_spa M hrH0 hrH1, ite_eq_right (not_lt.mpr hu.1.le),
-            (br_effDist_asymBase M hm ha hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).2 j hj,
+            (br_effDist_asymBase M hm hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).2 j hj,
             ite_eq_left (le_trans hu.2.le h2)])
       rw [hH0.2, zero_add, intervalIntegral.integral_const, smul_eq_mul] at h; exact h.2
     · push Not at h1 h2
@@ -6562,12 +6814,12 @@ lemma br_surplus_asymBase (M : Market) (hm : M.m = 2) (ha : M.a = 0) {rL rH w : 
         hHw.1 (hAc.mono (Icc_subset_Icc hw0 hv1))
         (fun u hu => by
           rw [br_alloc_spa M hrH0 hrH1, ite_eq_right (not_lt.mpr (by linarith [hu.1])),
-            (br_effDist_asymBase M hm ha hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).2 j hj,
+            (br_effDist_asymBase M hm hw0 hw1 (by linarith [hu.1]) (by linarith [hu.2])).2 j hj,
             ite_eq_right (not_le.mpr hu.1)])
       rw [hHw.2] at h; exact h.2
 
 /-- Exact `effDist` for `asymDevVisit` in `M.br_atN n`. -/
-lemma br_effDist_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
+lemma br_effDist_asymDev (M : Market) (hm : M.m = 2)
     {r_L r_H : ℕ → ℝ} {u : ℝ} {n : ℕ}
     (hv2_0 : 0 ≤ asymV2 M r_L r_H u n) (hv2_va : asymV2 M r_L r_H u n < asymVa M r_L r_H u n)
     (hva_1 : asymVa M r_L r_H u n ≤ 1)
@@ -6586,7 +6838,6 @@ lemma br_effDist_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
          else if v ≤ asymVa M r_L r_H u n then asymQa M r_L r_H u n + M.F v
          else br_Ah M v) := by
   intro Mn θ
-  have hMn_a : Mn.a = 0 := ha
   have hMn_m : Mn.m = 2 := hm
   have hMn_F : Mn.F = M.F := rfl
   have hMn_f : Mn.f = M.f := rfl
@@ -6605,10 +6856,10 @@ lemma br_effDist_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       ∀ j : Fin Mn.m, j ≠ seller0 Mn → effDist Mn θ j x = br_Ah M x := by
     intro x hx
     refine ⟨?_, fun j hj => ?_⟩
-    · rw [br_effDist_sub Mn θ (seller0 Mn) (by rw [hMn_a]; linarith [hv2_0, hv2_va, hx.1]) hx.2 le_rfl (c := 1 / 2)
+    · rw [br_effDist_sub_zero Mn θ (seller0 Mn) (by linarith [hv2_0, hv2_va, hx.1]) hx.2 le_rfl (c := 1 / 2)
         (fun t ht => by rw [hθ_eq]; simp [not_le.mpr (by linarith [hv2_va, hx.1, ht.1] : v2 < t), not_lt.mpr (le_trans hx.1 ht.1.le)]),
         br_effDist_one, Mn.hF_1]; unfold br_Ah; rw [hMn_F]; ring
-    · rw [br_effDist_sub Mn θ j (by rw [hMn_a]; linarith [hv2_0, hv2_va, hx.1]) hx.2 le_rfl (c := 1 / 2)
+    · rw [br_effDist_sub_zero Mn θ j (by linarith [hv2_0, hv2_va, hx.1]) hx.2 le_rfl (c := 1 / 2)
         (fun t ht => by rw [hθj_eq j hj]; simp [not_le.mpr (by linarith [hv2_va, hx.1, ht.1] : v2 < t), not_lt.mpr (le_trans hx.1 ht.1.le)]; ring),
         br_effDist_one, Mn.hF_1]; unfold br_Ah; rw [hMn_F]; ring
   have hmid : ∀ x ∈ Icc v2 va,
@@ -6616,28 +6867,28 @@ lemma br_effDist_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       ∀ j : Fin Mn.m, j ≠ seller0 Mn → effDist Mn θ j x = qa + M.F x := by
     intro x hx
     refine ⟨?_, fun j hj => ?_⟩
-    · rw [br_effDist_sub Mn θ (seller0 Mn) (by rw [hMn_a]; linarith [hv2_0, hx.1]) hx.2 hva_1 (c := 0)
+    · rw [br_effDist_sub_zero Mn θ (seller0 Mn) (by linarith [hv2_0, hx.1]) hx.2 hva_1 (c := 0)
         (fun t ht => by rw [hθ_eq]; simp [not_le.mpr (lt_of_le_of_lt hx.1 ht.1), ht.2]),
         (htop va (left_mem_Icc.mpr hva_1)).1, hA_va]; ring
-    · rw [br_effDist_sub Mn θ j (by rw [hMn_a]; linarith [hv2_0, hx.1]) hx.2 hva_1 (c := 1)
+    · rw [br_effDist_sub_zero Mn θ j (by linarith [hv2_0, hx.1]) hx.2 hva_1 (c := 1)
         (fun t ht => by rw [hθj_eq j hj]; simp [not_le.mpr (lt_of_le_of_lt hx.1 ht.1), ht.2]),
         (htop va (left_mem_Icc.mpr hva_1)).2 j hj, hA_va, hMn_F, hFva]; ring
   refine ⟨?_, fun j hj => ?_⟩
   · split_ifs with h1 h2
-    · rw [br_effDist_sub Mn θ (seller0 Mn) (by rw [hMn_a]; exact hv0) h1 (le_trans hv2_va.le hva_1) (c := 1)
+    · rw [br_effDist_sub_zero Mn θ (seller0 Mn) hv0 h1 (le_trans hv2_va.le hva_1) (c := 1)
         (fun t ht => by rw [hθ_eq]; simp [ht.2.le]),
         (hmid v2 (left_mem_Icc.mpr hv2_va.le)).1, hMn_F, hFv2]; ring
     · push Not at h1; exact (hmid v ⟨h1.le, h2⟩).1
     · push Not at h1 h2; exact (htop v ⟨h2.le, hv1⟩).1
   · split_ifs with h1 h2
-    · rw [br_effDist_sub Mn θ j (by rw [hMn_a]; exact hv0) h1 (le_trans hv2_va.le hva_1) (c := 0)
+    · rw [br_effDist_sub_zero Mn θ j hv0 h1 (le_trans hv2_va.le hva_1) (c := 0)
         (fun t ht => by rw [hθj_eq j hj]; simp [ht.2.le]),
         (hmid v2 (left_mem_Icc.mpr hv2_va.le)).2 j hj, hFv2]; ring
     · push Not at h1; exact (hmid v ⟨h1.le, h2⟩).2 j hj
     · push Not at h1 h2; exact (htop v ⟨h2.le, hv1⟩).2 j hj
 
 /-- Exact `surplus` for `asymDevVisit` under `(asymDevMech, SPA (r_H n))` in `M.br_atN n`. -/
-lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
+lemma br_surplus_asymDev (M : Market) (hm : M.m = 2)
     {r_L r_H : ℕ → ℝ} {u : ℝ} {n : ℕ} (hn : 2 ≤ n)
     (hv0_0 : 0 < asymV0 M r_L r_H u n) (hv0_rH : asymV0 M r_L r_H u n < r_H n)
     (hrH_vh : r_H n < asymVhat M r_L r_H u n) (hvh_v2 : asymVhat M r_L r_H u n < asymV2 M r_L r_H u n)
@@ -6679,14 +6930,14 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   have hpool : 0 ≤ v0 ∧ v0 ≤ vh ∧ vh < β ∧ β ≤ 1 :=
     ⟨hv0_0.le, by linarith, lt_trans hvh_v2 hv2_β, le_trans hβ_va.le hva_1.le⟩
   have hF0_vh : effDist Mn θ (seller0 Mn) vh = 1 - asymThat M r_L r_H u n := by
-    rw [(br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+    rw [(br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
       (by linarith) (by linarith)).1, ite_eq_left hvh_v2.le, hFvh]; ring
   have hF0_β : effDist Mn θ (seller0 Mn) β = 1 - qa := by
-    rw [(br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+    rw [(br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
       (by linarith) (by linarith)).1, ite_eq_right (not_le.mpr hv2_β), ite_eq_left hβ_va.le]
   have hpool_val : poolAvg Mn.n (effDist Mn θ (seller0 Mn) vh) (effDist Mn θ (seller0 Mn) β) = barx := by
     rw [hMn_n, hF0_vh, hF0_β]; rfl
-  have hFc : ContinuousOn M.F (Icc 0 1) := by rw [← ha]; exact M.F_continuousOn
+  have hFc : ContinuousOn M.F (Icc 0 1) := br_F_continuousOn_zero_one M
   have hFLc : ContinuousOn (fun t => (q0 + M.F t) ^ (n - 1)) (Icc 0 1) := (continuousOn_const.add hFc).pow _
   have hFHc : ContinuousOn (fun t => (qa + M.F t) ^ (n - 1)) (Icc 0 1) := (continuousOn_const.add hFc).pow _
   have hAc : ContinuousOn (fun t => br_Ah M t ^ (n - 1)) (Icc 0 1) := by
@@ -6697,7 +6948,6 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       else (effDist Mn θ (seller0 Mn) t) ^ (n - 1) := fun t _ => by
     dsimp [mech]; unfold asymDevMech
     rw [br_alloc_onePool Mn hpool, hpool_val, hMn_n]
-  -- Step by step for seller 0
   have h0_v0 : IntervalIntegrable (alloc Mn mech (effDist Mn θ (seller0 Mn))) volume 0 v0 ∧
       surplus Mn mech (effDist Mn θ (seller0 Mn)) v0 = 0 := by
     have h := br_surplus_step Mn mech (effDist Mn θ (seller0 Mn)) hv0_0.le (br_surplus_zero _ _ _).1
@@ -6711,7 +6961,7 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       (fun t ht => by
         rw [hallL t ⟨by linarith [ht.1], by linarith [ht.2]⟩, ite_eq_right (not_lt.mpr ht.1.le),
           ite_eq_right (fun h' => by linarith [h'.1, ht.2]),
-          (br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+          (br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
             (by linarith [ht.1]) (by linarith [ht.2])).1, ite_eq_left (by linarith [ht.2])])
     rw [h0_v0.2, zero_add, heq20, hbarx] at h; exact h
   have h0_β : IntervalIntegrable (alloc Mn mech (effDist Mn θ (seller0 Mn))) volume 0 β ∧
@@ -6730,7 +6980,7 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       (fun t ht => by
         rw [hallL t ⟨by linarith [ht.1], by linarith [ht.2]⟩,
           ite_eq_right (not_lt.mpr (by linarith [ht.1])), ite_eq_right (fun h' => by linarith [h'.2, ht.1]),
-          (br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+          (br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
             (by linarith [ht.1]) (by linarith [ht.2])).1,
           ite_eq_right (not_le.mpr (lt_trans hv2_β ht.1)), ite_eq_left ht.2.le])
     rw [h0_β.2, intervalIntegral.integral_const, smul_eq_mul] at h; exact h
@@ -6746,7 +6996,7 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (fun t ht => by
           rw [hallL t ⟨by linarith [ht.1], by linarith [ht.2]⟩, ite_eq_right (not_lt.mpr ht.1.le),
             ite_eq_right (fun h' => by linarith [h'.1, ht.2, h2]),
-            (br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+            (br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
               (by linarith [ht.1]) (by linarith [ht.2])).1, ite_eq_left (by linarith [ht.2, h2])])
       rw [h0_v0.2, zero_add] at h; exact h.2
     · push Not at h1 h2
@@ -6762,7 +7012,7 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (fun t ht => by
           rw [hallL t ⟨by linarith [ht.1], by linarith [ht.2]⟩,
             ite_eq_right (not_lt.mpr (by linarith [ht.1])), ite_eq_right (fun h' => by linarith [h'.2, ht.1]),
-            (br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+            (br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
               (by linarith [ht.1]) (by linarith [ht.2])).1,
             ite_eq_right (not_le.mpr (lt_trans hv2_β ht.1)), ite_eq_left (le_trans ht.2.le h4)])
       rw [h0_β.2, intervalIntegral.integral_const, smul_eq_mul] at h; exact h.2
@@ -6772,7 +7022,7 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (fun t ht => by
           rw [hallL t ⟨by linarith [ht.1], by linarith [ht.2]⟩,
             ite_eq_right (not_lt.mpr (by linarith [ht.1])), ite_eq_right (fun h' => by linarith [h'.2, ht.1]),
-            (br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+            (br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
               (by linarith [ht.1]) (by linarith [ht.2])).1,
             ite_eq_right (not_le.mpr (by linarith [ht.1])), ite_eq_right (not_le.mpr ht.1)])
       rw [h0_va.2] at h; exact h.2
@@ -6790,7 +7040,7 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (φ := fun _ => barx) continuousOn_const
         (fun t ht => by
           rw [br_alloc_spa Mn hrH0 hrH1, ite_eq_right (not_lt.mpr ht.1.le), hMn_n,
-            (br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+            (br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
               (by linarith [ht.1]) (by linarith [ht.2])).2 j hj, ite_eq_left ht.2.le, hbarx])
       rw [hH_rH.2, zero_add, intervalIntegral.integral_const, smul_eq_mul] at h; exact h
     have hH_va : IntervalIntegrable (alloc Mn (br_spa (r_H n)) (effDist Mn θ j)) volume 0 va ∧
@@ -6800,7 +7050,7 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (hFHc.mono (Icc_subset_Icc (by linarith) hva_1.le))
         (fun t ht => by
           rw [br_alloc_spa Mn hrH0 hrH1, ite_eq_right (not_lt.mpr (by linarith [ht.1])), hMn_n,
-            (br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+            (br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
               (by linarith [ht.1]) (by linarith [ht.2])).2 j hj,
             ite_eq_right (not_le.mpr ht.1), ite_eq_left ht.2.le])
       rw [hH_v2.2] at h; exact h
@@ -6814,7 +7064,7 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (φ := fun _ => barx) continuousOn_const
         (fun t ht => by
           rw [br_alloc_spa Mn hrH0 hrH1, ite_eq_right (not_lt.mpr ht.1.le), hMn_n,
-            (br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+            (br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
               (by linarith [ht.1]) (by linarith [ht.2])).2 j hj,
             ite_eq_left (le_trans ht.2.le h2), hbarx])
       rw [hH_rH.2, zero_add, intervalIntegral.integral_const, smul_eq_mul] at h; exact h.2
@@ -6823,7 +7073,7 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (hFHc.mono (Icc_subset_Icc (by linarith) hv1))
         (fun t ht => by
           rw [br_alloc_spa Mn hrH0 hrH1, ite_eq_right (not_lt.mpr (by linarith [ht.1])), hMn_n,
-            (br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+            (br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
               (by linarith [ht.1]) (by linarith [ht.2])).2 j hj,
             ite_eq_right (not_le.mpr ht.1), ite_eq_left (le_trans ht.2.le h3)])
       rw [hH_v2.2] at h; exact h.2
@@ -6832,18 +7082,18 @@ lemma br_surplus_asymDev (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (hAc.mono (Icc_subset_Icc (by linarith) hv1))
         (fun t ht => by
           rw [br_alloc_spa Mn hrH0 hrH1, ite_eq_right (not_lt.mpr (by linarith [ht.1])), hMn_n,
-            (br_effDist_asymDev M hm ha (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
+            (br_effDist_asymDev M hm (by linarith) (lt_trans hv2_β hβ_va) hva_1.le hFva hFv2
               (by linarith [ht.1]) (by linarith [ht.2])).2 j hj,
             ite_eq_right (not_le.mpr (by linarith [ht.1])), ite_eq_right (not_le.mpr ht.1)])
       rw [hH_va.2] at h; exact h.2
 
-/-- **Theorem 4 (Part 2 — Sequential Rationality of Baseline and Deviation)**:
-For `m = 2`, `a = 0`, `r_L n → rL < rH ← r_H n`, and any feasible `u > 0`
+/-- **Theorem 5 (Part 2 — Sequential Rationality of Baseline and Deviation)**:
+For `m = 2`, `0 ≤ a < rH < 1`, `r_L n → rL < rH ← r_H n`, and any feasible `u > 0`
 (`u + γ < 1` and `(1 - u - γ) e^{-γ} < e^{-u}`), for all sufficiently large `n`:
 1. The baseline visit strategy `asymBaseVisit` is SR for `(SPA(r_L n), SPA(r_H n))`.
 2. The deviation visit strategy `asymDevVisit` is SR for `(asymDevMech, SPA(r_H n))`. -/
-theorem theorem4_deviation_sr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
-    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1)
+theorem theorem4_deviation_sr (M : Market) (hm : M.m = 2)
+    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (haH : M.a < rH) (hrH1 : rH < 1)
     (hL_lim : Tendsto r_L atTop (nhds rL)) (hH_lim : Tendsto r_H atTop (nhds rH))
     (hL_nn : ∀ᶠ n in atTop, 0 ≤ r_L n)
     (hu : 0 < u) (huγ : u + br_gamma u < 1)
@@ -6854,9 +7104,9 @@ theorem theorem4_deviation_sr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (asymBaseVisit Mn (asymW M r_L r_H n)) ∧
       IsSR Mn (fun j => if j = seller0 Mn then asymDevMech M r_L r_H u n else br_spa (r_H n))
         (asymDevVisit Mn r_L r_H u n) := by
-  have hcut := theorem4_cutoff_asymptotics M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn
-  have hγ := br_gammaN_tendsto M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu
-  have hdev := br_dev_coords_asym M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
+  have hcut := theorem4_cutoff_asymptotics M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn
+  have hγ := br_gammaN_tendsto M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu
+  have hdev := br_dev_coords_asym M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
   have hord_r : ∀ᶠ n : ℕ in atTop, r_L n < r_H n := by
     have hd := (hH_lim.sub hL_lim).eventually (Ioi_mem_nhds (sub_pos.mpr hrLH))
     filter_upwards [hd] with n hn; linarith
@@ -6864,9 +7114,8 @@ theorem theorem4_deviation_sr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     with n hn hLn hrLHn hcn hγn hdn
   intro Mn
   have hMn_m : Mn.m = 2 := hm
-  have hMn_a : Mn.a = 0 := ha
   have hMn_n : Mn.n = n := M.br_atN_n hn
-  have hFc : ContinuousOn M.F (Icc 0 1) := by rw [← ha]; exact M.F_continuousOn
+  have hFc : ContinuousOn M.F (Icc 0 1) := br_F_continuousOn_zero_one M
   have hriv_eq : ∀ j k : Fin Mn.m, j ≠ seller0 Mn → k ≠ seller0 Mn → j = k := by
     intro j k hj hk
     have hj0 : j.1 ≠ 0 := fun h => hj (Fin.ext h)
@@ -6883,17 +7132,17 @@ theorem theorem4_deviation_sr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     have hbal_w : ∫ t in r_L n..w, ((1 - M.F w) / 2 + M.F t) ^ (n - 1) = (w - r_H n) * br_Ah M w ^ (n - 1) := by
       have := hcn.2.2; rw [br_A_eq M hm] at this; exact this
     filter_upwards [ae_restrict_mem measurableSet_Icc] with v hv j k hjpos
-    have hv01 : 0 ≤ v ∧ v ≤ 1 := by rw [hMn_a] at hv; exact hv
-    have hs := br_surplus_asymBase Mn hMn_m hMn_a hLn hrLHn hcn.1.1 hcn.1.2.le hv01.1 hv01.2
+    have hv01 : 0 ≤ v ∧ v ≤ 1 := ⟨le_trans M.ha0 hv.1, hv.2⟩
+    have hs := br_surplus_asymBase Mn hMn_m hLn hrLHn hcn.1.1 hcn.1.2.le hv01.1 hv01.2
     have hMn_F : Mn.F = M.F := rfl
     have hMn_Ah : br_Ah Mn = br_Ah M := rfl
     have hFL_nn : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ (1 - M.F w) / 2 + M.F t := fun t ht => by
-      have h1 := (M.F_mem_Icc (by rw [ha]; exact ht)).1
-      have h2 := (M.F_mem_Icc ⟨by rw [ha]; linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩).2
+      have h1 := (br_F_mem_Icc_zero_one M ht).1
+      have h2 := (br_F_mem_Icc_zero_one M ⟨by linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩).2
       linarith
     have hFL_le : ∀ t ∈ Icc (0 : ℝ) w, (1 - M.F w) / 2 + M.F t ≤ br_Ah M w := fun t ht => by
-      have h1 := M.F_strictMonoOn.monotoneOn ⟨by rw [ha]; exact ht.1, le_trans ht.2 hcn.1.2.le⟩
-        ⟨by rw [ha]; linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩ ht.2
+      have h1 := br_F_monotoneOn_zero_one M ⟨ht.1, le_trans ht.2 hcn.1.2.le⟩
+        ⟨by linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩ ht.2
       unfold br_Ah; linarith
     by_cases hj0 : j = seller0 Mn
     · subst hj0
@@ -6950,6 +7199,7 @@ theorem theorem4_deviation_sr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     set q0 := asymQ0 M r_L r_H u n
     set barx := asymBarX M r_L r_H u n
     set θd := asymDevVisit Mn r_L r_H u n
+    have hv0_0 : 0 < v0 := lt_of_le_of_lt M.ha0 hdn.1
     have hFLc : ContinuousOn (fun t => (q0 + M.F t) ^ (n - 1)) (Icc 0 1) := (continuousOn_const.add hFc).pow _
     have hFHc : ContinuousOn (fun t => (qa + M.F t) ^ (n - 1)) (Icc 0 1) := (continuousOn_const.add hFc).pow _
     have hvh_v2 : vh < v2 := lt_trans hdn.2.2.2.1 hdn.2.2.2.2.1
@@ -6966,30 +7216,30 @@ theorem theorem4_deviation_sr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
           dsimp [β, va, v2, qa, barx]; unfold asymBeta; ring
         rw [hβd, div_mul_cancel₀ _ hden]
       rw [intervalIntegral.integral_sub
-        ((hFHc.mono (by rw [uIcc_of_le hv2_va.le]; exact Icc_subset_Icc (by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hvh_v2]) hdn.2.2.2.2.2.2.2.1.le)).intervalIntegrable)
+        ((hFHc.mono (by rw [uIcc_of_le hv2_va.le]; exact Icc_subset_Icc (by linarith [hv0_0, hdn.2.1, hdn.2.2.1, hvh_v2]) hdn.2.2.2.2.2.2.2.1.le)).intervalIntegrable)
         intervalIntegrable_const, intervalIntegral.integral_const, smul_eq_mul] at h1
       linarith only [h1]
     have hFL_nn : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ q0 + M.F t := fun t ht => by
-      have := (M.F_mem_Icc (by rw [ha]; exact ht)).1; linarith [hγn.1, hγn.2.1]
+      have := (br_F_mem_Icc_zero_one M ht).1; linarith [hγn.1, hγn.2.1]
     have hFL_le : ∀ t ∈ Icc (0 : ℝ) vh, (q0 + M.F t) ^ (n - 1) ≤ barx := fun t ht => by
       rw [← hγn.2.2.2.2.1]
-      have hFt := M.F_strictMonoOn.monotoneOn ⟨by rw [ha]; exact ht.1, by linarith [ht.2, hvh_v2, hv2_va, hdn.2.2.2.2.2.2.2.1]⟩
-        ⟨by rw [ha]; linarith [hdn.1, hdn.2.1, hdn.2.2.1], by linarith [hvh_v2, hv2_va, hdn.2.2.2.2.2.2.2.1]⟩ ht.2
+      have hFt := br_F_monotoneOn_zero_one M ⟨ht.1, by linarith [ht.2, hvh_v2, hv2_va, hdn.2.2.2.2.2.2.2.1]⟩
+        ⟨by linarith [hv0_0, hdn.2.1, hdn.2.2.1], by linarith [hvh_v2, hv2_va, hdn.2.2.2.2.2.2.2.1]⟩ ht.2
       have hle : q0 + M.F t ≤ 1 - q0 := by linarith [hdn.2.2.2.2.2.2.2.2.2.2.1, hγn.2.2.1]
       exact pow_le_pow_left₀ (hFL_nn t ⟨ht.1, by linarith [ht.2, hvh_v2, hv2_va, hdn.2.2.2.2.2.2.2.1]⟩) hle _
     have hFH_range : ∀ t ∈ Icc v2 va, barx ≤ (qa + M.F t) ^ (n - 1) ∧ (qa + M.F t) ^ (n - 1) ≤ (1 - qa) ^ (n - 1) := by
       intro t ht
-      have ht_mem : t ∈ Icc M.a 1 := ⟨by rw [ha]; linarith [hdn.1, hdn.2.1, hdn.2.2.1, hvh_v2, ht.1], le_trans ht.2 hdn.2.2.2.2.2.2.2.1.le⟩
-      have h1 := M.F_strictMonoOn.monotoneOn ⟨by rw [ha]; linarith [hdn.1, hdn.2.1, hdn.2.2.1, hvh_v2], le_trans hv2_va.le hdn.2.2.2.2.2.2.2.1.le⟩ ht_mem ht.1
-      have h2 := M.F_strictMonoOn.monotoneOn ht_mem ⟨by rw [ha]; linarith [hdn.1, hdn.2.1, hdn.2.2.1, hvh_v2, hv2_va], hdn.2.2.2.2.2.2.2.1.le⟩ ht.2
+      have ht_mem : t ∈ Icc M.a 1 := ⟨by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hvh_v2, ht.1], le_trans ht.2 hdn.2.2.2.2.2.2.2.1.le⟩
+      have h1 := M.F_strictMonoOn.monotoneOn ⟨by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hvh_v2], le_trans hv2_va.le hdn.2.2.2.2.2.2.2.1.le⟩ ht_mem ht.1
+      have h2 := M.F_strictMonoOn.monotoneOn ht_mem ⟨by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hvh_v2, hv2_va], hdn.2.2.2.2.2.2.2.1.le⟩ ht.2
       have hlo : 1 - q0 ≤ qa + M.F t := by linarith [hdn.2.2.2.2.2.2.2.2.2.1]
       have hhi : qa + M.F t ≤ 1 - qa := by linarith [hdn.2.2.2.2.2.2.2.2.1]
       rw [← hγn.2.2.2.2.1]
       exact ⟨pow_le_pow_left₀ (by linarith [hγn.2.2.1, hγn.2.2.2.1]) hlo _,
              pow_le_pow_left₀ (by linarith [hγn.2.2.1, hγn.2.2.2.1]) hhi _⟩
     filter_upwards [ae_restrict_mem measurableSet_Icc] with v hv j k hjpos
-    have hv01 : 0 ≤ v ∧ v ≤ 1 := by rw [hMn_a] at hv; exact hv
-    have hs := br_surplus_asymDev M hm ha hn hdn.1 hdn.2.1 hdn.2.2.1 hvh_v2 hdn.2.2.2.2.2.1
+    have hv01 : 0 ≤ v ∧ v ≤ 1 := ⟨le_trans M.ha0 hv.1, hv.2⟩
+    have hs := br_surplus_asymDev M hm hn hv0_0 hdn.2.1 hdn.2.2.1 hvh_v2 hdn.2.2.2.2.2.1
       hdn.2.2.2.2.2.2.1 hdn.2.2.2.2.2.2.2.1 hdn.2.2.2.2.2.2.2.2.1 hdn.2.2.2.2.2.2.2.2.2.1
       hdn.2.2.2.2.2.2.2.2.2.2.1 hγn.2.2.2.2.1 hdn.2.2.2.2.2.2.2.2.2.2.2 hv01.1 hv01.2
     -- Fold `asym*` in `hs` to `v0, vh, v2, β, va, qa, q0, barx`
@@ -7023,7 +7273,7 @@ theorem theorem4_deviation_sr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
             · push Not at hr
               simp only [not_le.mpr h1, h2, not_le.mpr hr, hv2, ↓reduceIte]
               have hi1 : IntervalIntegrable (fun t => (q0 + M.F t) ^ (n - 1)) volume v0 v :=
-                (hFLc.mono (by rw [uIcc_of_le h1.le]; exact Icc_subset_Icc hdn.1.le hv01.2)).intervalIntegrable
+                (hFLc.mono (by rw [uIcc_of_le h1.le]; exact Icc_subset_Icc (le_trans M.ha0 hdn.1.le) hv01.2)).intervalIntegrable
               have hi2 : IntervalIntegrable (fun t => (q0 + M.F t) ^ (n - 1)) volume v vh :=
                 (hFLc.mono (by rw [uIcc_of_le h2]; exact Icc_subset_Icc hv01.1 (by linarith [hvh_v2, hv2_va, hdn.2.2.2.2.2.2.2.1]))).intervalIntegrable
               have hsp := intervalIntegral.integral_add_adjacent_intervals hi1 hi2
@@ -7121,8 +7371,8 @@ theorem theorem4_deviation_sr (M : Market) (hm : M.m = 2) (ha : M.a = 0)
 
 /-- Elementary FTC limit for `n * (∫_{a_n}^{b_n} (c_n + lam * F v)^(n-1) dv) / A_n^n`
 when both endpoints `a_n, b_n → rH ∈ (0, 1)`. -/
-lemma br_pow_int_tendsto (M : Market) (ha : M.a = 0) {lam rH A_lim L : ℝ}
-    (hlam : 0 < lam) (hrH0 : 0 < rH) (hrH1 : rH < 1) (hAlim : 0 < A_lim)
+lemma br_pow_int_tendsto (M : Market) {lam rH A_lim L : ℝ}
+    (hlam : 0 < lam) (haH : M.a < rH) (hrH1 : rH < 1) (hAlim : 0 < A_lim)
     {a_seq b_seq c_seq A_seq : ℕ → ℝ}
     (ha_lim : Tendsto a_seq atTop (nhds rH)) (hb_lim : Tendsto b_seq atTop (nhds rH))
     (hA_lim : Tendsto A_seq atTop (nhds A_lim))
@@ -7134,7 +7384,7 @@ lemma br_pow_int_tendsto (M : Market) (ha : M.a = 0) {lam rH A_lim L : ℝ}
     Tendsto (fun n : ℕ =>
       ((n : ℝ) * ∫ v in a_seq n..b_seq n, (c_seq n + lam * M.F v) ^ (n - 1)) / A_seq n ^ n)
       atTop (nhds (L / (lam * M.f rH))) := by
-  have hfH : 0 < M.f rH := M.hf_pos rH ⟨by rw [ha]; linarith, hrH1.le⟩
+  have hfH : 0 < M.f rH := M.hf_pos rH ⟨haH.le, hrH1.le⟩
   rw [Metric.tendsto_nhds]
   intro ε hε
   let M_L := |L| + 1
@@ -7145,13 +7395,13 @@ lemma br_pow_int_tendsto (M : Market) (ha : M.a = 0) {lam rH A_lim L : ℝ}
   have hε₁_mul : ε₁ * (8 * M_L) ≤ ε * lam * M.f rH ^ 2 :=
     (le_div_iff₀ (by positivity)).mp (min_le_right _ _)
   obtain ⟨δ₁, hδ₁, hfδ⟩ :=
-    Metric.continuousWithinAt_iff.mp (M.hf_cont rH ⟨by rw [ha]; linarith, hrH1.le⟩) ε₁ hε₁
+    Metric.continuousWithinAt_iff.mp (M.hf_cont rH ⟨haH.le, hrH1.le⟩) ε₁ hε₁
   have hR_near := Metric.tendsto_nhds.mp hR_lim (min (1 / 2) (ε * lam * M.f rH / 4))
     (lt_min (by norm_num) (by positivity))
-  filter_upwards [eventually_ge_atTop 1, hdom,
+  filter_upwards [eventually_ge_atTop 1, hdom, ha_lim.eventually (Ioi_mem_nhds haH),
     Metric.tendsto_nhds.mp ha_lim δ₁ hδ₁, Metric.tendsto_nhds.mp hb_lim δ₁ hδ₁,
     hA_lim.eventually (Ioi_mem_nhds (show 0 < A_lim by exact hAlim)), hR_near]
-    with n hn hd hab hbb hApos hRb
+    with n hn hd ha_gt hab hbb hApos hRb
   set an := a_seq n
   set bn := b_seq n
   set cn := c_seq n
@@ -7159,23 +7409,23 @@ lemma br_pow_int_tendsto (M : Market) (ha : M.a = 0) {lam rH A_lim L : ℝ}
   have hnR : (0 : ℝ) < (n : ℝ) := by positivity
   have hAn_pos : 0 < An ^ n := pow_pos hApos n
   have hFc : ContinuousOn M.F (Icc an bn) :=
-    M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hd.1.le) hd.2.2.1.le)
+    M.F_continuousOn.mono (Icc_subset_Icc ha_gt.le hd.2.2.1.le)
   have hfc : ContinuousOn M.f (Icc an bn) :=
-    M.hf_cont.mono (Icc_subset_Icc (by rw [ha]; exact hd.1.le) hd.2.2.1.le)
+    M.hf_cont.mono (Icc_subset_Icc ha_gt.le hd.2.2.1.le)
   have hGc : ContinuousOn (fun v => cn + lam * M.F v) (Icc an bn) :=
     continuousOn_const.add (continuousOn_const.mul hFc)
   have hGk : ContinuousOn (fun v => (cn + lam * M.F v) ^ (n - 1)) (Icc an bn) := hGc.pow (n - 1)
   have hGnn : ∀ v ∈ Icc an bn, 0 ≤ (cn + lam * M.F v) ^ (n - 1) := fun v hv => by
     have hFv : M.F an ≤ M.F v :=
-      M.F_strictMonoOn.monotoneOn ⟨by rw [ha]; exact hd.1.le, le_trans hd.2.1 hd.2.2.1.le⟩
-        ⟨by rw [ha]; linarith [hd.1, hv.1], le_trans hv.2 hd.2.2.1.le⟩ hv.1
+      M.F_strictMonoOn.monotoneOn ⟨ha_gt.le, le_trans hd.2.1 hd.2.2.1.le⟩
+        ⟨by linarith [ha_gt, hv.1], le_trans hv.2 hd.2.2.1.le⟩ hv.1
     exact pow_nonneg (by nlinarith [hd.2.2.2]) _
   have hwin : ∀ v ∈ Icc an bn, M.f rH - ε₁ ≤ M.f v ∧ M.f v ≤ M.f rH + ε₁ := by
     intro v hv
     have hdist : dist v rH < δ₁ := by
       rw [Real.dist_eq] at hab hbb ⊢; rw [abs_lt] at hab hbb ⊢
       constructor <;> linarith [hv.1, hv.2]
-    have h := hfδ ⟨by rw [ha]; linarith [hd.1, hv.1], le_trans hv.2 hd.2.2.1.le⟩ hdist
+    have h := hfδ ⟨by linarith [ha_gt, hv.1], le_trans hv.2 hd.2.2.1.le⟩ hdist
     rw [Real.dist_eq, abs_lt] at h; exact ⟨by linarith, by linarith⟩
   have hFTC : (cn + lam * M.F bn) ^ n - (cn + lam * M.F an) ^ n =
       (n : ℝ) * (lam * ∫ v in an..bn, (cn + lam * M.F v) ^ (n - 1) * M.f v) := by
@@ -7183,7 +7433,7 @@ lemma br_pow_int_tendsto (M : Market) (ha : M.a = 0) {lam rH A_lim L : ℝ}
         HasDerivAt (fun v => (cn + lam * M.F v) ^ n)
           ((n : ℝ) * lam * ((cn + lam * M.F v) ^ (n - 1) * M.f v)) v := by
       intro v hv
-      have hv' : v ∈ Ioo M.a 1 := ⟨by rw [ha]; linarith [hd.1, hv.1], lt_of_lt_of_le hv.2 hd.2.2.1.le⟩
+      have hv' : v ∈ Ioo M.a 1 := ⟨by linarith [ha_gt, hv.1], lt_of_lt_of_le hv.2 hd.2.2.1.le⟩
       have h := (((M.hF_deriv_open v hv').const_mul lam).const_add cn).pow n
       convert h using 1; ring
     have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hd.2.1 (hGc.pow n) hderiv
@@ -7279,13 +7529,13 @@ lemma br_pow_int_tendsto (M : Market) (ha : M.a = 0) {lam rH A_lim L : ℝ}
 
 /-- Elementary MVT gap limit: if `a_n, b_n → rH` and `(F b_n - F a_n) / δ_n → L`,
 then `(b_n - a_n) / δ_n → L / f(rH)`. -/
-lemma br_F_gap_tendsto (M : Market) (ha : M.a = 0) {rH L : ℝ} (hrH0 : 0 < rH) (hrH1 : rH < 1)
+lemma br_F_gap_tendsto (M : Market) {rH L : ℝ} (haH : M.a < rH) (hrH1 : rH < 1)
     {a_seq b_seq δ_seq : ℕ → ℝ}
     (ha_lim : Tendsto a_seq atTop (nhds rH)) (hb_lim : Tendsto b_seq atTop (nhds rH))
     (hdom : ∀ᶠ n : ℕ in atTop, 0 < a_seq n ∧ a_seq n ≤ b_seq n ∧ b_seq n < 1 ∧ 0 < δ_seq n)
     (hF_lim : Tendsto (fun n : ℕ => (M.F (b_seq n) - M.F (a_seq n)) / δ_seq n) atTop (nhds L)) :
     Tendsto (fun n : ℕ => (b_seq n - a_seq n) / δ_seq n) atTop (nhds (L / M.f rH)) := by
-  have hfH : 0 < M.f rH := M.hf_pos rH ⟨by rw [ha]; linarith, hrH1.le⟩
+  have hfH : 0 < M.f rH := M.hf_pos rH ⟨haH.le, hrH1.le⟩
   rw [Metric.tendsto_nhds]
   intro ε hε
   let M_L := |L| + 1
@@ -7295,18 +7545,19 @@ lemma br_F_gap_tendsto (M : Market) (ha : M.a = 0) {rH L : ℝ} (hrH0 : 0 < rH) 
   have hε₁2 : ε₁ ≤ M.f rH / 2 := min_le_left _ _
   have hε₁_mul : ε₁ * (8 * M_L) ≤ ε * M.f rH ^ 2 := (le_div_iff₀ (by positivity)).mp (min_le_right _ _)
   obtain ⟨δ₁, hδ₁, hfδ⟩ :=
-    Metric.continuousWithinAt_iff.mp (M.hf_cont rH ⟨by rw [ha]; linarith, hrH1.le⟩) ε₁ hε₁
+    Metric.continuousWithinAt_iff.mp (M.hf_cont rH ⟨haH.le, hrH1.le⟩) ε₁ hε₁
   have hF_near := Metric.tendsto_nhds.mp hF_lim (min (1 / 2) (ε * M.f rH / 4))
     (lt_min (by norm_num) (by positivity))
-  filter_upwards [hdom, Metric.tendsto_nhds.mp ha_lim δ₁ hδ₁, Metric.tendsto_nhds.mp hb_lim δ₁ hδ₁,
-    hF_near] with n hd hab hbb hFb
+  filter_upwards [hdom, ha_lim.eventually (Ioi_mem_nhds haH),
+    Metric.tendsto_nhds.mp ha_lim δ₁ hδ₁, Metric.tendsto_nhds.mp hb_lim δ₁ hδ₁,
+    hF_near] with n hd ha_gt hab hbb hFb
   have hwin : ∀ t ∈ Icc (a_seq n) (b_seq n), |M.f t - M.f rH| ≤ ε₁ := by
     intro t ht
     have hdist : dist t rH < δ₁ := by
       rw [Real.dist_eq] at hab hbb ⊢; rw [abs_lt] at hab hbb ⊢
       constructor <;> linarith [ht.1, ht.2]
-    exact le_of_lt (by simpa [Real.dist_eq] using hfδ ⟨by rw [ha]; linarith [hd.1, ht.1], le_trans ht.2 hd.2.2.1.le⟩ hdist)
-  have hbd := br_F_diff_bound M (by rw [ha]; exact hd.1.le) hd.2.1 hd.2.2.1.le hwin
+    exact le_of_lt (by simpa [Real.dist_eq] using hfδ ⟨by linarith [ha_gt, ht.1], le_trans ht.2 hd.2.2.1.le⟩ hdist)
+  have hbd := br_F_diff_bound M ha_gt.le hd.2.1 hd.2.2.1.le hwin
   set R := (M.F (b_seq n) - M.F (a_seq n)) / δ_seq n
   set I := (b_seq n - a_seq n) / δ_seq n
   have hδp : 0 < δ_seq n := hd.2.2.2
@@ -7351,10 +7602,10 @@ lemma br_F_gap_tendsto (M : Market) (ha : M.a = 0) {rH L : ℝ} (hrH0 : 0 < rH) 
   constructor <;> linarith only [hI_le, hI_ge, he1, he2, hRL.1, hRL.2, hε]
 
 /-- Exact `v`-coordinate decomposition of the deviation revenue gain `R_dev - R_base` in `M.br_atN n`. -/
-lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
+lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2)
     {r_L r_H : ℕ → ℝ} {u : ℝ} {n : ℕ} (hn : 2 ≤ n)
     (hLn : 0 ≤ r_L n) (hrLHn : r_L n < r_H n)
-    (hv0_0 : 0 < asymV0 M r_L r_H u n) (hv0_rH : asymV0 M r_L r_H u n < r_H n)
+    (hv0_a : M.a < asymV0 M r_L r_H u n) (hv0_rH : asymV0 M r_L r_H u n < r_H n)
     (hrH_vh : r_H n < asymVhat M r_L r_H u n) (hvh_w : asymVhat M r_L r_H u n < asymW M r_L r_H n)
     (hw_v2 : asymW M r_L r_H n < asymV2 M r_L r_H u n)
     (hv2_β : asymV2 M r_L r_H u n < asymBeta M r_L r_H u n)
@@ -7402,10 +7653,11 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       (n : ℝ) * qa * (∫ t in w..va, br_Ah M t ^ (n - 1)) := by
   intro Mn w v0 vh v2 va qa q0 That An barx
   have hMn_n : Mn.n = n := M.br_atN_n hn
-  have hMn_a : Mn.a = 0 := ha
+  have hMn_a : Mn.a = M.a := rfl
   have hMn_m : Mn.m = 2 := hm
   have hMn_F : Mn.F = M.F := rfl
   have hMn_Ah : br_Ah Mn = br_Ah M := rfl
+  have hv0_0 : 0 < v0 := lt_of_le_of_lt M.ha0 hv0_a
   have hvh_v2 : vh < v2 := lt_trans hvh_w hw_v2
   have hv2_va : v2 < va := lt_trans hv2_β hβ_va
   have hw_va : w < va := lt_trans hw_v2 hv2_va
@@ -7421,15 +7673,14 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   have hva_0 : 0 ≤ va := by linarith
   have hAn_eq : An = br_Ah M w := by dsimp [An]; unfold asymAn asymQw br_Ah; ring
   have hA_va : br_Ah M va = 1 - qa := by unfold br_Ah; rw [hFva]; ring
-  have hFc : ContinuousOn M.F (Icc 0 1) := by rw [← ha]; exact M.F_continuousOn
-  have hfc : ContinuousOn M.f (Icc 0 1) := by rw [← ha]; exact M.hf_cont
+  have hFc : ContinuousOn M.F (Icc 0 1) := br_F_continuousOn_zero_one M
+  have hfc : ContinuousOn M.f (Icc M.a 1) := M.hf_cont
   have hAc : ContinuousOn (fun v => br_Ah M v) (Icc 0 1) := by
     unfold br_Ah; exact (continuousOn_const.add hFc).div_const 2
   have hAk : ContinuousOn (fun v => br_Ah M v ^ (n - 1)) (Icc 0 1) := hAc.pow (n - 1)
   have hint_c : ∀ {a b : ℝ} {φ : ℝ → ℝ}, 0 ≤ a → a ≤ b → b ≤ 1 → ContinuousOn φ (Icc a b) →
       IntervalIntegrable φ volume a b :=
     fun _ hab _ hφ => (hφ.mono (by rw [uIcc_of_le hab])).intervalIntegrable
-  -- Helper: split integral by replacing integrand on open interval (a, b)
   have hcongr_oo : ∀ {a b : ℝ} {f g : ℝ → ℝ}, a ≤ b → (∀ v ∈ Ioo a b, f v = g v) →
       IntervalIntegrable g volume a b →
       IntervalIntegrable f volume a b ∧ ∫ v in a..b, f v = ∫ v in a..b, g v := by
@@ -7448,22 +7699,21 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   set mech := asymDevMech M r_L r_H u n
   set φd : ℝ → ℝ := fun v => payment Mn mech (effDist Mn θd (seller0 Mn)) v * θd.θ (seller0 Mn) v * M.f v
   set φb : ℝ → ℝ := fun v => payment Mn (br_spa (r_L n)) (effDist Mn θb (seller0 Mn)) v * θb.θ (seller0 Mn) v * M.f v
-  have hRd_def : sellerRev Mn mech θd (seller0 Mn) = (n : ℝ) * ∫ v in (0 : ℝ)..1, φd v := by
+  have hRd_def : sellerRev Mn mech θd (seller0 Mn) = (n : ℝ) * ∫ v in M.a..1, φd v := by
     unfold sellerRev; rw [hMn_n, hMn_a]; rfl
-  have hRb_def : sellerRev Mn (br_spa (r_L n)) θb (seller0 Mn) = (n : ℝ) * ∫ v in (0 : ℝ)..1, φb v := by
+  have hRb_def : sellerRev Mn (br_spa (r_L n)) θb (seller0 Mn) = (n : ℝ) * ∫ v in M.a..1, φb v := by
     unfold sellerRev; rw [hMn_n, hMn_a]; rfl
-  -- Shared top integral on [va, 1]
   set ψtop : ℝ → ℝ := fun v => (v * br_Ah M v ^ (n - 1) - ∫ t in va..v, br_Ah M t ^ (n - 1)) * (M.f v / 2)
   have hψtop_c : ContinuousOn ψtop (Icc va 1) := by
-    have hprim := continuousOn_primitive_Icc hva_1.le (hAk.mono (Icc_subset_Icc (by linarith) le_rfl))
-    exact ((continuousOn_id.mul (hAk.mono (Icc_subset_Icc (by linarith) le_rfl))).sub hprim).mul
-      ((hfc.mono (Icc_subset_Icc (by linarith) le_rfl)).div_const 2)
+    have hprim := continuousOn_primitive_Icc hva_1.le (hAk.mono (Icc_subset_Icc hva_0 le_rfl))
+    exact ((continuousOn_id.mul (hAk.mono (Icc_subset_Icc hva_0 le_rfl))).sub hprim).mul
+      ((hfc.mono (Icc_subset_Icc (by linarith [hv0_a, hv0_rH, hrH_vh, hvh_v2, hv2_va]) le_rfl)).div_const 2)
   have hft_int : ∫ v in va..1, M.f v / 2 = qa := by
     rw [intervalIntegral.integral_div]
     have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hva_1.le
-      (hFc.mono (Icc_subset_Icc (by linarith) le_rfl))
-      (fun v hv => M.hF_deriv_open v ⟨by rw [ha]; linarith [hv.1], hv.2⟩)
-      (hint_c (by linarith) hva_1.le le_rfl (hfc.mono (Icc_subset_Icc (by linarith) le_rfl)))
+      (hFc.mono (Icc_subset_Icc hva_0 le_rfl))
+      (fun v hv => M.hF_deriv_open v ⟨by linarith [hv0_a, hv0_rH, hrH_vh, hvh_v2, hv2_va, hv.1], hv.2⟩)
+      (hint_c hva_0 hva_1.le le_rfl (hfc.mono (Icc_subset_Icc (by linarith [hv0_a, hv0_rH, hrH_vh, hvh_v2, hv2_va]) le_rfl)))
     rw [hFTC, M.hF_1, hFva]; ring
   set sd_va := (v2 - r_H n) * barx + ∫ t in v2..va, (qa + M.F t) ^ (n - 1)
   set sb_va := (w - r_H n) * An ^ (n - 1) + ∫ t in w..va, br_Ah M t ^ (n - 1)
@@ -7471,10 +7721,10 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   have hpool : 0 ≤ v0 ∧ v0 ≤ vh ∧ vh < asymBeta M r_L r_H u n ∧ asymBeta M r_L r_H u n ≤ 1 :=
     ⟨hv0_0.le, by linarith, lt_trans hvh_v2 hv2_β, le_trans hβ_va.le hva_1.le⟩
   have hF0_vh : effDist Mn θd (seller0 Mn) vh = 1 - That := by
-    rw [(br_effDist_asymDev M hm ha (by linarith) hv2_va hva_1.le hFva hFv2 (by linarith) (by linarith)).1,
+    rw [(br_effDist_asymDev M hm (by linarith) hv2_va hva_1.le hFva hFv2 (by linarith) (by linarith)).1,
       ite_eq_left hvh_v2.le, hFvh]; ring
   have hF0_β : effDist Mn θd (seller0 Mn) (asymBeta M r_L r_H u n) = 1 - qa := by
-    rw [(br_effDist_asymDev M hm ha (by linarith) hv2_va hva_1.le hFva hFv2 (by linarith) (by linarith)).1,
+    rw [(br_effDist_asymDev M hm (by linarith) hv2_va hva_1.le hFva hFv2 (by linarith) (by linarith)).1,
       ite_eq_right (not_le.mpr hv2_β), ite_eq_left hβ_va.le]
   have hpool_val : poolAvg Mn.n (effDist Mn θd (seller0 Mn) vh) (effDist Mn θd (seller0 Mn) (asymBeta M r_L r_H u n)) = barx := by
     rw [hMn_n, hF0_vh, hF0_β]; rfl
@@ -7483,12 +7733,12 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     intro v; dsimp [mech]; unfold asymDevMech; rw [br_alloc_onePool Mn hpool, hpool_val, hMn_n]
   have hθd0 : ∀ v, θd.θ (seller0 Mn) v = if v ≤ v2 then 1 else if v < va then 0 else 1 / 2 := by
     intro v; dsimp [θd]; unfold asymDevVisit; rw [br_visit_seller0]; rfl
-  -- Dev piece 1: [0, v0]
-  have hd1 : IntervalIntegrable φd volume 0 v0 ∧ ∫ v in (0 : ℝ)..v0, φd v = 0 := by
-    have h := hcongr_oo hv0_0.le (f := φd) (g := fun _ => 0) (fun v hv => by
+  -- Dev piece 1: [M.a, v0]
+  have hd1 : IntervalIntegrable φd volume M.a v0 ∧ ∫ v in M.a..v0, φd v = 0 := by
+    have h := hcongr_oo hv0_a.le (f := φd) (g := fun _ => 0) (fun v hv => by
       dsimp [φd]; unfold payment
-      have hs := (br_surplus_asymDev M hm ha hn hv0_0 hv0_rH hrH_vh hvh_v2 hv2_β hβ_va hva_1 hFva hFv2 hFvh hbarx heq20
-        hv.1.le (by linarith [hv.2])).1
+      have hs := (br_surplus_asymDev M hm hn hv0_0 hv0_rH hrH_vh hvh_v2 hv2_β hβ_va hva_1 hFva hFv2 hFvh hbarx heq20
+        (le_trans M.ha0 hv.1.le) (by linarith [hv.2])).1
       rw [hallL, ite_eq_left hv.2, hs, ite_eq_left hv.2.le]; ring) intervalIntegrable_const
     rw [intervalIntegral.integral_zero] at h; exact h
   -- Dev piece 2: [v0, vh]
@@ -7501,14 +7751,14 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     have hGdk : ContinuousOn (fun v => Gd v ^ (n - 1)) (Icc v0 vh) := hGdc.pow (n - 1)
     have hprim := continuousOn_primitive_Icc (by linarith : v0 ≤ vh) hGdk
     have hgc : ContinuousOn (fun v => (v * Gd v ^ (n - 1) - (0 + ∫ t in v0..v, Gd t ^ (n - 1))) * M.f v) (Icc v0 vh) :=
-      ((continuousOn_id.mul hGdk).sub (continuousOn_const.add hprim)).mul (hfc.mono (Icc_subset_Icc hv0_0.le (by linarith)))
+      ((continuousOn_id.mul hGdk).sub (continuousOn_const.add hprim)).mul (hfc.mono (Icc_subset_Icc hv0_a.le hvh_1))
     have h := hcongr_oo (by linarith : v0 ≤ vh) (f := φd)
       (g := fun v => (v * Gd v ^ (n - 1) - (0 + ∫ t in v0..v, Gd t ^ (n - 1))) * M.f v)
       (fun v hv => by
         dsimp [φd]; unfold payment
-        have hs := (br_surplus_asymDev M hm ha hn hv0_0 hv0_rH hrH_vh hvh_v2 hv2_β hβ_va hva_1 hFva hFv2 hFvh hbarx heq20
+        have hs := (br_surplus_asymDev M hm hn hv0_0 hv0_rH hrH_vh hvh_v2 hv2_β hβ_va hva_1 hFva hFv2 hFvh hbarx heq20
           (v := v) (by linarith [hv.1, hv0_0]) (by linarith [hv.2, hvh_1])).1
-        have he := (br_effDist_asymDev M hm ha hv2_0 hv2_va hva_1.le hFva hFv2
+        have he := (br_effDist_asymDev M hm hv2_0 hv2_va hva_1.le hFva hFv2
           (v := v) (by linarith [hv.1, hv0_0]) (by linarith [hv.2, hvh_1])).1
         rw [hallL, ite_eq_right (not_lt.mpr hv.1.le), ite_eq_right (fun h' => by linarith [h'.1, hv.2]), he,
           ite_eq_left (by linarith [hv.2]), hs, ite_eq_right (not_le.mpr hv.1), ite_eq_left hv.2.le, hθd0,
@@ -7516,8 +7766,8 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         dsimp [Gd]; ring)
       (hint_c hv0_0.le (by linarith) (by linarith) hgc)
     have hbr := br_block_rev n (by omega) (by linarith : v0 ≤ vh) hGdc
-      (hfc.mono (Icc_subset_Icc hv0_0.le hvh_1))
-      (fun v hv => (M.hF_deriv_open v ⟨by rw [ha]; linarith [hv.1, hv0_0], by linarith [hv.2, hvh_1]⟩).const_add q0) 0
+      (hfc.mono (Icc_subset_Icc hv0_a.le hvh_1))
+      (fun v hv => (M.hF_deriv_open v ⟨by linarith [hv.1, hv0_a], by linarith [hv.2, hvh_1]⟩).const_add q0) 0
     have hGvh : Gd vh = 1 - That := by dsimp [Gd]; rw [hFvh]; ring
     rw [hGvh, mul_zero, zero_mul, sub_zero] at hbr
     refine ⟨h.1, ?_⟩; rw [h.2]; exact hbr
@@ -7527,19 +7777,19 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     have h := hcongr_oo hvh_v2.le (f := φd) (g := fun v => (r_H n * barx) * M.f v)
       (fun v hv => by
         dsimp [φd]; unfold payment
-        have hs := (br_surplus_asymDev M hm ha hn hv0_0 hv0_rH hrH_vh hvh_v2 hv2_β hβ_va hva_1 hFva hFv2 hFvh hbarx heq20
+        have hs := (br_surplus_asymDev M hm hn hv0_0 hv0_rH hrH_vh hvh_v2 hv2_β hβ_va hva_1 hFva hFv2 hFvh hbarx heq20
           (v := v) (by linarith [hv.1, hvh_0]) (by linarith [hv.2, hv2_1])).1
         rw [hallL, ite_eq_right (not_lt.mpr (by linarith [hv.1, hv0_rH, hrH_vh])), ite_eq_left ⟨hv.1, lt_trans hv.2 hv2_β⟩,
           hs, ite_eq_right (not_le.mpr (by linarith [hv.1, hv0_rH, hrH_vh])), ite_eq_right (not_le.mpr hv.1),
           ite_eq_left (lt_trans hv.2 hv2_β).le, hθd0, ite_eq_left hv.2.le]
         ring)
-      (hint_c hvh_0 hvh_v2.le hv2_1 (continuousOn_const.mul (hfc.mono (Icc_subset_Icc hvh_0 hv2_1))))
+      (hint_c hvh_0 hvh_v2.le hv2_1 (continuousOn_const.mul (hfc.mono (Icc_subset_Icc (by linarith [hv0_a, hv0_rH, hrH_vh]) hv2_1))))
     refine ⟨h.1, ?_⟩
     rw [h.2, intervalIntegral.integral_const_mul]
     have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hvh_v2.le
       (hFc.mono (Icc_subset_Icc hvh_0 hv2_1))
-      (fun v hv => M.hF_deriv_open v ⟨by rw [ha]; linarith [hv.1, hvh_0], by linarith [hv.2, hv2_1]⟩)
-      (hint_c hvh_0 hvh_v2.le hv2_1 (hfc.mono (Icc_subset_Icc hvh_0 hv2_1)))
+      (fun v hv => M.hF_deriv_open v ⟨by linarith [hv.1, hv0_a, hv0_rH, hrH_vh], by linarith [hv.2, hv2_1]⟩)
+      (hint_c hvh_0 hvh_v2.le hv2_1 (hfc.mono (Icc_subset_Icc (by linarith [hv0_a, hv0_rH, hrH_vh]) hv2_1)))
     rw [hFTC, hFv2, hFvh]
     have hne : asymThat M r_L r_H u n ≠ asymQa M r_L r_H u n := by linarith
     have hbarx_def : barx = ((1 - qa) ^ n - (1 - That) ^ n) / ((n : ℝ) * ((1 - qa) - (1 - That))) := by
@@ -7557,13 +7807,13 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   have hd5 : IntervalIntegrable φd volume va 1 ∧
       (n : ℝ) * ∫ v in va..1, φd v = (n : ℝ) * (∫ v in va..1, ψtop v) - (n : ℝ) * qa * sd_va := by
     have hsd_int : IntervalIntegrable (fun v => sd_va * (M.f v / 2)) volume va 1 :=
-      hint_c hva_0 hva_1.le le_rfl (continuousOn_const.mul ((hfc.mono (Icc_subset_Icc hva_0 le_rfl)).div_const 2))
+      hint_c hva_0 hva_1.le le_rfl (continuousOn_const.mul ((hfc.mono (Icc_subset_Icc (by linarith [hv0_a, hv0_rH, hrH_vh, hvh_v2, hv2_va]) le_rfl)).div_const 2))
     have h := hcongr_oo hva_1.le (f := φd) (g := fun v => ψtop v - sd_va * (M.f v / 2))
       (fun v hv => by
         dsimp [φd, ψtop]; unfold payment
-        have hs := (br_surplus_asymDev M hm ha hn hv0_0 hv0_rH hrH_vh hvh_v2 hv2_β hβ_va hva_1 hFva hFv2 hFvh hbarx heq20
+        have hs := (br_surplus_asymDev M hm hn hv0_0 hv0_rH hrH_vh hvh_v2 hv2_β hβ_va hva_1 hFva hFv2 hFvh hbarx heq20
           (by linarith [hv.1, hva_0]) hv.2.le).1
-        have he := (br_effDist_asymDev M hm ha hv2_0 hv2_va hva_1.le hFva hFv2 (by linarith [hv.1, hva_0]) hv.2.le).1
+        have he := (br_effDist_asymDev M hm hv2_0 hv2_va hva_1.le hFva hFv2 (by linarith [hv.1, hva_0]) hv.2.le).1
         rw [hallL, ite_eq_right (not_lt.mpr (by linarith [hv.1, hv0_rH, hrH_vh, hvh_v2, hv2_va])),
           ite_eq_right (fun h' => by linarith [h'.2, hv.1, hβ_va]),
           he, ite_eq_right (not_le.mpr (by linarith [hv.1, hv2_va])), ite_eq_right (not_le.mpr hv.1),
@@ -7594,40 +7844,110 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   have hθb0 : ∀ v, θb.θ (seller0 Mn) v = if v ≤ w then 1 else 1 / 2 := by
     intro v; dsimp [θb]; unfold asymBaseVisit; rw [br_visit_seller0]
   have hrL1 : r_L n ≤ 1 := by linarith
-  -- Base piece 1: [0, r_L n]
-  have hb1 : IntervalIntegrable φb volume 0 (r_L n) ∧ ∫ v in (0 : ℝ)..r_L n, φb v = 0 := by
-    have h := hcongr_oo hLn (f := φb) (g := fun _ => 0) (fun v hv => by
+  set uL : ℝ := max (r_L n) M.a
+  have huL_ge_a : M.a ≤ uL := le_max_right _ _
+  have huL_ge_rL : r_L n ≤ uL := le_max_left _ _
+  have huL_le_w : uL ≤ w := max_le hrL_w.le (by linarith [hv0_a, hv0_rH, hrH_w])
+  have huL_0 : 0 ≤ uL := le_trans M.ha0 huL_ge_a
+  -- Base piece 1: [M.a, uL]
+  have hb1 : IntervalIntegrable φb volume M.a uL ∧ ∫ v in M.a..uL, φb v = 0 := by
+    have h := hcongr_oo huL_ge_a (f := φb) (g := fun _ => 0) (fun v hv => by
       dsimp [φb]; unfold payment
-      have hs := (br_surplus_asymBase Mn hMn_m hMn_a hLn hrLHn hrH_w hw1 (v := v) hv.1.le (by linarith [hv.2, hrL1])).1
-      rw [br_alloc_spa Mn hLn hrL1, ite_eq_left hv.2, hs, ite_eq_left hv.2.le]; ring) intervalIntegrable_const
+      have hvrL : v < r_L n := by
+        by_contra hge; push Not at hge
+        have : uL ≤ v := max_le hge hv.1.le
+        linarith [hv.2]
+      have hs := (br_surplus_asymBase Mn hMn_m hLn hrLHn hrH_w hw1 (v := v) (le_trans M.ha0 hv.1.le) (by linarith [hv.2, huL_le_w, hw1])).1
+      rw [br_alloc_spa Mn hLn hrL1, ite_eq_left hvrL, hs, ite_eq_left hvrL.le]; ring) intervalIntegrable_const
     rw [intervalIntegral.integral_zero] at h; exact h
-  -- Base piece 2: [r_L n, w]
-  have hb2 : IntervalIntegrable φb volume (r_L n) w ∧
-      (n : ℝ) * ∫ v in r_L n..w, φb v =
+  -- Base piece 2: [uL, w] (absorbs any below-`a` surplus term identically into `[r_L n, w]`)
+  have hb2 : IntervalIntegrable φb volume uL w ∧
+      (n : ℝ) * ∫ v in uL..w, φb v =
         w * An ^ n - r_L n * ((1 - M.F w) / 2 + M.F (r_L n)) ^ n -
           ∫ v in r_L n..w, ((n : ℝ) * (An - ((1 - M.F w) / 2 + M.F v)) + ((1 - M.F w) / 2 + M.F v)) *
             ((1 - M.F w) / 2 + M.F v) ^ (n - 1) := by
     set Gb : ℝ → ℝ := fun v => (1 - M.F w) / 2 + M.F v
-    have hGbc : ContinuousOn Gb (Icc (r_L n) w) := continuousOn_const.add (hFc.mono (Icc_subset_Icc hLn hw1))
-    have hGbk : ContinuousOn (fun v => Gb v ^ (n - 1)) (Icc (r_L n) w) := hGbc.pow (n - 1)
-    have hprim := continuousOn_primitive_Icc hrL_w.le hGbk
-    have hgc : ContinuousOn (fun v => (v * Gb v ^ (n - 1) - (0 + ∫ t in r_L n..v, Gb t ^ (n - 1))) * M.f v) (Icc (r_L n) w) :=
-      ((continuousOn_id.mul hGbk).sub (continuousOn_const.add hprim)).mul (hfc.mono (Icc_subset_Icc hLn hw1))
-    have h := hcongr_oo hrL_w.le (f := φb)
-      (g := fun v => (v * Gb v ^ (n - 1) - (0 + ∫ t in r_L n..v, Gb t ^ (n - 1))) * M.f v)
+    set S_uL : ℝ := (uL - r_L n) * ((1 - M.F w) / 2) ^ (n - 1)
+    have hGbc_all : ContinuousOn Gb (Icc (r_L n) w) := continuousOn_const.add (hFc.mono (Icc_subset_Icc hLn hw1))
+    have hGbc : ContinuousOn Gb (Icc uL w) := hGbc_all.mono (Icc_subset_Icc huL_ge_rL le_rfl)
+    have hGbk : ContinuousOn (fun v => Gb v ^ (n - 1)) (Icc uL w) := hGbc.pow (n - 1)
+    have hprim := continuousOn_primitive_Icc huL_le_w hGbk
+    have hgc : ContinuousOn (fun v => (v * Gb v ^ (n - 1) - (S_uL + ∫ t in uL..v, Gb t ^ (n - 1))) * M.f v) (Icc uL w) :=
+      ((continuousOn_id.mul hGbk).sub (continuousOn_const.add hprim)).mul (hfc.mono (Icc_subset_Icc huL_ge_a hw1))
+    have hsuL_eq : ∀ v ∈ Ioo uL w, ∫ t in r_L n..v, Gb t ^ (n - 1) = S_uL + ∫ t in uL..v, Gb t ^ (n - 1) := by
+      intro v hv
+      have hGbk_all : ContinuousOn (fun t => Gb t ^ (n - 1)) (Icc (r_L n) w) := hGbc_all.pow (n - 1)
+      have hi1 : IntervalIntegrable (fun t => Gb t ^ (n - 1)) volume (r_L n) uL :=
+        (hGbk_all.mono (by rw [uIcc_of_le huL_ge_rL]; exact Icc_subset_Icc le_rfl huL_le_w)).intervalIntegrable
+      have hi2 : IntervalIntegrable (fun t => Gb t ^ (n - 1)) volume uL v :=
+        (hGbk_all.mono (by rw [uIcc_of_le hv.1.le]; exact Icc_subset_Icc huL_ge_rL hv.2.le)).intervalIntegrable
+      rw [← intervalIntegral.integral_add_adjacent_intervals hi1 hi2]
+      congr 1
+      by_cases hLa : r_L n ≤ M.a
+      · have huL_eq : uL = M.a := max_eq_right hLa
+        rw [huL_eq]
+        have hcongr : ∫ t in r_L n..M.a, Gb t ^ (n - 1) = ∫ _ in r_L n..M.a, ((1 - M.F w) / 2) ^ (n - 1) := by
+          apply intervalIntegral.integral_congr
+          intro t ht; rw [uIcc_of_le hLa] at ht
+          dsimp [Gb]; rw [M.hF_below t ht.2, add_zero]
+        rw [hcongr, intervalIntegral.integral_const, smul_eq_mul]
+        dsimp [S_uL]; rw [huL_eq]
+      · push Not at hLa
+        have huL_eq : uL = r_L n := max_eq_left hLa.le
+        dsimp [S_uL]; rw [huL_eq, intervalIntegral.integral_same, sub_self, zero_mul]
+    have h := hcongr_oo huL_le_w (f := φb)
+      (g := fun v => (v * Gb v ^ (n - 1) - (S_uL + ∫ t in uL..v, Gb t ^ (n - 1))) * M.f v)
       (fun v hv => by
         dsimp [φb]; unfold payment
-        have hs := (br_surplus_asymBase Mn hMn_m hMn_a hLn hrLHn hrH_w hw1 (v := v) (by linarith [hv.1, hLn]) (by linarith [hv.2, hw1])).1
-        have he := (br_effDist_asymBase Mn hMn_m hMn_a hw0 hw1 (v := v) (by linarith [hv.1, hLn]) (by linarith [hv.2, hw1])).1
-        rw [br_alloc_spa Mn hLn hrL1, ite_eq_right (not_lt.mpr hv.1.le), he, ite_eq_left hv.2.le,
-          hs, ite_eq_right (not_le.mpr hv.1), ite_eq_left hv.2.le, hθb0, ite_eq_left hv.2.le, hMn_n, hMn_F]
-        dsimp [Gb]; ring)
-      (hint_c hLn hrL_w.le hw1 hgc)
-    have hbr := br_block_rev n (by omega) hrL_w.le hGbc (hfc.mono (Icc_subset_Icc hLn hw1))
-      (fun v hv => (M.hF_deriv_open v ⟨by rw [ha]; linarith [hv.1, hLn], by linarith [hv.2, hw1]⟩).const_add _) 0
+        have hvrL : r_L n < v := lt_of_le_of_lt huL_ge_rL hv.1
+        have hs := (br_surplus_asymBase Mn hMn_m hLn hrLHn hrH_w hw1 (v := v) (by linarith [hv.1, huL_0]) (by linarith [hv.2, hw1])).1
+        have he := (br_effDist_asymBase Mn hMn_m hw0 hw1 (v := v) (by linarith [hv.1, huL_0]) (by linarith [hv.2, hw1])).1
+        rw [br_alloc_spa Mn hLn hrL1, ite_eq_right (not_lt.mpr hvrL.le), he, ite_eq_left hv.2.le,
+          hs, ite_eq_right (not_le.mpr hvrL), ite_eq_left hv.2.le, hθb0, ite_eq_left hv.2.le, hMn_n, hMn_F]
+        have hsp := hsuL_eq v hv
+        dsimp [Gb] at hsp ⊢
+        rw [hsp]; ring)
+      (hint_c huL_0 huL_le_w hw1 hgc)
+    have hbr := br_block_rev n (by omega) huL_le_w hGbc (hfc.mono (Icc_subset_Icc huL_ge_a hw1))
+      (fun v hv => (M.hF_deriv_open v ⟨lt_of_le_of_lt huL_ge_a hv.1, by linarith [hv.2, hw1]⟩).const_add _) S_uL
     have hGw : Gb w = An := by dsimp [Gb, An]; unfold asymAn asymQw; ring
-    rw [hGw, mul_zero, zero_mul, sub_zero] at hbr
-    refine ⟨h.1, ?_⟩; rw [h.2]; exact hbr
+    rw [hGw] at hbr
+    refine ⟨h.1, ?_⟩
+    rw [h.2, hbr]
+    -- Absorb `uL * Gb uL^n + n * S_uL * (An - Gb uL) + ∫_{uL}^w` into `r_L n * Gb(r_L n)^n + ∫_{r_L n}^w`
+    have hcomb_eq : uL * Gb uL ^ n +
+        (∫ v in uL..w, ((n : ℝ) * (An - Gb v) + Gb v) * Gb v ^ (n - 1)) +
+        (n : ℝ) * S_uL * (An - Gb uL) =
+        r_L n * Gb (r_L n) ^ n +
+        ∫ v in r_L n..w, ((n : ℝ) * (An - Gb v) + Gb v) * Gb v ^ (n - 1) := by
+      have hIc : ContinuousOn (fun v => ((n : ℝ) * (An - Gb v) + Gb v) * Gb v ^ (n - 1)) (Icc (r_L n) w) :=
+        ((continuousOn_const.mul (continuousOn_const.sub hGbc_all)).add hGbc_all).mul (hGbc_all.pow (n - 1))
+      have hi1 : IntervalIntegrable (fun v => ((n : ℝ) * (An - Gb v) + Gb v) * Gb v ^ (n - 1)) volume (r_L n) uL :=
+        (hIc.mono (by rw [uIcc_of_le huL_ge_rL]; exact Icc_subset_Icc le_rfl huL_le_w)).intervalIntegrable
+      have hi2 : IntervalIntegrable (fun v => ((n : ℝ) * (An - Gb v) + Gb v) * Gb v ^ (n - 1)) volume uL w :=
+        (hIc.mono (by rw [uIcc_of_le huL_le_w]; exact Icc_subset_Icc huL_ge_rL le_rfl)).intervalIntegrable
+      rw [← intervalIntegral.integral_add_adjacent_intervals hi1 hi2]
+      by_cases hLa : r_L n ≤ M.a
+      · have huL_eq : uL = M.a := max_eq_right hLa
+        have hGb_rL : Gb (r_L n) = (1 - M.F w) / 2 := by dsimp [Gb]; rw [M.hF_below (r_L n) hLa, add_zero]
+        have hGb_uL : Gb uL = (1 - M.F w) / 2 := by dsimp [Gb]; rw [huL_eq, M.hF_a, add_zero]
+        have hint1 : ∫ v in r_L n..uL, ((n : ℝ) * (An - Gb v) + Gb v) * Gb v ^ (n - 1) =
+            (M.a - r_L n) * (((n : ℝ) * (An - (1 - M.F w) / 2) + (1 - M.F w) / 2) * ((1 - M.F w) / 2) ^ (n - 1)) := by
+          rw [huL_eq]
+          have hcongr : ∫ v in r_L n..M.a, ((n : ℝ) * (An - Gb v) + Gb v) * Gb v ^ (n - 1) =
+              ∫ _ in r_L n..M.a, ((n : ℝ) * (An - (1 - M.F w) / 2) + (1 - M.F w) / 2) * ((1 - M.F w) / 2) ^ (n - 1) := by
+            apply intervalIntegral.integral_congr
+            intro v hv; rw [uIcc_of_le hLa] at hv
+            dsimp [Gb]; rw [M.hF_below v hv.2, add_zero]
+          rw [hcongr, intervalIntegral.integral_const, smul_eq_mul]
+        have hpow : ((1 - M.F w) / 2) ^ n = ((1 - M.F w) / 2) ^ (n - 1) * ((1 - M.F w) / 2) := by
+          rw [← pow_succ, Nat.sub_add_cancel (by omega)]
+        rw [hint1, hGb_rL, hGb_uL]; dsimp [S_uL]; rw [huL_eq, hpow]; ring
+      · push Not at hLa
+        have huL_eq : uL = r_L n := max_eq_left hLa.le
+        dsimp [S_uL]; rw [huL_eq, intervalIntegral.integral_same, sub_self, zero_mul]; ring
+    dsimp [Gb] at hcomb_eq ⊢
+    linarith
   -- Base piece 3: [w, va]
   have hb3 : IntervalIntegrable φb volume w va ∧
       (n : ℝ) * ∫ v in w..va, φb v =
@@ -7638,13 +7958,13 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     have hprim := continuousOn_primitive_Icc hw_va.le (hAk.mono (Icc_subset_Icc hw0 hva_1.le))
     have hgc : ContinuousOn (fun v => (v * br_Ah M v ^ (n - 1) - (S0 + ∫ t in w..v, br_Ah M t ^ (n - 1))) * (M.f v / 2)) (Icc w va) :=
       ((continuousOn_id.mul (hAk.mono (Icc_subset_Icc hw0 hva_1.le))).sub (continuousOn_const.add hprim)).mul
-        ((hfc.mono (Icc_subset_Icc hw0 hva_1.le)).div_const 2)
+        ((hfc.mono (Icc_subset_Icc (by linarith [hv0_a, hv0_rH, hrH_w]) hva_1.le)).div_const 2)
     have h := hcongr_oo hw_va.le (f := φb)
       (g := fun v => (v * br_Ah M v ^ (n - 1) - (S0 + ∫ t in w..v, br_Ah M t ^ (n - 1))) * (M.f v / 2))
       (fun v hv => by
         dsimp [φb]; unfold payment
-        have hs := (br_surplus_asymBase Mn hMn_m hMn_a hLn hrLHn hrH_w hw1 (v := v) (by linarith [hv.1, hw0]) (by linarith [hv.2, hva_1])).1
-        have he := (br_effDist_asymBase Mn hMn_m hMn_a hw0 hw1 (v := v) (by linarith [hv.1, hw0]) (by linarith [hv.2, hva_1])).1
+        have hs := (br_surplus_asymBase Mn hMn_m hLn hrLHn hrH_w hw1 (v := v) (by linarith [hv.1, hw0]) (by linarith [hv.2, hva_1])).1
+        have he := (br_effDist_asymBase Mn hMn_m hw0 hw1 (v := v) (by linarith [hv.1, hw0]) (by linarith [hv.2, hva_1])).1
         rw [br_alloc_spa Mn hLn hrL1, ite_eq_right (not_lt.mpr (by linarith [hv.1, hrL_w])), he, ite_eq_right (not_le.mpr hv.1),
           hs, ite_eq_right (not_le.mpr (by linarith [hv.1, hrL_w])), ite_eq_right (not_le.mpr hv.1),
           hθb0, ite_eq_right (not_le.mpr hv.1), hMn_n, hMn_F, hMn_Ah, hbal_w, ← hAn_eq]
@@ -7652,10 +7972,10 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       (hint_c hw0 hw_va.le hva_1.le hgc)
     have hbr := br_block_rev n (by omega) hw_va.le
       (hAc.mono (Icc_subset_Icc hw0 hva_1.le))
-      ((hfc.mono (Icc_subset_Icc hw0 hva_1.le)).div_const 2)
+      ((hfc.mono (Icc_subset_Icc (by linarith [hv0_a, hv0_rH, hrH_w]) hva_1.le)).div_const 2)
       (fun v hv => by
         unfold br_Ah
-        exact ((M.hF_deriv_open v ⟨by rw [ha]; linarith [hv.1, hw0], by linarith [hv.2, hva_1]⟩).const_add 1).div_const 2)
+        exact ((M.hF_deriv_open v ⟨by linarith [hv.1, hv0_a, hv0_rH, hrH_w], by linarith [hv.2, hva_1]⟩).const_add 1).div_const 2)
       S0
     rw [hA_va, ← hAn_eq] at hbr
     refine ⟨h.1, ?_⟩; rw [h.2]; exact hbr
@@ -7663,12 +7983,12 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   have hb4 : IntervalIntegrable φb volume va 1 ∧
       (n : ℝ) * ∫ v in va..1, φb v = (n : ℝ) * (∫ v in va..1, ψtop v) - (n : ℝ) * qa * sb_va := by
     have hsb_int : IntervalIntegrable (fun v => sb_va * (M.f v / 2)) volume va 1 :=
-      hint_c hva_0 hva_1.le le_rfl (continuousOn_const.mul ((hfc.mono (Icc_subset_Icc hva_0 le_rfl)).div_const 2))
+      hint_c hva_0 hva_1.le le_rfl (continuousOn_const.mul ((hfc.mono (Icc_subset_Icc (by linarith [hv0_a, hv0_rH, hrH_vh, hvh_v2, hv2_va]) le_rfl)).div_const 2))
     have h := hcongr_oo hva_1.le (f := φb) (g := fun v => ψtop v - sb_va * (M.f v / 2))
       (fun v hv => by
         dsimp [φb, ψtop]; unfold payment
-        have hs := (br_surplus_asymBase Mn hMn_m hMn_a hLn hrLHn hrH_w hw1 (by linarith [hv.1, hva_0]) hv.2.le).1
-        have he := (br_effDist_asymBase Mn hMn_m hMn_a hw0 hw1 (by linarith [hv.1, hva_0]) hv.2.le).1
+        have hs := (br_surplus_asymBase Mn hMn_m hLn hrLHn hrH_w hw1 (by linarith [hv.1, hva_0]) hv.2.le).1
+        have he := (br_effDist_asymBase Mn hMn_m hw0 hw1 (by linarith [hv.1, hva_0]) hv.2.le).1
         have hsp : ∫ t in w..v, br_Ah M t ^ (n - 1) =
             (∫ t in w..va, br_Ah M t ^ (n - 1)) + ∫ t in va..v, br_Ah M t ^ (n - 1) :=
           (intervalIntegral.integral_add_adjacent_intervals
@@ -7686,7 +8006,7 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     ring
   -- Sum Base pieces
   have hRb_sum : sellerRev Mn (br_spa (r_L n)) θb (seller0 Mn) =
-      (n : ℝ) * (∫ v in r_L n..w, φb v) + (n : ℝ) * (∫ v in w..va, φb v) + (n : ℝ) * (∫ v in va..1, φb v) := by
+      (n : ℝ) * (∫ v in uL..w, φb v) + (n : ℝ) * (∫ v in w..va, φb v) + (n : ℝ) * (∫ v in va..1, φb v) := by
     rw [hRb_def]
     have i0w := hb1.1.trans hb2.1
     have i0va := i0w.trans hb3.1
@@ -7698,11 +8018,12 @@ lemma br_asymRevGain_eq (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   dsimp [sd_va, sb_va]
   ring
 
+set_option maxHeartbeats 400000 in
 /-- **Theorem 4 (Part 3 — Exact Rescaled Revenue Limit, eq. (22))**:
 Under the hypotheses of Theorem 4 and any feasible `u > 0`,
 `D_n / (1 - q_{w_n})^n → rH * ((1 - u - γ) e^{-γ} - e^{-u}) + ((1 - F rH) / (2 f rH)) * ((γ - u) e^{-γ} + e^u - 1)`. -/
-theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
-    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1)
+theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2)
+    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (haH : M.a < rH) (hrH1 : rH < 1)
     (hL_lim : Tendsto r_L atTop (nhds rL)) (hH_lim : Tendsto r_H atTop (nhds rH))
     (hL_nn : ∀ᶠ n in atTop, 0 ≤ r_L n)
     (hu : 0 < u) (huγ : u + br_gamma u < 1)
@@ -7714,15 +8035,15 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (1 - asymQw M r_L r_H n) ^ n)
       atTop (nhds (rH * ((1 - u - br_gamma u) * Real.exp (-br_gamma u) - Real.exp (-u)) +
         ((1 - M.F rH) / (2 * M.f rH)) * ((br_gamma u - u) * Real.exp (-br_gamma u) + Real.exp u - 1))) := by
-  have hcut := theorem4_cutoff_asymptotics M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn
-  have hγ := br_gammaN_tendsto M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu
-  have hdev := br_dev_coords_asym M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
+  have hcut := theorem4_cutoff_asymptotics M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn
+  have hγ := br_gammaN_tendsto M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu
+  have hdev := br_dev_coords_asym M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
   obtain ⟨fmin, hfmin, hf_lo⟩ := M.exists_f_min
-  have hfH : 0 < M.f rH := M.hf_pos rH ⟨by rw [ha]; linarith, hrH1.le⟩
+  have hfH : 0 < M.f rH := M.hf_pos rH ⟨haH.le, hrH1.le⟩
   have hFH_pos : 0 < M.F rH := by
-    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨by rw [ha]; linarith, hrH1.le⟩ (by rw [ha]; linarith)
+    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨haH.le, hrH1.le⟩ haH
   have hFH_lt1 : M.F rH < 1 := by
-    rw [← M.hF_1]; exact M.F_strictMonoOn ⟨by rw [ha]; linarith, hrH1.le⟩ (right_mem_Icc.mpr M.ha1.le) hrH1
+    rw [← M.hF_1]; exact M.F_strictMonoOn ⟨haH.le, hrH1.le⟩ (right_mem_Icc.mpr M.ha1.le) hrH1
   have hw_lim := hcut.2.1
   have hv0_lim := hdev.2.1
   have hvh_lim := hdev.2.2.1
@@ -7730,7 +8051,7 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   have hva_lim := hdev.2.2.2.2.1
   have heq21 := hdev.2.2.2.2.2
   have hF_w : Tendsto (fun n => M.F (asymW M r_L r_H n)) atTop (nhds (M.F rH)) :=
-    (M.F_continuousOn.continuousAt (Icc_mem_nhds (by rw [ha]; linarith) hrH1)).tendsto.comp hw_lim
+    (M.F_continuousOn.continuousAt (Icc_mem_nhds haH hrH1)).tendsto.comp hw_lim
   have hqw_lim : Tendsto (asymQw M r_L r_H) atTop (nhds ((1 - M.F rH) / 2)) :=
     (tendsto_const_nhds.sub hF_w).div_const 2
   have hAn_lim : Tendsto (asymAn M r_L r_H) atTop (nhds (1 - (1 - M.F rH) / 2)) :=
@@ -7795,9 +8116,9 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     unfold asymDelta; field_simp [hnR, hAn_pos.ne', hfH.ne']; rw [hAn_def]; unfold asymQw; ring
   have hv2w_lim : Tendsto (fun n : ℕ => (asymV2 M r_L r_H u n - asymW M r_L r_H n) / asymDelta M r_L r_H n)
       atTop (nhds ((u - br_gamma u) / M.f rH)) := by
-    refine br_F_gap_tendsto M ha (by linarith) hrH1 hw_lim hv2_lim ?_ ?_
+    refine br_F_gap_tendsto M haH hrH1 hw_lim hv2_lim ?_ ?_
     · filter_upwards [eventually_ge_atTop 2, hdev.1, hAn_half] with n hn hdn hAn5
-      exact ⟨by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1], hdn.2.2.2.2.1.le,
+      exact ⟨by linarith [M.ha0, hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1], hdn.2.2.2.2.1.le,
         by linarith [hdn.2.2.2.2.2.1, hdn.2.2.2.2.2.2.1, hdn.2.2.2.2.2.2.2.1],
         div_pos (by linarith) (by positivity)⟩
     · refine (tendsto_const_nhds (x := u).sub hγ.2).congr' ?_
@@ -7836,12 +8157,15 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       r_L n * ((1 - M.F (asymW M r_L r_H n)) / 2 + M.F (r_L n)) ^ n / asymAn M r_L r_H n ^ n)
       atTop (nhds 0) := by
     have hF_rL : Tendsto (fun n => M.F (r_L n)) atTop (nhds (M.F rL)) :=
-      (M.F_continuousOn.continuousWithinAt ⟨by rw [ha]; exact hrL0, by linarith⟩).tendsto.comp
+      ((br_F_continuousOn_zero_one M).continuousWithinAt ⟨hrL0, by linarith⟩).tendsto.comp
         (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hL_lim (by
           filter_upwards [hL_nn, hH_lim.eventually (Iio_mem_nhds hrH1), (hH_lim.sub hL_lim).eventually (Ioi_mem_nhds (sub_pos.mpr hrLH))]
-            with n h1 h2 h3; exact ⟨by rw [ha]; exact h1, by linarith⟩))
-    have hFL_lt : M.F rL < M.F rH :=
-      M.F_strictMonoOn ⟨by rw [ha]; exact hrL0, by linarith⟩ ⟨by rw [ha]; linarith, hrH1.le⟩ hrLH
+            with n h1 h2 h3; exact ⟨h1, by linarith⟩))
+    have hFL_lt : M.F rL < M.F rH := by
+      by_cases hLa : rL ≤ M.a
+      · rw [M.hF_below rL hLa]; exact hFH_pos
+      · push Not at hLa
+        exact M.F_strictMonoOn ⟨hLa.le, by linarith⟩ ⟨haH.le, hrH1.le⟩ hrLH
     have hrat_lim : Tendsto (fun n => ((1 - M.F (asymW M r_L r_H n)) / 2 + M.F (r_L n)) / asymAn M r_L r_H n)
         atTop (nhds (((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2))) :=
       (hqw_lim.add hF_rL).div hAn_lim hAnH_pos.ne'
@@ -7850,10 +8174,8 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       rw [div_lt_one hAnH_pos]; linarith
     have hρ_lt1 : ρ < 1 := by dsimp [ρ]; linarith
     have hρ_nn : 0 ≤ ρ := by
-      have hrL_mem : rL ∈ Icc M.a 1 := ⟨by rw [ha]; exact hrL0, by linarith⟩
-      have hrH_mem : rH ∈ Icc M.a 1 := ⟨by rw [ha]; linarith, hrH1.le⟩
-      have h1 := (M.F_mem_Icc hrL_mem).1
-      have h2 := (M.F_mem_Icc hrH_mem).2
+      have h1 := (br_F_mem_Icc_zero_one M ⟨hrL0, by linarith⟩).1
+      have h2 := (M.F_mem_Icc ⟨haH.le, hrH1.le⟩).2
       dsimp [ρ]; have : 0 ≤ ((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2) := div_nonneg (by linarith) hAnH_pos.le
       linarith
     have hpow0 : Tendsto (fun n : ℕ => ρ ^ n) atTop (nhds 0) :=
@@ -7862,17 +8184,13 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         atTop (nhds 0) := by
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hpow0 ?_ ?_
       · filter_upwards [hL_nn, hord_r, hcut.1, hAn_half] with n hLn hrLHn hcn hAn5
-        have hrL_mem : r_L n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩
-        have hw_mem : asymW M r_L r_H n ∈ Icc M.a 1 := ⟨by rw [ha]; linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩
-        have h1 := (M.F_mem_Icc hrL_mem).1
-        have h2 := (M.F_mem_Icc hw_mem).2
+        have h1 := (br_F_mem_Icc_zero_one M ⟨hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩).1
+        have h2 := (br_F_mem_Icc_zero_one M ⟨by linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩).2
         exact pow_nonneg (div_nonneg (by linarith) (by linarith)) n
       · filter_upwards [hL_nn, hord_r, hcut.1, hAn_half, hrat_lim.eventually (Iio_mem_nhds (show ((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2) < ρ by dsimp [ρ]; linarith))]
           with n hLn hrLHn hcn hAn5 hlt
-        have hrL_mem : r_L n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩
-        have hw_mem : asymW M r_L r_H n ∈ Icc M.a 1 := ⟨by rw [ha]; linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩
-        have h1 := (M.F_mem_Icc hrL_mem).1
-        have h2 := (M.F_mem_Icc hw_mem).2
+        have h1 := (br_F_mem_Icc_zero_one M ⟨hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩).1
+        have h2 := (br_F_mem_Icc_zero_one M ⟨by linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩).2
         exact pow_le_pow_left₀ (div_nonneg (by linarith) (by linarith)) hlt.le n
     have h := hL_lim.mul hbase_pow0
     rw [mul_zero] at h
@@ -7888,47 +8206,160 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
           ((1 - M.F (asymW M r_L r_H n)) / 2 + M.F v)) *
         ((1 - M.F (asymW M r_L r_H n)) / 2 + M.F v) ^ (n - 1)) / asymAn M r_L r_H n ^ n)
       atTop (nhds 0) := by
-    have hhi : Tendsto (fun n : ℕ => 2 * asymAn M r_L r_H n / (((n : ℝ) + 1) * fmin)) atTop (nhds 0) := by
-      have h := hAn_lim.mul hinv_n; rw [mul_zero] at h; exact h.congr (fun n => by ring)
+    have hqAn_lim : Tendsto (fun n : ℕ => asymQw M r_L r_H n / asymAn M r_L r_H n)
+        atTop (nhds (((1 - M.F rH) / 2) / (1 - (1 - M.F rH) / 2))) :=
+      hqw_lim.div hAn_lim hAnH_pos.ne'
+    let ρ0 : ℝ := (((1 - M.F rH) / 2) / (1 - (1 - M.F rH) / 2) + 1) / 2
+    have hqAn_lt1 : ((1 - M.F rH) / 2) / (1 - (1 - M.F rH) / 2) < 1 := by
+      rw [div_lt_one hAnH_pos]; linarith
+    have hρ0_lt1 : ρ0 < 1 := by dsimp [ρ0]; linarith
+    have hρ0_pos : 0 < ρ0 := by
+      have : 0 ≤ ((1 - M.F rH) / 2) / (1 - (1 - M.F rH) / 2) := div_nonneg (by linarith) hAnH_pos.le
+      dsimp [ρ0]; linarith
+    have hsub_lim : Tendsto (fun n : ℕ => ((n : ℝ) + 1) * ρ0 ^ (n - 1)) atTop (nhds 0) := by
+      set c := -Real.log ρ0
+      have hc : 0 < c := neg_pos.mpr (Real.log_neg hρ0_pos hρ0_lt1)
+      have hnρ : Tendsto (fun n : ℕ => (n : ℝ) * ρ0 ^ n) atTop (nhds 0) := by
+        have h1 := ((Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).comp
+          (tendsto_natCast_atTop_atTop.const_mul_atTop hc)).div_const c
+        rw [zero_div] at h1
+        refine h1.congr (fun n => ?_)
+        simp only [Function.comp_apply, pow_one]
+        have hexp : Real.exp (-(c * (n : ℝ))) = ρ0 ^ n := by
+          rw [show -(c * (n : ℝ)) = (n : ℝ) * Real.log ρ0 by dsimp [c]; ring,
+            Real.exp_nat_mul, Real.exp_log hρ0_pos]
+        rw [hexp]; field_simp [hc.ne']
+      have hρn : Tendsto (fun n : ℕ => ρ0 ^ n) atTop (nhds 0) :=
+        tendsto_pow_atTop_nhds_zero_of_lt_one hρ0_pos.le hρ0_lt1
+      have hsum := (hnρ.add hρn).div_const ρ0
+      rw [add_zero, zero_div] at hsum
+      refine hsum.congr' ?_
+      filter_upwards [eventually_ge_atTop 1] with n hn
+      have hpow : ρ0 ^ n = ρ0 ^ (n - 1) * ρ0 := by rw [← pow_succ, Nat.sub_add_cancel hn]
+      rw [hpow]; field_simp [hρ0_pos.ne']
+    have hhi : Tendsto (fun n : ℕ => 2 * asymAn M r_L r_H n / (((n : ℝ) + 1) * fmin) + ((n : ℝ) + 1) * ρ0 ^ (n - 1))
+        atTop (nhds 0) := by
+      have h1 : Tendsto (fun n : ℕ => 2 * asymAn M r_L r_H n / (((n : ℝ) + 1) * fmin)) atTop (nhds 0) := by
+        have h := hAn_lim.mul hinv_n; rw [mul_zero] at h; exact h.congr (fun n => by ring)
+      simpa using h1.add hsub_lim
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hhi ?_ ?_
     · filter_upwards [eventually_ge_atTop 2, hL_nn, hord_r, hcut.1, hAn_half] with n hn hLn hrLHn hcn hAn5
       set w := asymW M r_L r_H n
-      have hbd := br_block_err_bounds n (by omega) (le_trans hrLHn.le hcn.1.1.le)
-        (G := fun v => (1 - M.F w) / 2 + M.F v) (g := M.f)
-        (continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hLn) hcn.1.2.le)))
-        (M.hf_cont.mono (Icc_subset_Icc (by rw [ha]; exact hLn) hcn.1.2.le))
-        (fun v hv => (M.hF_deriv_open v ⟨by rw [ha]; linarith [hLn, hv.1], lt_of_lt_of_le hv.2 hcn.1.2.le⟩).const_add _)
-        hfmin (fun v hv => hf_lo v ⟨by rw [ha]; linarith [hLn, hv.1], le_trans hv.2 hcn.1.2.le⟩)
-        (by
-          have hrL_mem : r_L n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩
-          have hw_mem : w ∈ Icc M.a 1 := ⟨by rw [ha]; linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩
-          have h1 := (M.F_mem_Icc hrL_mem).1
-          have h2 := (M.F_mem_Icc hw_mem).2
-          linarith)
-      have hGw : (1 - M.F w) / 2 + M.F w = asymAn M r_L r_H n := by unfold asymAn asymQw; ring
-      rw [hGw] at hbd
-      exact div_nonneg hbd.1 (pow_pos (by linarith) n).le
-    · filter_upwards [eventually_ge_atTop 2, hL_nn, hord_r, hcut.1, hAn_half] with n hn hLn hrLHn hcn hAn5
-      set w := asymW M r_L r_H n
       have hAn_pos : 0 < asymAn M r_L r_H n := by linarith
-      have hbd := br_block_err_bounds n (by omega) (le_trans hrLHn.le hcn.1.1.le)
+      have hint_nn : 0 ≤ ∫ v in r_L n..w,
+          ((n : ℝ) * (asymAn M r_L r_H n - ((1 - M.F w) / 2 + M.F v)) + ((1 - M.F w) / 2 + M.F v)) *
+          ((1 - M.F w) / 2 + M.F v) ^ (n - 1) := by
+        refine intervalIntegral.integral_nonneg (le_trans hrLHn.le hcn.1.1.le) (fun v hv => ?_)
+        have hv_mem : v ∈ Icc (0 : ℝ) 1 := ⟨le_trans hLn hv.1, le_trans hv.2 hcn.1.2.le⟩
+        have hw_mem : w ∈ Icc (0 : ℝ) 1 := ⟨by linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩
+        have hFv_nn := (br_F_mem_Icc_zero_one M hv_mem).1
+        have hFw_le1 := (br_F_mem_Icc_zero_one M hw_mem).2
+        have hF_le : M.F v ≤ M.F w := br_F_monotoneOn_zero_one M hv_mem hw_mem hv.2
+        have hG_nn : 0 ≤ (1 - M.F w) / 2 + M.F v := by linarith
+        have hG_le : (1 - M.F w) / 2 + M.F v ≤ asymAn M r_L r_H n := by unfold asymAn asymQw; linarith
+        have h1 : 0 ≤ (n : ℝ) * (asymAn M r_L r_H n - ((1 - M.F w) / 2 + M.F v)) := by positivity
+        exact mul_nonneg (by linarith) (pow_nonneg hG_nn _)
+      exact div_nonneg hint_nn (pow_pos hAn_pos n).le
+    · filter_upwards [eventually_ge_atTop 2, hL_nn, hord_r, hcut.1, hAn_half,
+        hw_lim.eventually (Ioi_mem_nhds haH),
+        hqAn_lim.eventually (Iio_mem_nhds (show ((1 - M.F rH) / 2) / (1 - (1 - M.F rH) / 2) < ρ0 by dsimp [ρ0]; linarith))]
+        with n hn hLn hrLHn hcn hAn5 hw_gt_a hqAn_lt
+      set w := asymW M r_L r_H n
+      set uL : ℝ := max (r_L n) M.a
+      have huL_ge_rL : r_L n ≤ uL := le_max_left _ _
+      have huL_ge_a : M.a ≤ uL := le_max_right _ _
+      have huL_le_w : uL ≤ w := max_le (le_trans hrLHn.le hcn.1.1.le) hw_gt_a.le
+      have hAn_pos : 0 < asymAn M r_L r_H n := by linarith
+      have hG_cont : ContinuousOn (fun v => (1 - M.F w) / 2 + M.F v) (Icc (r_L n) w) :=
+        continuousOn_const.add ((br_F_continuousOn_zero_one M).mono (Icc_subset_Icc hLn hcn.1.2.le))
+      have hIc : ContinuousOn (fun v =>
+          ((n : ℝ) * (asymAn M r_L r_H n - ((1 - M.F w) / 2 + M.F v)) + ((1 - M.F w) / 2 + M.F v)) *
+          ((1 - M.F w) / 2 + M.F v) ^ (n - 1)) (Icc (r_L n) w) :=
+        ((continuousOn_const.mul (continuousOn_const.sub hG_cont)).add hG_cont).mul (hG_cont.pow (n - 1))
+      have hi1 : IntervalIntegrable (fun v =>
+          ((n : ℝ) * (asymAn M r_L r_H n - ((1 - M.F w) / 2 + M.F v)) + ((1 - M.F w) / 2 + M.F v)) *
+          ((1 - M.F w) / 2 + M.F v) ^ (n - 1)) volume (r_L n) uL :=
+        (hIc.mono (by rw [uIcc_of_le huL_ge_rL]; exact Icc_subset_Icc le_rfl huL_le_w)).intervalIntegrable
+      have hi2 : IntervalIntegrable (fun v =>
+          ((n : ℝ) * (asymAn M r_L r_H n - ((1 - M.F w) / 2 + M.F v)) + ((1 - M.F w) / 2 + M.F v)) *
+          ((1 - M.F w) / 2 + M.F v) ^ (n - 1)) volume uL w :=
+        (hIc.mono (by rw [uIcc_of_le huL_le_w]; exact Icc_subset_Icc huL_ge_rL le_rfl)).intervalIntegrable
+      rw [← intervalIntegral.integral_add_adjacent_intervals hi1 hi2, add_div]
+      -- Upper bound on [uL, w] via br_block_err_bounds
+      have hbd := br_block_err_bounds n (by omega) huL_le_w
         (G := fun v => (1 - M.F w) / 2 + M.F v) (g := M.f)
-        (continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hLn) hcn.1.2.le)))
-        (M.hf_cont.mono (Icc_subset_Icc (by rw [ha]; exact hLn) hcn.1.2.le))
-        (fun v hv => (M.hF_deriv_open v ⟨by rw [ha]; linarith [hLn, hv.1], lt_of_lt_of_le hv.2 hcn.1.2.le⟩).const_add _)
-        hfmin (fun v hv => hf_lo v ⟨by rw [ha]; linarith [hLn, hv.1], le_trans hv.2 hcn.1.2.le⟩)
+        (continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc huL_ge_a hcn.1.2.le)))
+        (M.hf_cont.mono (Icc_subset_Icc huL_ge_a hcn.1.2.le))
+        (fun v hv => (M.hF_deriv_open v ⟨lt_of_le_of_lt huL_ge_a hv.1, lt_of_lt_of_le hv.2 hcn.1.2.le⟩).const_add _)
+        hfmin (fun v hv => hf_lo v ⟨le_trans huL_ge_a hv.1, le_trans hv.2 hcn.1.2.le⟩)
         (by
-          have hrL_mem : r_L n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩
-          have hw_mem : w ∈ Icc M.a 1 := ⟨by rw [ha]; linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩
-          have h1 := (M.F_mem_Icc hrL_mem).1
-          have h2 := (M.F_mem_Icc hw_mem).2
+          have h1 := (M.F_mem_Icc ⟨huL_ge_a, le_trans huL_le_w hcn.1.2.le⟩).1
+          have h2 := (M.F_mem_Icc ⟨hw_gt_a.le, hcn.1.2.le⟩).2
           linarith)
       have hGw : (1 - M.F w) / 2 + M.F w = asymAn M r_L r_H n := by unfold asymAn asymQw; ring
       rw [hGw] at hbd
-      have hstep := div_le_div_of_nonneg_right hbd.2 (pow_pos hAn_pos n).le
-      have hsimp : 2 * asymAn M r_L r_H n ^ (n + 1) / (((n : ℝ) + 1) * fmin) / asymAn M r_L r_H n ^ n =
+      have hpart2 : (∫ v in uL..w,
+          ((n : ℝ) * (asymAn M r_L r_H n - ((1 - M.F w) / 2 + M.F v)) + ((1 - M.F w) / 2 + M.F v)) *
+          ((1 - M.F w) / 2 + M.F v) ^ (n - 1)) / asymAn M r_L r_H n ^ n ≤
           2 * asymAn M r_L r_H n / (((n : ℝ) + 1) * fmin) := by
-        rw [pow_succ]; field_simp [(pow_pos hAn_pos n).ne', (show (0 : ℝ) < ((n : ℝ) + 1) * fmin by positivity).ne']
+        have hstep := div_le_div_of_nonneg_right hbd.2 (pow_pos hAn_pos n).le
+        have hsimp : 2 * asymAn M r_L r_H n ^ (n + 1) / (((n : ℝ) + 1) * fmin) / asymAn M r_L r_H n ^ n =
+            2 * asymAn M r_L r_H n / (((n : ℝ) + 1) * fmin) := by
+          rw [pow_succ]; field_simp [(pow_pos hAn_pos n).ne', (show (0 : ℝ) < ((n : ℝ) + 1) * fmin by positivity).ne']
+        linarith
+      -- Upper bound on [r_L n, uL]
+      have hpart1 : (∫ v in r_L n..uL,
+          ((n : ℝ) * (asymAn M r_L r_H n - ((1 - M.F w) / 2 + M.F v)) + ((1 - M.F w) / 2 + M.F v)) *
+          ((1 - M.F w) / 2 + M.F v) ^ (n - 1)) / asymAn M r_L r_H n ^ n ≤
+          ((n : ℝ) + 1) * ρ0 ^ (n - 1) := by
+        by_cases hLa : r_L n ≤ M.a
+        · have huL_eq : uL = M.a := max_eq_right hLa
+          rw [huL_eq]
+          have hcongr : ∫ v in r_L n..M.a,
+              ((n : ℝ) * (asymAn M r_L r_H n - ((1 - M.F w) / 2 + M.F v)) + ((1 - M.F w) / 2 + M.F v)) *
+              ((1 - M.F w) / 2 + M.F v) ^ (n - 1) =
+              ∫ _ in r_L n..M.a,
+              ((n : ℝ) * (asymAn M r_L r_H n - asymQw M r_L r_H n) + asymQw M r_L r_H n) *
+              asymQw M r_L r_H n ^ (n - 1) := by
+            apply intervalIntegral.integral_congr
+            intro v hv; rw [uIcc_of_le hLa] at hv
+            dsimp only
+            rw [M.hF_below v hv.2, add_zero]; rfl
+          rw [hcongr, intervalIntegral.integral_const, smul_eq_mul]
+          have hFw_mem := M.F_mem_Icc ⟨hw_gt_a.le, hcn.1.2.le⟩
+          have hqw_nn : 0 ≤ asymQw M r_L r_H n := by unfold asymQw; linarith [hFw_mem.2]
+          have hqw_le_An : asymQw M r_L r_H n ≤ asymAn M r_L r_H n := by unfold asymAn asymQw; linarith [hFw_mem.1]
+          have hlen_le1 : M.a - r_L n ≤ 1 := by linarith [M.ha1, hLn]
+          have hfac_le : (n : ℝ) * (asymAn M r_L r_H n - asymQw M r_L r_H n) + asymQw M r_L r_H n ≤
+              ((n : ℝ) + 1) * asymAn M r_L r_H n := by nlinarith
+          have hnum_le : (M.a - r_L n) * (((n : ℝ) * (asymAn M r_L r_H n - asymQw M r_L r_H n) + asymQw M r_L r_H n) *
+              asymQw M r_L r_H n ^ (n - 1)) ≤
+              ((n : ℝ) + 1) * asymAn M r_L r_H n * asymQw M r_L r_H n ^ (n - 1) := by
+            have h1 : 0 ≤ ((n : ℝ) * (asymAn M r_L r_H n - asymQw M r_L r_H n) + asymQw M r_L r_H n) *
+                asymQw M r_L r_H n ^ (n - 1) :=
+              mul_nonneg (by nlinarith) (pow_nonneg hqw_nn _)
+            calc (M.a - r_L n) * (((n : ℝ) * (asymAn M r_L r_H n - asymQw M r_L r_H n) + asymQw M r_L r_H n) *
+                    asymQw M r_L r_H n ^ (n - 1))
+                ≤ 1 * (((n : ℝ) * (asymAn M r_L r_H n - asymQw M r_L r_H n) + asymQw M r_L r_H n) *
+                    asymQw M r_L r_H n ^ (n - 1)) := mul_le_mul_of_nonneg_right hlen_le1 h1
+              _ = ((n : ℝ) * (asymAn M r_L r_H n - asymQw M r_L r_H n) + asymQw M r_L r_H n) *
+                    asymQw M r_L r_H n ^ (n - 1) := one_mul _
+              _ ≤ ((n : ℝ) + 1) * asymAn M r_L r_H n * asymQw M r_L r_H n ^ (n - 1) :=
+                  mul_le_mul_of_nonneg_right hfac_le (pow_nonneg hqw_nn _)
+          have hpow_An : asymAn M r_L r_H n ^ n = asymAn M r_L r_H n * asymAn M r_L r_H n ^ (n - 1) := by
+            rw [mul_comm, ← pow_succ, Nat.sub_add_cancel (by omega)]
+          have hstep := div_le_div_of_nonneg_right hnum_le (pow_pos hAn_pos n).le
+          have hrat_pow : (asymQw M r_L r_H n / asymAn M r_L r_H n) ^ (n - 1) ≤ ρ0 ^ (n - 1) :=
+            pow_le_pow_left₀ (div_nonneg hqw_nn hAn_pos.le) hqAn_lt.le (n - 1)
+          have hsimp : ((n : ℝ) + 1) * asymAn M r_L r_H n * asymQw M r_L r_H n ^ (n - 1) / asymAn M r_L r_H n ^ n =
+              ((n : ℝ) + 1) * (asymQw M r_L r_H n / asymAn M r_L r_H n) ^ (n - 1) := by
+            rw [hpow_An, div_pow]; field_simp [hAn_pos.ne', (pow_pos hAn_pos (n - 1)).ne']
+          rw [hsimp] at hstep
+          exact le_trans hstep (mul_le_mul_of_nonneg_left hrat_pow (by positivity))
+        · push Not at hLa
+          have huL_eq : uL = r_L n := max_eq_left hLa.le
+          rw [huL_eq, intervalIntegral.integral_same, zero_div]
+          positivity
       linarith
   have hL7 : Tendsto (fun n : ℕ =>
       (∫ v in asymV0 M r_L r_H u n..asymVhat M r_L r_H u n,
@@ -7947,12 +8378,12 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         linarith [hdn.2.2.2.1, hdn.2.2.2.2.1, hdn.2.2.2.2.2.1, hdn.2.2.2.2.2.2.1, hdn.2.2.2.2.2.2.2.1]
       have hbd := br_block_err_bounds n (by omega) hv0_vh.le
         (G := fun v => asymQ0 M r_L r_H u n + M.F v) (g := M.f)
-        (continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hdn.1.le) hvh1.le)))
-        (M.hf_cont.mono (Icc_subset_Icc (by rw [ha]; exact hdn.1.le) hvh1.le))
-        (fun v hv => (M.hF_deriv_open v ⟨by rw [ha]; linarith [hdn.1, hv.1], by linarith [hv.2, hvh1]⟩).const_add _)
-        hfmin (fun v hv => hf_lo v ⟨by rw [ha]; linarith [hdn.1, hv.1], by linarith [hv.2, hvh1]⟩)
+        (continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc hdn.1.le hvh1.le)))
+        (M.hf_cont.mono (Icc_subset_Icc hdn.1.le hvh1.le))
+        (fun v hv => (M.hF_deriv_open v ⟨by linarith [hdn.1, hv.1], by linarith [hv.2, hvh1]⟩).const_add _)
+        hfmin (fun v hv => hf_lo v ⟨by linarith [hdn.1, hv.1], by linarith [hv.2, hvh1]⟩)
         (by
-          have hv0_mem : asymV0 M r_L r_H u n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hdn.1.le, by linarith [hv0_vh, hvh1]⟩
+          have hv0_mem : asymV0 M r_L r_H u n ∈ Icc M.a 1 := ⟨hdn.1.le, by linarith [hv0_vh, hvh1]⟩
           have := (M.F_mem_Icc hv0_mem).1
           linarith [hγn.1, hγn.2.1])
       have hGvh : asymQ0 M r_L r_H u n + M.F (asymVhat M r_L r_H u n) = 1 - asymThat M r_L r_H u n := by
@@ -7966,12 +8397,12 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
       have hAn_pos : 0 < asymAn M r_L r_H n := by linarith
       have hbd := br_block_err_bounds n (by omega) hv0_vh.le
         (G := fun v => asymQ0 M r_L r_H u n + M.F v) (g := M.f)
-        (continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hdn.1.le) hvh1.le)))
-        (M.hf_cont.mono (Icc_subset_Icc (by rw [ha]; exact hdn.1.le) hvh1.le))
-        (fun v hv => (M.hF_deriv_open v ⟨by rw [ha]; linarith [hdn.1, hv.1], by linarith [hv.2, hvh1]⟩).const_add _)
-        hfmin (fun v hv => hf_lo v ⟨by rw [ha]; linarith [hdn.1, hv.1], by linarith [hv.2, hvh1]⟩)
+        (continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc hdn.1.le hvh1.le)))
+        (M.hf_cont.mono (Icc_subset_Icc hdn.1.le hvh1.le))
+        (fun v hv => (M.hF_deriv_open v ⟨by linarith [hdn.1, hv.1], by linarith [hv.2, hvh1]⟩).const_add _)
+        hfmin (fun v hv => hf_lo v ⟨by linarith [hdn.1, hv.1], by linarith [hv.2, hvh1]⟩)
         (by
-          have hv0_mem : asymV0 M r_L r_H u n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hdn.1.le, by linarith [hv0_vh, hvh1]⟩
+          have hv0_mem : asymV0 M r_L r_H u n ∈ Icc M.a 1 := ⟨hdn.1.le, by linarith [hv0_vh, hvh1]⟩
           have := (M.F_mem_Icc hv0_mem).1
           linarith [hγn.1, hγn.2.1])
       have hGvh : asymQ0 M r_L r_H u n + M.F (asymVhat M r_L r_H u n) = 1 - asymThat M r_L r_H u n := by
@@ -8005,17 +8436,17 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     · filter_upwards [eventually_ge_atTop 2, hγ.1, hdev.1, hAn_half] with n hn hγn hdn hAn5
       have hw_va : asymW M r_L r_H n < asymVa M r_L r_H u n :=
         lt_trans hdn.2.2.2.2.1 (lt_trans hdn.2.2.2.2.2.1 hdn.2.2.2.2.2.2.1)
-      have hw0 : 0 < asymW M r_L r_H n := by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1]
+      have hw_a : M.a < asymW M r_L r_H n := by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1]
       have hva1 : asymVa M r_L r_H u n < 1 := hdn.2.2.2.2.2.2.2.1
       have hbd := br_block_err_bounds n (by omega) hw_va.le
         (G := br_Ah M) (g := fun v => M.f v / 2)
-        ((continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hw0.le) hva1.le))).div_const 2)
-        ((M.hf_cont.mono (Icc_subset_Icc (by rw [ha]; exact hw0.le) hva1.le)).div_const 2)
-        (fun v hv => ((M.hF_deriv_open v ⟨by rw [ha]; linarith [hw0, hv.1], by linarith [hv.2, hva1]⟩).const_add 1).div_const 2)
+        ((continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc hw_a.le hva1.le))).div_const 2)
+        ((M.hf_cont.mono (Icc_subset_Icc hw_a.le hva1.le)).div_const 2)
+        (fun v hv => ((M.hF_deriv_open v ⟨by linarith [hw_a, hv.1], by linarith [hv.2, hva1]⟩).const_add 1).div_const 2)
         (by positivity : 0 < fmin / 2)
-        (fun v hv => by linarith [hf_lo v ⟨by rw [ha]; linarith [hw0, hv.1], by linarith [hv.2, hva1]⟩])
+        (fun v hv => by linarith [hf_lo v ⟨by linarith [hw_a, hv.1], by linarith [hv.2, hva1]⟩])
         (by
-          have hw_mem : asymW M r_L r_H n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hw0.le, by linarith [hw_va, hva1]⟩
+          have hw_mem : asymW M r_L r_H n ∈ Icc M.a 1 := ⟨hw_a.le, by linarith [hw_va, hva1]⟩
           have := (M.F_mem_Icc hw_mem).1; unfold br_Ah; linarith)
       have hAva : br_Ah M (asymVa M r_L r_H u n) = 1 - asymQa M r_L r_H u n := by
         unfold br_Ah; rw [hdn.2.2.2.2.2.2.2.2.1]; ring
@@ -8024,18 +8455,18 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
     · filter_upwards [eventually_ge_atTop 2, hγ.1, hdev.1, hAn_half] with n hn hγn hdn hAn5
       have hw_va : asymW M r_L r_H n < asymVa M r_L r_H u n :=
         lt_trans hdn.2.2.2.2.1 (lt_trans hdn.2.2.2.2.2.1 hdn.2.2.2.2.2.2.1)
-      have hw0 : 0 < asymW M r_L r_H n := by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1]
+      have hw_a : M.a < asymW M r_L r_H n := by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1]
       have hva1 : asymVa M r_L r_H u n < 1 := hdn.2.2.2.2.2.2.2.1
       have hAn_pos : 0 < asymAn M r_L r_H n := by linarith
       have hbd := br_block_err_bounds n (by omega) hw_va.le
         (G := br_Ah M) (g := fun v => M.f v / 2)
-        ((continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; exact hw0.le) hva1.le))).div_const 2)
-        ((M.hf_cont.mono (Icc_subset_Icc (by rw [ha]; exact hw0.le) hva1.le)).div_const 2)
-        (fun v hv => ((M.hF_deriv_open v ⟨by rw [ha]; linarith [hw0, hv.1], by linarith [hv.2, hva1]⟩).const_add 1).div_const 2)
+        ((continuousOn_const.add (M.F_continuousOn.mono (Icc_subset_Icc hw_a.le hva1.le))).div_const 2)
+        ((M.hf_cont.mono (Icc_subset_Icc hw_a.le hva1.le)).div_const 2)
+        (fun v hv => ((M.hF_deriv_open v ⟨by linarith [hw_a, hv.1], by linarith [hv.2, hva1]⟩).const_add 1).div_const 2)
         (by positivity : 0 < fmin / 2)
-        (fun v hv => by linarith [hf_lo v ⟨by rw [ha]; linarith [hw0, hv.1], by linarith [hv.2, hva1]⟩])
+        (fun v hv => by linarith [hf_lo v ⟨by linarith [hw_a, hv.1], by linarith [hv.2, hva1]⟩])
         (by
-          have hw_mem : asymW M r_L r_H n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hw0.le, by linarith [hw_va, hva1]⟩
+          have hw_mem : asymW M r_L r_H n ∈ Icc M.a 1 := ⟨hw_a.le, by linarith [hw_va, hva1]⟩
           have := (M.F_mem_Icc hw_mem).1; unfold br_Ah; linarith)
       have hAva : br_Ah M (asymVa M r_L r_H u n) = 1 - asymQa M r_L r_H u n := by
         unfold br_Ah; rw [hdn.2.2.2.2.2.2.2.2.1]; ring
@@ -8101,15 +8532,15 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (∫ t in asymV2 M r_L r_H u n..asymVa M r_L r_H u n, (asymQa M r_L r_H u n + M.F t) ^ (n - 1)) /
         asymAn M r_L r_H n ^ n)
       atTop (nhds (((1 - M.F rH) / (2 * M.f rH)) * (Real.exp u - Real.exp (-br_gamma u)))) := by
-    have hI := br_pow_int_tendsto M ha one_pos (by linarith) hrH1 hAnH_pos hv2_lim hva_lim hAn_lim
+    have hI := br_pow_int_tendsto M one_pos haH hrH1 hAnH_pos hv2_lim hva_lim hAn_lim
       (c_seq := asymQa M r_L r_H u)
       (by
         filter_upwards [hγ.1, hdev.1] with n hγn hdn
-        have hv2_0 : 0 < asymV2 M r_L r_H u n := by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1, hdn.2.2.2.2.1]
+        have hv2_a : M.a < asymV2 M r_L r_H u n := by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1, hdn.2.2.2.2.1]
         have hv2_va : asymV2 M r_L r_H u n < asymVa M r_L r_H u n := lt_trans hdn.2.2.2.2.2.1 hdn.2.2.2.2.2.2.1
-        have hv2_mem : asymV2 M r_L r_H u n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hv2_0.le, le_trans hv2_va.le hdn.2.2.2.2.2.2.2.1.le⟩
+        have hv2_mem : asymV2 M r_L r_H u n ∈ Icc M.a 1 := ⟨hv2_a.le, le_trans hv2_va.le hdn.2.2.2.2.2.2.2.1.le⟩
         have hFnn := (M.F_mem_Icc hv2_mem).1
-        exact ⟨hv2_0, hv2_va.le, hdn.2.2.2.2.2.2.2.1, by linarith [hγn.1, hFnn]⟩)
+        exact ⟨by linarith [M.ha0, hv2_a], hv2_va.le, hdn.2.2.2.2.2.2.2.1, by linarith [hγn.1, hFnn]⟩)
       (by
         refine (h1a_pow.sub h1q0_pow).congr' ?_
         filter_upwards [hdev.1] with n hdn
@@ -8124,17 +8555,17 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
         (∫ t in asymW M r_L r_H n..asymVa M r_L r_H u n, br_Ah M t ^ (n - 1)) /
         asymAn M r_L r_H n ^ n)
       atTop (nhds (((1 - M.F rH) / (2 * M.f rH)) * (2 * (Real.exp u - 1)))) := by
-    have hI := br_pow_int_tendsto M ha (by norm_num : (0 : ℝ) < 1 / 2) (by linarith) hrH1 hAnH_pos
+    have hI := br_pow_int_tendsto M (by norm_num : (0 : ℝ) < 1 / 2) haH hrH1 hAnH_pos
       hw_lim hva_lim hAn_lim
       (c_seq := fun _ => (1 / 2 : ℝ))
       (by
         filter_upwards [hdev.1] with n hdn
-        have hw0 : 0 < asymW M r_L r_H n := by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1]
+        have hw_a : M.a < asymW M r_L r_H n := by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1]
         have hw_va : asymW M r_L r_H n < asymVa M r_L r_H u n :=
           lt_trans hdn.2.2.2.2.1 (lt_trans hdn.2.2.2.2.2.1 hdn.2.2.2.2.2.2.1)
-        have hw_mem : asymW M r_L r_H n ∈ Icc M.a 1 := ⟨by rw [ha]; exact hw0.le, le_trans hw_va.le hdn.2.2.2.2.2.2.2.1.le⟩
+        have hw_mem : asymW M r_L r_H n ∈ Icc M.a 1 := ⟨hw_a.le, le_trans hw_va.le hdn.2.2.2.2.2.2.2.1.le⟩
         have hFnn := (M.F_mem_Icc hw_mem).1
-        exact ⟨hw0, hw_va.le, hdn.2.2.2.2.2.2.2.1, by linarith⟩)
+        exact ⟨by linarith [M.ha0, hw_a], hw_va.le, hdn.2.2.2.2.2.2.2.1, by linarith⟩)
       (by
         refine (h1a_pow.sub (tendsto_const_nhds (x := (1 : ℝ)))).congr' ?_
         filter_upwards [hdev.1, hAn_half] with n hdn hAn5
@@ -8185,14 +8616,14 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
             ((1 - asymQa M r_L r_H u n) ^ (n - 1) - asymBarX M r_L r_H u n) := by unfold asymBeta; ring
       rw [hβd, div_mul_cancel₀ _ hden]
     have hFc : ContinuousOn M.F (Icc (asymV2 M r_L r_H u n) (asymVa M r_L r_H u n)) :=
-      M.F_continuousOn.mono (Icc_subset_Icc (by rw [ha]; linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1, hdn.2.2.2.2.1]) hdn.2.2.2.2.2.2.2.1.le)
+      M.F_continuousOn.mono (Icc_subset_Icc (by linarith [hdn.1, hdn.2.1, hdn.2.2.1, hdn.2.2.2.1, hdn.2.2.2.2.1]) hdn.2.2.2.2.2.2.2.1.le)
     have hint_FH : IntervalIntegrable (fun t => (asymQa M r_L r_H u n + M.F t) ^ (n - 1)) volume
         (asymV2 M r_L r_H u n) (asymVa M r_L r_H u n) :=
       (((continuousOn_const.add hFc).pow _).mono (by rw [uIcc_of_le hv2_va.le])).intervalIntegrable
     rw [intervalIntegral.integral_sub hint_FH intervalIntegrable_const,
       intervalIntegral.integral_const, smul_eq_mul] at h1
     linarith only [h1]
-  have hgain := br_asymRevGain_eq M hm ha hn hLn hrLHn hdn.1 hdn.2.1 hdn.2.2.1 hdn.2.2.2.1
+  have hgain := br_asymRevGain_eq M hm hn hLn hrLHn hdn.1 hdn.2.1 hdn.2.2.1 hdn.2.2.2.1
     hdn.2.2.2.2.1 hdn.2.2.2.2.2.1 hdn.2.2.2.2.2.2.1 hdn.2.2.2.2.2.2.2.1
     (lt_trans hγn.2.1 hγn.2.2.1) hdn.2.2.2.2.2.2.2.2.1 hdn.2.2.2.2.2.2.2.2.2.1
     hdn.2.2.2.2.2.2.2.2.2.2.1 hγn.2.2.2.2.1 hbal_w hdn.2.2.2.2.2.2.2.2.2.2.2 hbal_β
@@ -8203,7 +8634,7 @@ theorem theorem4_revenue_limit (M : Market) (hm : M.m = 2) (ha : M.a = 0)
   ring
 
 /-- **Theorem 4 (Failure of Asymmetric Duopoly Pure-Reserve Equilibrium for Large `n`)**:
-Fix `m = 2`, `a = 0`, and sequences `r_L n → rL`, `r_H n → rH` with `0 ≤ rL < rH < 1` and
+Fix `m = 2`, `0 ≤ a < rH < 1`, and sequences `r_L n → rL`, `r_H n → rH` with `0 ≤ rL < rH < 1` and
 `M.psi1 rH < 0`. Then:
 1. Small-`u` Taylor expansion of the eq. (22) limit:
    `br_asymLimit M rH u = -(u^2 / 6) * M.psi1 rH + O(u^4)` (and when `M.psi rH = 0`,
@@ -8212,8 +8643,8 @@ Fix `m = 2`, `a = 0`, and sequences `r_L n → rL`, `r_H n → rH` with `0 ≤ r
    - `asymBaseVisit` is SR for `(SPA(r_L n), SPA(r_H n))`,
    - `asymDevVisit` is SR for `(asymDevMech, SPA(r_H n))`, and
    - seller `0` strictly gains revenue by deviating from `SPA(r_L n)` to `asymDevMech`. -/
-theorem theorem4_asymmetric_duopoly_fails (M : Market) (hm : M.m = 2) (ha : M.a = 0)
-    {r_L r_H : ℕ → ℝ} {rL rH : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1)
+theorem theorem4_asymmetric_duopoly_fails (M : Market) (hm : M.m = 2)
+    {r_L r_H : ℕ → ℝ} {rL rH : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (haH : M.a < rH) (hrH1 : rH < 1)
     (hL_lim : Tendsto r_L atTop (nhds rL)) (hH_lim : Tendsto r_H atTop (nhds rH))
     (hL_nn : ∀ᶠ n in atTop, 0 ≤ r_L n) (hpsi1 : M.psi1 rH < 0) :
     (∃ C ≥ 0, ∀ u ∈ Ioc (0 : ℝ) (1 / 2),
@@ -8231,16 +8662,16 @@ theorem theorem4_asymmetric_duopoly_fails (M : Market) (hm : M.m = 2) (ha : M.a 
   refine ⟨⟨|rH| * C₁ + |(1 - M.F rH) / (2 * M.f rH)| * C₂, by positivity, fun u hu => (htay u hu).2.2⟩,
     fun hpsi u hu => br_asymLimit_psi2_zero M hm hu hpsi, ?_⟩
   obtain ⟨u, hu, huγ, hfeas, hlim_pos⟩ := br_exists_good_u M hpsi1
-  have hsr := theorem4_deviation_sr M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
-  have hrev := theorem4_revenue_limit M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
-  have hcut := theorem4_cutoff_asymptotics M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn
+  have hsr := theorem4_deviation_sr M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
+  have hrev := theorem4_revenue_limit M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
+  have hcut := theorem4_cutoff_asymptotics M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn
   have hAn_pos_ev : ∀ᶠ n : ℕ in atTop, 0 < 1 - asymQw M r_L r_H n := by
     have hF_w : Tendsto (fun n => M.F (asymW M r_L r_H n)) atTop (nhds (M.F rH)) :=
-      (M.F_continuousOn.continuousAt (Icc_mem_nhds (by rw [ha]; linarith) hrH1)).tendsto.comp hcut.2.1
+      (M.F_continuousOn.continuousAt (Icc_mem_nhds haH hrH1)).tendsto.comp hcut.2.1
     have hAn_lim : Tendsto (fun n => 1 - asymQw M r_L r_H n) atTop (nhds (1 - (1 - M.F rH) / 2)) :=
       tendsto_const_nhds.sub ((tendsto_const_nhds.sub hF_w).div_const 2)
     have hFH_pos : 0 < M.F rH := by
-      rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨by rw [ha]; linarith, hrH1.le⟩ (by rw [ha]; linarith)
+      rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨haH.le, hrH1.le⟩ haH
     exact hAn_lim.eventually (Ioi_mem_nhds (by linarith : (0 : ℝ) < 1 - (1 - M.F rH) / 2))
   refine ⟨u, hu, ?_⟩
   filter_upwards [hsr, hrev.eventually (Ioi_mem_nhds hlim_pos), hAn_pos_ev] with n hsrn hgt hAnpos
@@ -9148,7 +9579,7 @@ lemma br_theorem4_prelimit_identity (n : ℕ) (ρ_n w_n v_hat_n A_n T_hat_n F_ti
   ring
 
 /-- **Simplification 4 (Theorem 4 Exact Pre-Limit Cancellation & Monopoly-Tradeoff Connection)**:
-Under the Theorem 4 hypotheses (`m = 2`, `a = 0`, `r_L → rL < rH ← r_H`, feasible `u > 0`):
+Under the Theorem 4 hypotheses (`m = 2`, `0 ≤ a < rH < 1`, `r_L → rL < rH ← r_H`, feasible `u > 0`):
 1. The exact pre-limit algebraic cancellation identity holds for every `n`.
 2. `ρ_n - w_n = O(1/n)`, `v_hat_n - ρ_n = O(1/n)`, and `F_L_rL^n = o(A_n^n)`, so all three
    remainder terms vanish relative to `A_n^n`.
@@ -9158,8 +9589,8 @@ Under the Theorem 4 hypotheses (`m = 2`, `a = 0`, `r_L → rL < rH ← r_H`, fea
    `br_asymLimit M rH u` (matching `theorem4_revenue_limit`), whose small-`u` expansion is the
    monopoly-tradeoff formula `-(u^2 / 6) * M.psi1 rH + O(u^4)` (combining the `-(u^2 / 6) * rH`
    lost-sale-probability cost with the `+(u^2 / 6) * (1 - F(rH)) / f(rH)` higher-price gain). -/
-theorem br_theorem4_prelimit_cancellation (M : Market) (hm : M.m = 2) (ha : M.a = 0)
-    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (hrH1 : rH < 1)
+theorem br_theorem4_prelimit_cancellation (M : Market) (hm : M.m = 2)
+    {r_L r_H : ℕ → ℝ} {rL rH u : ℝ} (hrL0 : 0 ≤ rL) (hrLH : rL < rH) (haH : M.a < rH) (hrH1 : rH < 1)
     (hL_lim : Tendsto r_L atTop (nhds rL)) (hH_lim : Tendsto r_H atTop (nhds rH))
     (hL_nn : ∀ᶠ n in atTop, 0 ≤ r_L n)
     (hu : 0 < u) (huγ : u + br_gamma u < 1)
@@ -9192,16 +9623,16 @@ theorem br_theorem4_prelimit_cancellation (M : Market) (hm : M.m = 2) (ha : M.a 
     (∃ C ≥ 0, ∀ u' ∈ Ioc (0 : ℝ) (1 / 2),
       |br_asymLimit M rH u' - (-(u' ^ 2 / 6) * M.psi1 rH)| ≤ C * u' ^ 4) := by
   intro w_n v_hat_n A_n T_hat_n F_tilde_v0 F_L_rL
-  have hcut := theorem4_cutoff_asymptotics M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn
-  have hdev := br_dev_coords_asym M hm ha hrL0 hrLH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
-  have hfH : 0 < M.f rH := M.hf_pos rH ⟨by rw [ha]; linarith, hrH1.le⟩
+  have hcut := theorem4_cutoff_asymptotics M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn
+  have hdev := br_dev_coords_asym M hm hrL0 hrLH haH hrH1 hL_lim hH_lim hL_nn hu huγ hfeas
+  have hfH : 0 < M.f rH := M.hf_pos rH ⟨haH.le, hrH1.le⟩
   have hFH_pos : 0 < M.F rH := by
-    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨by rw [ha]; linarith, hrH1.le⟩ (by rw [ha]; linarith)
+    rw [← M.hF_a]; exact M.F_strictMonoOn (left_mem_Icc.mpr M.ha1.le) ⟨haH.le, hrH1.le⟩ haH
   have hw_lim : Tendsto w_n atTop (nhds rH) := hcut.2.1
   have hvh_lim : Tendsto v_hat_n atTop (nhds rH) := hdev.2.2.1
   have heq21 := hdev.2.2.2.2.2
   have hF_w : Tendsto (fun n => M.F (w_n n)) atTop (nhds (M.F rH)) :=
-    (M.F_continuousOn.continuousAt (Icc_mem_nhds (by rw [ha]; linarith) hrH1)).tendsto.comp hw_lim
+    (M.F_continuousOn.continuousAt (Icc_mem_nhds haH hrH1)).tendsto.comp hw_lim
   have hqw_lim : Tendsto (asymQw M r_L r_H) atTop (nhds ((1 - M.F rH) / 2)) :=
     (tendsto_const_nhds.sub hF_w).div_const 2
   have hAn_lim : Tendsto A_n atTop (nhds (1 - (1 - M.F rH) / 2)) :=
@@ -9244,12 +9675,15 @@ theorem br_theorem4_prelimit_cancellation (M : Market) (hm : M.m = 2) (ha : M.a 
   -- 3. F_L_rL^n / A_n^n → 0
   have hFL_pow0 : Tendsto (fun n : ℕ => F_L_rL n ^ n / A_n n ^ n) atTop (nhds 0) := by
     have hF_rL : Tendsto (fun n => M.F (r_L n)) atTop (nhds (M.F rL)) :=
-      (M.F_continuousOn.continuousWithinAt ⟨by rw [ha]; exact hrL0, by linarith⟩).tendsto.comp
+      ((br_F_continuousOn_zero_one M).continuousWithinAt ⟨hrL0, by linarith⟩).tendsto.comp
         (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hL_lim (by
           filter_upwards [hL_nn, hH_lim.eventually (Iio_mem_nhds hrH1), hord_r]
-            with n h1 h2 h3; exact ⟨by rw [ha]; exact h1, by linarith⟩))
-    have hFL_lt : M.F rL < M.F rH :=
-      M.F_strictMonoOn ⟨by rw [ha]; exact hrL0, by linarith⟩ ⟨by rw [ha]; linarith, hrH1.le⟩ hrLH
+            with n h1 h2 h3; exact ⟨h1, by linarith⟩))
+    have hFL_lt : M.F rL < M.F rH := by
+      by_cases hLa : rL ≤ M.a
+      · rw [M.hF_below rL hLa]; exact hFH_pos
+      · push Not at hLa
+        exact M.F_strictMonoOn ⟨hLa.le, by linarith⟩ ⟨haH.le, hrH1.le⟩ hrLH
     have hrat_lim : Tendsto (fun n => F_L_rL n / A_n n)
         atTop (nhds (((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2))) :=
       (hqw_lim.add hF_rL).div hAn_lim hAnH_pos.ne'
@@ -9258,8 +9692,8 @@ theorem br_theorem4_prelimit_cancellation (M : Market) (hm : M.m = 2) (ha : M.a 
       rw [div_lt_one hAnH_pos]; linarith
     have hρ_lt1 : ρ_rat < 1 := by dsimp [ρ_rat]; linarith
     have hρ_nn : 0 ≤ ρ_rat := by
-      have h1 := (M.F_mem_Icc (v := rL) ⟨by rw [ha]; exact hrL0, by linarith⟩).1
-      have h2 := (M.F_mem_Icc (v := rH) ⟨by rw [ha]; linarith, hrH1.le⟩).2
+      have h1 := (br_F_mem_Icc_zero_one M ⟨hrL0, by linarith⟩).1
+      have h2 := (M.F_mem_Icc (v := rH) ⟨haH.le, hrH1.le⟩).2
       have : 0 ≤ ((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2) :=
         div_nonneg (by linarith) hAnH_pos.le
       dsimp [ρ_rat]; linarith
@@ -9268,14 +9702,14 @@ theorem br_theorem4_prelimit_cancellation (M : Market) (hm : M.m = 2) (ha : M.a 
     have hbase : Tendsto (fun n : ℕ => (F_L_rL n / A_n n) ^ n) atTop (nhds 0) := by
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hpow0 ?_ ?_
       · filter_upwards [hL_nn, hord_r, hcut.1, hAn_half] with n hLn hrLHn hcn hAn5
-        have h1 := (M.F_mem_Icc (v := r_L n) ⟨by rw [ha]; exact hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩).1
-        have h2 := (M.F_mem_Icc (v := w_n n) ⟨by rw [ha]; linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩).2
+        have h1 := (br_F_mem_Icc_zero_one M ⟨hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩).1
+        have h2 := (br_F_mem_Icc_zero_one M ⟨by linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩).2
         exact pow_nonneg (div_nonneg (by dsimp [F_L_rL]; linarith) (by linarith)) n
       · filter_upwards [hL_nn, hord_r, hcut.1, hAn_half,
           hrat_lim.eventually (Iio_mem_nhds (show ((1 - M.F rH) / 2 + M.F rL) / (1 - (1 - M.F rH) / 2) < ρ_rat by dsimp [ρ_rat]; linarith))]
           with n hLn hrLHn hcn hAn5 hlt
-        have h1 := (M.F_mem_Icc (v := r_L n) ⟨by rw [ha]; exact hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩).1
-        have h2 := (M.F_mem_Icc (v := w_n n) ⟨by rw [ha]; linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩).2
+        have h1 := (br_F_mem_Icc_zero_one M ⟨hLn, by linarith [hrLHn, hcn.1.1, hcn.1.2]⟩).1
+        have h2 := (br_F_mem_Icc_zero_one M ⟨by linarith [hLn, hrLHn, hcn.1.1], hcn.1.2.le⟩).2
         exact pow_le_pow_left₀ (div_nonneg (by dsimp [F_L_rL]; linarith) (by linarith)) hlt.le n
     exact hbase.congr (fun n => by rw [div_pow])
   -- 4. Limits of (1 - T_hat_n)^n / A_n^n and (-v_hat_n * F_tilde_v0^n) / A_n^n
@@ -9328,5 +9762,40 @@ theorem br_theorem4_prelimit_cancellation (M : Market) (hm : M.m = 2) (ha : M.a 
     ⟨|rH| * C₁ + |(1 - M.F rH) / (2 * M.f rH)| * C₂, by positivity, fun u' hu' => (htay u' hu').2.2⟩⟩
 
 end Simplifications3And4
+
+/-- **Theorem 4 Welfare Remark (Section 5.1)**:
+Concentrating total traffic `t0 + (m - 1) * q0 = m * q_ρ` on seller 1 (`q0 < q_ρ < t0`)
+strictly lowers total expected sales across the market by strict convexity of `x ↦ x^n`
+for `n ≥ 2`. -/
+theorem theorem4_asking_price_lowers_sales {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n)
+    {q0 q_ρ t0 : ℝ} (hq0_lt : q0 < t0) (ht0_le : t0 ≤ 1)
+    (hsum : t0 + ((m : ℝ) - 1) * q0 = (m : ℝ) * q_ρ) :
+    (1 - (1 - t0) ^ n) + ((m : ℝ) - 1) * (1 - (1 - q0) ^ n) <
+      (m : ℝ) * (1 - (1 - q_ρ) ^ n) := by
+  have hm_pos : (0 : ℝ) < m := by exact_mod_cast (lt_of_lt_of_le (by decide : 0 < 2) hm)
+  have hm1_pos : (0 : ℝ) < (m : ℝ) - 1 := by
+    have hmR : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
+    linarith
+  have hsc : StrictConvexOn ℝ (Ici (0 : ℝ)) (fun x : ℝ => x ^ n) :=
+    strictConvexOn_pow hn
+  have h1t0 : (1 - t0) ∈ Ici (0 : ℝ) := sub_nonneg.mpr ht0_le
+  have h1q0 : (1 - q0) ∈ Ici (0 : ℝ) := sub_nonneg.mpr (hq0_lt.le.trans ht0_le)
+  have hne : 1 - t0 ≠ 1 - q0 := by linarith
+  have hw1 : (0 : ℝ) < 1 / (m : ℝ) := by positivity
+  have hw2 : (0 : ℝ) < ((m : ℝ) - 1) / (m : ℝ) := div_pos hm1_pos hm_pos
+  have hwsum : 1 / (m : ℝ) + ((m : ℝ) - 1) / (m : ℝ) = 1 := by field_simp [hm_pos.ne']; ring
+  have hineq := hsc.2 h1t0 h1q0 hne hw1 hw2 hwsum
+  have hcomb : (1 / (m : ℝ)) • (1 - t0) + (((m : ℝ) - 1) / (m : ℝ)) • (1 - q0) = 1 - q_ρ := by
+    simp only [smul_eq_mul]
+    field_simp [hm_pos.ne']
+    linarith
+  rw [hcomb] at hineq
+  simp only [smul_eq_mul] at hineq
+  have hmul := mul_lt_mul_of_pos_left hineq hm_pos
+  have hrhs : (m : ℝ) * (1 / (m : ℝ) * (1 - t0) ^ n + ((m : ℝ) - 1) / (m : ℝ) * (1 - q0) ^ n) =
+      (1 - t0) ^ n + ((m : ℝ) - 1) * (1 - q0) ^ n := by
+    field_simp [hm_pos.ne']
+  rw [hrhs] at hmul
+  linarith
 
 end AuctionCompetition

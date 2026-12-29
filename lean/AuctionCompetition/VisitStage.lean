@@ -19,7 +19,7 @@ Formalizes Section 3 and Appendix A of Mallesh M. Pai,
    and existence, uniqueness, continuity, and monotonicity of the cutoff `w(r₁)` for
    `r₁ > ρ` (eq. (12)) and `r₁ < ρ` (eq. (13)).
 
-2. **Proposition 2(i)–(iii) & Lemma A.4 (`prop2_*`)**: Against rivals at `SPA(ρ)` and seller 1
+2. **Proposition 2(i)–(iii) & Lemma A.2 (`prop2_*`)**: Against rivals at `SPA(ρ)` and seller 1
    at any hierarchical mechanism `(r₁, P)`:
    - (i) Rival symmetry (`F_riv` coincides across all rivals on `[ρ, 1]`).
    - (ii) Uniqueness of `(F₁, F_riv)` via 1D sign propagation of `(ΔF, Δσ)` across gaps and pools.
@@ -31,7 +31,7 @@ Formalizes Section 3 and Appendix A of Mallesh M. Pai,
    therefore omitted; all main theorems either hold for every SR continuation or explicitly
    construct SR splits without invoking Glicksberg.)*
 
-3. **Lemma 1 & Lemma A.5 (`lemma1_*`)**: Single interior pool band structure
+3. **Lemma 1 & Lemma A.3 (`lemma1_*`)**: Single interior pool band structure
    (`v₁ < α < v₂ < v₃ < β < v₄`, served mass `(F(v₄) - F(v₁)) / m`, rival quantile `q*`
    satisfying eq. (5), pool endpoint formulas eq. (15), `n = 2` exact midpoint formula,
    top-reaching bands `v₄ = 1`, and bijection between interior pools and interior bands).

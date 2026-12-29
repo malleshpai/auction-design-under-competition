@@ -12,7 +12,7 @@ This file closes the cross-module bridges between:
 - `VisitStage.lean` (`IsSR`, Proposition 1, Proposition 2, Lemma 1, `bandToPool`, `lemma1_band_to_pool_sr`),
 - `Cournot.lean` (`UnilateralContinuation`, Proposition 3, Lemma B.1, `Market.inverseDemand`),
 - `CoveredMarkets.lean` (Theorem 2, Example 1), and
-- `Sharpness.lean` (Proposition C.2, Theorem 5(ii)).
+- `Sharpness.lean` (Proposition C.2, Theorem 3(ii)).
 
 Main results proved here (100% complete, zero `sorry`/`admit`/`axiom`):
 1. `unilateralContinuation_of_isSR`: constructs `UnilateralContinuation` directly from any
@@ -21,7 +21,7 @@ Main results proved here (100% complete, zero `sorry`/`admit`/`axiom`):
    hierarchical deviation and any SR continuation is at most symmetric `SPA(ρ*)^m` revenue).
 3. `end_to_end_example1`: full mechanism-level instantiation on Example 1 (alongside
    `example1_monopolist_irons` and `example1_rhoStar`).
-4. `end_to_end_theorem5_many_buyers`: full mechanism-level Theorem 5(ii) constructing explicit
+4. `end_to_end_theorem5_many_buyers`: full mechanism-level Theorem 3(ii) constructing explicit
    interior-pool mechanisms `(ρ*(n), {(α_n, β_n)})` and explicit SR continuations `θ_n` with
    strictly higher `sellerRev` than symmetric `SPA(ρ*(n))^m` for all sufficiently large `n`.
 -/
