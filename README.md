@@ -11,7 +11,7 @@ The answer is in the marginal revenue of a Cournot oligopolist, `psi_m(v) = v - 
 - Its **slope** says whether they do. If it is nondecreasing, there is such an equilibrium, and essentially only one. Conversely, it has to be nondecreasing above the highest reserve (Theorem 1).
 - Its **sign** says what the reserve looks like. If it is nonnegative everywhere, the reserve can be public and excludes nobody (Corollary 1). If it is negative at some values, the reserve has to be random and secret, because a public one that binds invites asking prices (Proposition 2, Theorem 1(iii)).
 
-So competition alone is a reason for secret reserve prices (Section 4.3). There is a gap between the sufficient and the necessary condition below the highest reserve, which Proposition 3 narrows but does not close.
+So competition alone is a reason for secret reserve prices (Section 5.4). There is a gap between the sufficient and the necessary condition below the highest reserve, which Proposition 3 narrows but does not close.
 
 ## Contents
 

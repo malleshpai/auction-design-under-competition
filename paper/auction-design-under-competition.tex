@@ -306,7 +306,7 @@ Note that $\psi_m(1)=1$, so marginal revenue is positive for the highest values.
 \[
 v^*\;:=\;\min\bigl\{v\in[a,1]\;:\;\psi_m\ge0\text{ on }[v,1]\bigr\}.
 \]
-This is where a Cournot oligopolist would like to stop selling. If $\psi_m$ is nonnegative at all values then $v^*=a$, and otherwise $\psi_m(v^*)=0$.
+This is the symmetric Cournot equilibrium price (when $\psi_m$ is nondecreasing), i.e.\ where a Cournot oligopolist stops selling. If $\psi_m$ is nonnegative at all values then $v^*=a$, and otherwise $\psi_m(v^*)=0$.
 
 \subsection{The Main Result} \label{sec:theorem}
 
@@ -532,7 +532,7 @@ The following result solves \eqref{eq:Hstar} for the uniform distribution, and d
 \end{enumerate}
 \end{restatable}
 
-Panel (b) of Figure~\ref{fig:random} illustrates both parts. Note the contrast in part (ii). With many buyers, a secret reserve concentrates around $v^*$, even though a public reserve at $v^*$ is never an equilibrium.
+Panel (b) of Figure~\ref{fig:random} illustrates both parts. Note the separate roles of $m$ and $n$: the number of sellers sets the upper bound $v^*$ (the Cournot price), while the number of buyers determines how tightly reserves concentrate below it. With many buyers, a secret reserve converges to $v^*$, even though a public reserve at $v^*$ is never an equilibrium.
 
 \subsection{A Reason to Keep the Reserve Secret} \label{sec:secret}
 
@@ -845,24 +845,14 @@ with equality if $t=q=Q$. We combine the second term with $\Lambda$ from Step 1.
 \]
 The derivative of this in $q$ is $(m-1)(q-Q)G'(q)$. As $G$ is decreasing, this is positive for $q<Q$ and negative for $q>Q$. So the expression is maximized at $q=Q(v)$.
 
-\paragraph{Step 4: it does not help if some buyers strictly prefer him.} We still have to deal with the terms that contain $\sigma$, i.e.\ the last integral in \eqref{eq:rev1} and the last term from Step 3. As before, $\sigma'=0$ almost everywhere where $\sigma=0$, and $dF_1=f\,dv$ where $\sigma>0$. So together they are
+\paragraph{Step 4: it does not help if some buyers strictly prefer him.} We still have to deal with the terms that contain $\sigma$, i.e.\ the last integral in \eqref{eq:rev1} and the last term from Step 3. Set $\sigma_+:=\max\{\sigma,0\}$, which is absolutely continuous on $[a,1]$ with $\sigma_+'=\sigma'\1_{\{\sigma>0\}}$ almost everywhere. Define $k$ on $[a,1]$ by $k(v):=vf(v)$ for $v<v^*$ and $k(v):=Q(v)$ for $v\ge v^*$. Since $vf-\psi_mf=Q$ and $dF_1=f\,dv$ where $\sigma>0$, the two terms together are
 \[
-I:=\int_{\{\sigma>0\}}(v\sigma'-\sigma)f\,dv-\int_{\{\sigma>0\}\cap[v^*,1]}\psi_m\,\sigma'f\,dv .
+I\;:=\;\int_{\{\sigma>0\}}(v\sigma'-\sigma)f\,dv-\int_{\{\sigma>0\}\cap[v^*,1]}\psi_m\,\sigma'f\,dv\;=\;\int_a^1\bigl(k\,\sigma_+'-f\,\sigma_+\bigr)\,dv .
 \]
-We show that $I\le0$. Within $[a,1]$, the set $\{\sigma>0\}$ is a countable union of disjoint intervals. Consider one of them, with endpoints $b<c$. If $b>a$ then $\sigma(b)=0$, and if $c<1$ then $\sigma(c)=0$. We look separately at the parts of this interval above and below $v^*$.
-
-\emph{The part above $v^*$.} Here the integrand is $(vf-\psi_mf)\sigma'-\sigma f=Q\sigma'-\sigma f$. Let $b':=\max\{b,v^*\}$ and suppose that $b'<c$. We have $Q(c)\sigma(c)=0$, because either $c=1$ and $Q(c)=0$, or $\sigma(c)=0$. Integrating by parts, and using that $Q'=-f/m$,
-\begin{equation}\label{eq:above}
-\int_{b'}^c(Q\sigma'-\sigma f)\,dv=-Q(b')\sigma(b')-\frac{m-1}m\int_{b'}^c\sigma f\,dv\;\le\;0 .
-\end{equation}
-If $b\ge v^*$ then this is the whole interval, and it contributes at most zero to $I$. In particular, we are done if $v^*=a$.
-
-\emph{The part below $v^*$.} Now suppose that $b<v^*$, so that $v^*>a$, and let $c':=\min\{c,v^*\}$. This is where we use (P3), i.e.\ that $L$ is nondecreasing on $[a,v^*]$. In particular, $vf=L-F$ is of bounded variation, and we can integrate by parts:
-\begin{equation}\label{eq:below}
-\int_b^{c'}(v\sigma'-\sigma)f\,dv=c'f(c')\,\sigma(c')-b f(b)\,\sigma(b)-\int_b^{c'}\sigma\,dL\;\le\;c'f(c')\,\sigma(c').
-\end{equation}
-
-\emph{Both parts together.} If $c\le v^*$, there is no part above $v^*$. Then $\sigma(c')=\sigma(c)=0$, so \eqref{eq:below} is at most zero. If $c>v^*$, then $c'=b'=v^*$. Since $\psi_m(v^*)=0$, we have $v^*f(v^*)=Q(v^*)$. So the right-hand side of \eqref{eq:below} is $Q(v^*)\sigma(v^*)$, and it cancels the first term on the right of \eqref{eq:above}. In either case, the interval contributes at most zero to $I$.
+Note that $k+F$ equals $L$ on $[a,v^*)$ and $\frac1m+\frac{m-1}mF$ on $[v^*,1]$. By (P3), the first piece is nondecreasing; the second is nondecreasing as well. If $v^*>a$, then $\psi_m(v^*)=0$, so $v^*f(v^*)=Q(v^*)$ and the two pieces agree at $v^*$. Therefore $k+F$ is continuous and nondecreasing on $[a,1]$, and $k=(k+F)-F$ is continuous and of bounded variation. Integrating by parts, and using $k(1)=Q(1)=0$, $k(a)\ge0$ and $\sigma_+\ge0$, we obtain
+\[
+I\;=\;-k(a)\,\sigma_+(a)-\int_a^1\sigma_+\,d(k+F)\;\le\;0 .
+\]
 
 \paragraph{Conclusion.} Adding up Steps 1--4,
 \[
@@ -1274,7 +1264,7 @@ s_1(v)=s_1(a)+\int_a^vx_1(u)\,du .
 \end{equation}
 If a message $\eta$ is optimal for $v$, then $\hat x(\eta)$ is a slope of $s_1$ at $v$. As $s_1$ is differentiable almost everywhere, almost every visitor of seller $1$ wins with probability $x_1(v)$, and pays $v\,x_1(v)-s_1(v)$ in expectation. This gives the revenue formula in \eqref{eq:payoffs}. Finally, $n\int_v^1x_1\,dF_1$ is the probability that the good goes to a visitor with value above $v$, which is at most the probability $1-F_1(v)^n$ that there is one. This gives \eqref{eq:border}.
 
-The proof of Lemma~\ref{lem:suff} uses seller $1$'s announcement only through these three facts. It does not use the value of $s_1(a)$: the only place at which it matters is \eqref{eq:above} and \eqref{eq:below} with $b=a$, where $\sigma(a)\ge0$ by continuity. So the proof applies as it stands. If $v^*=a$, then $\rho^*$ is equivalent to $H^*$, so the last claim follows from Lemma~\ref{lem:equiv}.
+The proof of Lemma~\ref{lem:suff} uses seller $1$'s announcement only through these three facts. It does not use the value of $s_1(a)$: in Step 4, the boundary term $-k(a)\,\sigma_+(a)$ is nonpositive regardless of $s_1(a)$, since $k(a)\ge0$ and $\sigma_+(a)\ge0$. So the proof applies as it stands. If $v^*=a$, then $\rho^*$ is equivalent to $H^*$, so the last claim follows from Lemma~\ref{lem:equiv}.
 \end{proof}
 
 
