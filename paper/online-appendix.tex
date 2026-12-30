@@ -150,51 +150,57 @@
 \section{Calculation for Example~\ref{ex:pareto}} \label{oa:pareto}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-Let $S(v):=\bigl(1+198(v-\frac12)\bigr)^{-1/2}$, so that $S(\frac12)=1$, $S(1)=\frac1{10}$ and $1-F(v)=\frac{10}9\bigl(S(v)-\frac1{10}\bigr)$. We have $S'=-99\,S^3$. Therefore $f=110\,S^3$ and $f'=-3\cdot99\cdot110\,S^5$. The derivative of $\psi_m$ is
+Let $S(v):=\bigl(1+198(v-\frac12)\bigr)^{-1/2}$, so that $S(\frac12)=1$, $S(1)=\frac1{10}$, and $1-F(v)=\frac{10}9\bigl(S(v)-\frac1{10}\bigr)$. Differentiating gives $S'(v)=-99\,S(v)^3$, and hence $f(v)=110\,S(v)^3$ and $f'(v)=-3\cdot99\cdot110\,S(v)^5$. The derivative of $\psi_m$ is therefore
 \[
 \psi_m'(v)=1+\frac1m\bigl(1-E(v)\bigr),\qquad\text{where}\quad E(v):=-\frac{(1-F(v))f'(v)}{f(v)^2}=3\Bigl(1-\frac1{10\,S(v)}\Bigr).
 \]
-As $v$ goes from $\frac12$ to $1$, $E(v)$ falls from $2.7$ to $0$.
+As $v$ increases from $\frac12$ to $1$, $S(v)$ falls from $1$ to $\frac1{10}$, so $E(v)$ decreases from $2.7$ to $0$.
 
-With two sellers, $\psi_2'=\frac12(3-E)>0$. Further, $\psi_2(\frac12)=\frac12-\frac1{220}>0$. So the conditions of Corollary~\ref{cor:public} hold. For a monopolist, $\psi_1'=2-E$. This is negative as long as $S(v)>\frac3{10}$, i.e.\ for $v<\tilde v:=\frac12+\frac{91}{1782}\approx0.551$, and positive after that. So $\psi_1$ is lowest at $\tilde v$, where it equals $\frac12+\frac{91}{1782}-\frac{200}{2673}\approx0.476>0$. The monopolist therefore serves every buyer, and pools some of them at the bottom.
+With two sellers, $\psi_2'(v)=\frac12(3-E(v))>0$ throughout $[\frac12,1]$, and $\psi_2(\frac12)=\frac12-\frac1{220}>0$, so the conditions of Corollary~\ref{cor:public} hold. For a monopolist, by contrast, $\psi_1'(v)=2-E(v)$ is negative as long as $S(v)>\frac3{10}$ (i.e.\ for $v<\tilde v:=\frac12+\frac{91}{1782}\approx0.551$) and positive thereafter. Thus $\psi_1$ attains its minimum at $\tilde v$, where it equals $\frac12+\frac{91}{1782}-\frac{200}{2673}\approx0.476>0$; the monopolist therefore serves every buyer while pooling some of them at the bottom.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Asking Prices and Surplus} \label{oa:welfare}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-Section~\ref{sec:asking} claims that the profitable asking price lowers both total surplus and the surplus of buyers. As in the proof of Proposition~\ref{prop:binding}, suppose that all sellers announce $\SPA(\rho)$ with $\rho\in[a,1)$ and $\rho>0$, that seller $1$ switches to $(\rho,\{(\rho,\beta)\})$, and that $\beta$ is close to $\rho$. We use the notation from that proof.
+Section~\ref{sec:asking} claims that the profitable asking price lowers both total surplus and buyers' surplus. As in the proof of Proposition~\ref{prop:binding}, suppose that all sellers announce $\SPA(\rho)$ with $\rho\in[a,1)$ and $\rho>0$, that seller $1$ deviates to $(\rho,\{(\rho,\beta)\})$, and that $\beta$ is close to $\rho$. We use the notation from that proof.
 
-\paragraph{Total surplus.} A seller whose bids are distributed according to $\hat F$ creates a surplus of at most
+\paragraph{Total surplus.} A seller whose bids are distributed according to $\hat F$ and who does not sell to bids below $\rho$ generates a surplus of at most
 \[
-W(\hat F):=\rho\bigl[1-\hat F(\rho)^n\bigr]+\int_\rho^1\bigl[1-\hat F(v)^n\bigr]dv ,
+W(\hat F):=\rho\bigl[1-\hat F(\rho)^n\bigr]+\int_\rho^1\bigl[1-\hat F(v)^n\bigr]dv .
 \]
-if he does not sell to bids below $\rho$. This bound is attained by $\SPA(\rho)$, and the asking price falls short of it, because it misallocates the good. Further, $W$ is strictly concave in $\hat F$. The average of $F_1,\dots,F_m$ is $A$ on $[\rho,1]$ both before and after the deviation. Before it, they are all equal to $A$, and after it they are not. Therefore total surplus falls.
+This bound is attained by $\SPA(\rho)$, whereas the asking price falls strictly short of it because it misallocates the good. Further, since $x\mapsto 1-x^n$ is strictly concave on $[0,1]$ for $n\ge2$, the functional $W$ is strictly concave in $\hat F$. The average of $F_1,\dots,F_m$ equals $A$ on $[\rho,1]$ both before and after the deviation; since all $F_i$ coincide with $A$ before the deviation and differ after it, strict concavity implies that total surplus falls.
 
-\paragraph{Buyers' surplus.} A buyer's surplus at a rival is $\int_\rho^vF_\riv(u)^{n-1}du$, and all buyers get this surplus after the deviation. Let $e:=t_0-q_1$, and let $z:=F(u)-F(\rho)$. In the proof of Proposition~\ref{prop:binding} we showed that $y=\frac{m+1}{2m}e+O(e^2)$. Therefore $q_\rho-q_0=\frac{t_0-q_\rho}{m-1}=\frac e{2m}+O(e^2)$. As a function of $z$, the change in $F_\riv(u)$ is, up to $O(e^2)$:
+\paragraph{Buyers' surplus.} After the deviation, a buyer of value $v\ge\rho$ who visits a rival obtains surplus $\int_\rho^vF_\riv(u)^{n-1}du$, and all buyers above $\rho$ obtain this same surplus. Let $e:=t_0-q_1$ and $z:=F(u)-F(\rho)$. In the proof of Proposition~\ref{prop:binding} we showed that $y=\frac{m+1}{2m}e+O(e^2)$, which implies that $q_\rho-q_0=\frac{t_0-q_\rho}{m-1}=\frac e{2m}+O(e^2)$.
+
+We can track the change $F_\riv(u)-A(u)$ as a function of $z$ across three regions, up to $O(e^2)$:
 \begin{itemize}
-\item $\frac e{2m}-\frac zm$ for $z\in[0,e]$. The integral of this over $[0,e]$ is zero.
-\item linear between $-\frac e{2m}$ at $z=e$ and $0$ at $z=my=\frac{m+1}2e$. The integral of this is $-\frac{m-1}{8m}e^2$.
-\item zero after that.
+\item On $[\rho,v_1]$, i.e.\ for $z\in[0,e]$, no buyer visits the rivals, so $F_\riv$ stays flat at $1-q_0$ while $A$ rises at rate $f/m$ (rate $1/m$ in $z$). Starting from $q_\rho-q_0=\frac e{2m}+O(e^2)$ at $z=0$, the difference is therefore $\frac e{2m}-\frac zm$, whose integral over $[0,e]$ is zero.
+\item On $[v_1,v_2]$, i.e.\ for $z\in[e,my]$ with $my=\frac{m+1}2e+O(e^2)$, all buyers visit the $m-1$ rivals, so $F_\riv$ rises at rate $f/(m-1)$ compared with $f/m$ for $A$. The difference $F_\riv(u)-A(u)$ thus increases linearly in $z$ from $-\frac e{2m}$ at $z=e$ to $0$ at $z=\frac{m+1}2e$, and its integral over this interval is $-\frac{m-1}{8m}e^2$.
+\item Above $v_2$, buyers again split evenly across all sellers, so $F_\riv(u)-A(u)=0$.
 \end{itemize}
-Since $du=\frac{dz}{f(\rho)}(1+o(1))$, every buyer above $v_2$ loses
+On $[\rho,v_2]$, both $F_\riv(u)$ and $A(u)$ equal $1-q_\rho+O(e)$ while $F_\riv(u)-A(u)=O(e)$, so expanding $x\mapsto x^{n-1}$ around $1-q_\rho$ gives
+\[
+F_\riv(u)^{n-1}-A(u)^{n-1}=(n-1)(1-q_\rho)^{n-2}\bigl(F_\riv(u)-A(u)\bigr)+O(e^2).
+\]
+Since $du=\frac{dz}{f(\rho)}(1+o(1))$ and the $O(e^2)$ remainder integrates over the $O(e)$ interval $[\rho,v_2]$ to $O(e^3)$, every buyer with value above $v_2$ loses
 \[
 (n-1)(1-q_\rho)^{n-2}\,\frac{m-1}{8m\,f(\rho)}\,e^2+o(e^2).
 \]
-Buyers in $[\rho,v_2]$ may gain or lose at most $O(e^2)$, but there are only $O(e)$ of them. So buyers as a whole lose if $\beta$ is close to $\rho$. (Some of them gain, i.e.\ those with values just above $\rho$.)
+Buyers in $[\rho,v_2]$ can gain or lose at most $O(e^2)$, and since their total measure is only $O(e)$, their aggregate surplus change is $O(e^3)$. Buyers as a whole therefore lose when $\beta$ is close to $\rho$ (even though those with values just above $\rho$ gain).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{An Example with Several Continuations} \label{oa:multiple}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-By Lemmas~\ref{lem:rival} and~\ref{lem:unique}, revenues do not depend on the continuation if all sellers announce the same standard auction, or if one of them then deviates to a deterministic mechanism. This is no longer true in general once pools are random. This section describes a numerical example. It is not a proof, and nothing in the paper depends on it. It explains why we define equilibrium via continuation rules, rather than rely on a unique continuation.
+By Lemmas~\ref{lem:rival} and~\ref{lem:unique}, revenues do not depend on the continuation when all sellers announce the same standard auction, or when one of them deviates to a deterministic mechanism. Once pools are random, however, this uniqueness can fail. This section describes a numerical example to illustrate why we define equilibrium via continuation rules rather than relying on a unique continuation; it is not a proof, and nothing in the paper depends on it.
 
-Let $n=2$. Suppose that the rivals announce $\SPA(\rho)$. Seller $1$ also uses the reserve $\rho$. With probability $\varepsilon$ he runs $\SPA(\rho)$, and otherwise he partitions $(\rho,1)$ into adjacent pools at random cutoffs. For a buyer of value $v$, let $\ell_v$ and $u_v$ be the ends of the pool that contains her. Since $n=2$, she wins with probability $\frac12\bigl(F_1(\ell_v)+F_1(u_v)\bigr)$ if she is pooled. Suppose that there is a continuation in which all buyers in $[\rho,b]$ are indifferent, and those above $b$ visit rivals. If $D$ is the difference between $F_1$ in this continuation and in another one of the same form, then $D(\rho)=D(b)=0$ and, for $v\in[\rho,b]$,
+Let $n=2$, and suppose that the rivals announce $\SPA(\rho)$ while seller $1$ also uses the reserve $\rho$. With probability $\varepsilon$ he runs $\SPA(\rho)$, and otherwise he partitions $(\rho,1)$ into adjacent pools at random cutoffs. For a buyer of value $v$, let $\ell_v$ and $u_v$ denote the endpoints of the pool containing her; since $n=2$, she wins with probability $\frac12\bigl(F_1(\ell_v)+F_1(u_v)\bigr)$ when pooled. Suppose there is a continuation in which all buyers in $[\rho,b]$ are indifferent and those above $b$ visit rivals. Denote by $x_1(v)$ and $x_\riv(v)$ a buyer's winning probabilities at seller $1$ and at a rival, so that indifference on $[\rho,b]$ requires $x_1(v)=x_\riv(v)$. If $D$ is the difference between $F_1$ in this continuation and in another of the same form, then $D(b)=0$, the corresponding change in $F_\riv$ is $-\frac1{m-1}D$, and equating $\Delta x_1(v)=\Delta x_\riv(v)$ yields, for all $v\in[\rho,b]$,
 \begin{equation}\label{eq:kernel}
 \Bigl(\varepsilon+\frac1{m-1}\Bigr)D(v)+(1-\varepsilon)\,\mathbb E\Bigl[\tfrac12\bigl(D(\ell_v)+D(u_v)\bigr)\Bigr]=0 .
 \end{equation}
-Conversely, suppose that \eqref{eq:kernel} has a solution $D\ne0$, and that in the first continuation all buyers in $[\rho,b]$ visit every seller with a probability bounded away from zero. Then adding a small multiple of $D$ to $F_1$ gives another continuation.
+Conversely, if \eqref{eq:kernel} has a nonzero solution $D$ and in the first continuation all buyers in $[\rho,b]$ visit every seller with probability bounded away from zero, then adding a small multiple of $D$ to $F_1$ produces another continuation.
 
-For our example, let $m=18$, $\rho=0.5$ and $b=0.9$, and write $v=\rho+(b-\rho)y$. Seller $1$ runs $\SPA(\rho)$ with probability $\varepsilon\approx0.0199$. Otherwise he draws five cutoffs, independently, from the windows in the first row of the following table with probability $0.2778$, and from those in the second row with probability $0.7222$. The density of each cutoff is proportional to $(y-\underline y)(\bar y-y)$ on its window $[\underline y,\bar y]$. The highest pool extends to $v=1$.
+For our example, let $m=18$, $\rho=0.5$, and $b=0.9$, and write $v=\rho+(b-\rho)y$. Seller $1$ runs $\SPA(\rho)$ with probability $\varepsilon\approx0.0199$, and otherwise draws five cutoffs independently from the windows in the first row of the table below with probability $0.2778$ and from those in the second row with probability $0.7222$. On each window $[\underline y,\bar y]$, the cutoff density is proportional to $(y-\underline y)(\bar y-y)$, and the highest pool extends to $v=1$.
 \begin{center}
 \begin{tabular}{@{}ccccc@{}}
 \toprule
@@ -203,9 +209,9 @@ $[.015,.132]$ & $[.211,.336]$ & $[.395,.486]$ & $[.551,.615]$ & $[.735,.860]$\\
 \bottomrule
 \end{tabular}
 \end{center}
-We let $F_1$ be linear on $[\rho,b]$, with $F_1(\rho)=1-\frac1{60}$ and $F_1(b)=1$, and choose $F$ such that all buyers in this interval are indifferent. This gives $F(\rho)\approx0.714$, $F(b)\approx0.975$ and a density of at least $0.056$ on $[\rho,b]$. For these parameters \eqref{eq:kernel} has a nonzero solution, up to numerical error: the largest violation of indifference in the second continuation, relative to the largest value of $|D|$, falls from $3.7\times10^{-3}$ to $8.8\times10^{-5}$ as we refine the grid from $100$ to $800$ points.
+We set $F_1$ to be linear on $[\rho,b]$ with $F_1(\rho)=1-\frac1{60}$ and $F_1(b)=1$, and choose $F$ so that all buyers in $[\rho,b]$ are indifferent; this gives $F(\rho)\approx0.714$, $F(b)\approx0.975$, and a density of at least $0.056$ on $[\rho,b]$. For these parameters, \eqref{eq:kernel} has a nonzero solution up to numerical error: the largest violation of indifference in the second continuation, normalized by $\max|D|$, falls from $3.7\times10^{-3}$ to $8.8\times10^{-5}$ as the grid is refined from $100$ to $800$ points.
 
-The example is special. Both $\varepsilon$ and the probabilities of the two rows have to be chosen exactly, and seller $1$'s revenue in the two continuations is the same up to numerical error. We have not found an example in which it matters which continuation is played.
+Admittedly, the example is special: both $\varepsilon$ and the probabilities of the two rows must be tuned precisely, and seller $1$'s revenue is the same in both continuations up to numerical error. We have not found an example in which the choice of continuation affects revenue.
 
 \section{Different Public Reserves} \label{oa:asym}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -235,15 +241,15 @@ Suppose that $r_L<r_H<1$. There is a continuation with a cutoff $w\in(\max\{r_H,
 \end{equation}
 \end{lemma}
 \begin{proof}
-If buyers behave in this way, then $L$'s bids have distribution $F_L(v;w)$ below $w$. The two sides of \eqref{eq:w} are then the surplus of a buyer of value $w$ at $H$ and at $L$. So \eqref{eq:w} says that this buyer is indifferent.
+Under the proposed visiting behavior, $L$'s bids below $w$ have distribution $F_L(v;w)=A(w)-(F(w)-F(v))$, so the left- and right-hand sides of \eqref{eq:w} represent the surplus of a buyer of value $w$ at $H$ and at $L$, respectively. Equation \eqref{eq:w} therefore states precisely that this buyer is indifferent between the two sellers.
 
-Let $\tilde h(w)$ be the left-hand side of \eqref{eq:w} minus the right-hand side. At $w=\max\{r_H,a\}$ it is negative. Since $F_L(w;w)=A(w)$, its derivative for larger $w$ is
+Let $\tilde h(w)$ denote the left-hand side of \eqref{eq:w} minus the right-hand side. At $w=\max\{r_H,a\}$, $\tilde h(w)$ is negative. For larger $w$, since $F_L(w;w)=A(w)$, differentiating with respect to $w$ cancels the boundary terms and leaves
 \[
 \tilde h'(w)\;=\;(w-r_H)\,\frac d{dw}A(w)^{n-1}-\int_{r_L}^w\frac\partial{\partial w}F_L(v;w)^{n-1}dv\;>\;0,
 \]
-because $A(w)$ is increasing in $w$, and $F_L(v;w)$ is decreasing. The condition in the lemma says that $\tilde h(1)>0$. So there is exactly one solution $w<1$ in this case, and otherwise we set $w=1$.
+where the inequality holds because $A(w)$ is strictly increasing in $w$ while $F_L(v;w)$ is strictly decreasing. The inequality in the lemma states that $\tilde h(1)>0$, so in this case there is a unique solution $w\in(\max\{r_H,a\},1)$; otherwise we set $w=1$.
 
-It remains to check that this is a continuation. Below $w$, a visitor of $H$ who bids at least $r_H$ wins with probability $A(w)^{n-1}$, and a visitor of $L$ wins with probability $F_L^{n-1}\le A(w)^{n-1}$. A buyer of value $w$ is indifferent (or prefers $L$ if $w=1$), so those below prefer $L$. Above $w<1$, the two sellers are equally good.
+It remains to verify that these visits form a continuation. Below $w$, a buyer who visits $H$ and bids at least $r_H$ wins with probability $A(w)^{n-1}$, whereas a visitor of $L$ wins with probability $F_L(v;w)^{n-1}\le A(w)^{n-1}$. Because a buyer of value $w$ is indifferent (or weakly prefers $L$ when $w=1$), the smaller winning probability at $L$ implies that all buyers below $w$ prefer $L$. Above $w<1$, the two sellers face identical bid distributions and are therefore equally attractive.
 \end{proof}
 
 We write $w(r_H;r_L)$ for this cutoff, and $R_H(r_H;r_L)$ for the revenue of seller $H$.
@@ -259,13 +265,30 @@ and, with $I_n:=(n-1)(w-r_H)$ and $J_n:=(n-1)\int_{r_L}^w\bigl(\frac{F_L(v;w)}{A
 \end{equation}
 \end{lemma}
 \begin{proof}
-Seller $H$ has visitors only above $w$, and there $F_H=A$. A visitor of value $v$ pays $r_HA(w)^{n-1}+\int_w^vu\,d(A(u)^{n-1})$ in expectation. Integrating over his visitors and using Fubini's theorem gives \eqref{eq:RH_env}. 
+Seller $H$ attracts visitors only above $w$, where $F_H=A$, and a visitor of value $v\ge w$ pays $r_HA(w)^{n-1}+\int_w^vu\,d(A(u)^{n-1})$ in expectation. Integrating over $H$'s visitors and applying Fubini's theorem yields \eqref{eq:RH_env}.
 
-Now let $r_H$ change. The derivative of $\tilde h$ in $r_H$ is $-A(w)^{n-1}$. As for its derivative in $w$, which we computed in the previous proof, note that $\frac{\partial}{\partial w}F_L(v;w)=A'(w)-f(w)=-A'(w)$. So it is equal to $A'(w)A(w)^{n-2}(I_n+J_n)$. By the implicit function theorem,
+To differentiate with respect to $r_H$, note first that $\frac{\partial\tilde h}{\partial r_H}=-A(w)^{n-1}$. For the derivative of $\tilde h$ in $w$ computed in the proof of Lemma~\ref{lem:cutoff}, observe that $\frac{\partial}{\partial w}F_L(v;w)=A'(w)-f(w)=-A'(w)$, so
+\[
+\frac{\partial\tilde h}{\partial w}=A'(w)A(w)^{n-2}(I_n+J_n).
+\]
+By the implicit function theorem, it follows that
 \[
 \frac{\partial w}{\partial r_H}=\frac{A(w)^{n-1}}{A'(w)A(w)^{n-2}(I_n+J_n)} .
 \]
-The partial derivatives of \eqref{eq:RH_env} are $n\,q_wA(w)^{n-1}$ in $r_H$, and $-nA'(w)A(w)^{n-2}\bigl[r_HA(w)+I_nq_w\bigr]$ in $w$. The chain rule then gives \eqref{eq:dRH}.
+Differentiating \eqref{eq:RH_env} partially gives $n\,q_wA(w)^{n-1}$ with respect to $r_H$ and, since $q_w'=-A'(w)$,
+\[
+-n\,r_HA'(w)A(w)^{n-1}+n(n-1)(r_H-w)q_wA(w)^{n-2}A'(w)=-n\,A'(w)A(w)^{n-2}\bigl[r_HA(w)+I_nq_w\bigr]
+\]
+with respect to $w$. Applying the chain rule, we have
+\begin{align*}
+\frac{\partial R_H}{\partial r_H}(r_H;r_L)
+&=n\,q_wA(w)^{n-1}-n\,A'(w)A(w)^{n-2}\bigl[r_HA(w)+I_nq_w\bigr]\frac{\partial w}{\partial r_H}\\
+\intertext{Substituting the expression for $\frac{\partial w}{\partial r_H}$ and canceling the common factor $A'(w)A(w)^{n-2}$,}
+&=n\,A(w)^{n-1}\Bigl[q_w-\frac{r_HA(w)+I_nq_w}{I_n+J_n}\Bigr]\\
+\intertext{Putting both terms over the common denominator $I_n+J_n$, the $I_nq_w$ terms cancel and we obtain}
+&=n\,A(w)^{n-1}\,\frac{q_wJ_n-r_HA(w)}{I_n+J_n},
+\end{align*}
+which is \eqref{eq:dRH}.
 \end{proof}
 
 \subsection{Higher Reserves Bounded Away from the Lowest Value}
@@ -279,135 +302,174 @@ For any compact set $K\subset(a,1]$ there is an $N_1(K)$ such that for all $n\ge
 The idea is as follows. With many buyers, all that matters are values close to the cutoff $w$, which is just above $r_H$. If marginal revenue is not too negative there, then $H$ would like to have more visitors, and he gains by lowering his reserve. If it is, then $L$ has too many visitors with low values. He gains by raising his reserve to just below $r_H$, and by pooling the buyers around $w$. He then sells a little less often, but leaves less surplus to buyers above the pool, so that they pay more.
 
 \begin{proof}
-Suppose not. Then there are a compact set $K$ and a sequence of values of $n$ that goes to infinity, with such an equilibrium for each of them. All limits below are along this sequence. To keep the notation light, we do not write that $r_L$, $r_H$ and so on depend on $n$, and we pass to subsequences without mentioning it. So we may assume that $r_H$ converges to some $\rho\in K$, and note that $\rho>a$. By Proposition~\ref{prop:binding}, $r_L<r_H$. Let $w$ be the cutoff from Lemma~\ref{lem:cutoff}, and write $A_w:=A(w)$ and $q_w:=1-A_w$. Let $\underline v:=\max\{r_L,a\}$ be the lowest value that visits $L$. Let $\underline f$ be the smallest value of $f$ on $[a,1]$.
+Suppose not, suppose there exist a compact set $K\subset(a,1]$ and a sequence of values of $n\to\infty$ admitting such an equilibrium for each $n$. All limits below are taken along this sequence; to keep notation light, we suppress the dependence of $r_L$, $r_H$, and related quantities on $n$, and pass to subsequences without explicit mention. Thus we may assume that $r_H\to\rho\in K$, where $\rho>a$. By Proposition~\ref{prop:binding}, we must have $r_L<r_H$. Let $w$ be the cutoff from Lemma~\ref{lem:cutoff}, write $A_w:=A(w)$ and $q_w:=1-A_w$, let $\underline v:=\max\{r_L,a\}$ be the lowest value that visits $L$, and let $\underline f:=\min_{v\in[a,1]}f(v)$.
 
-We will use the following bound several times. Between $\underline v$ and $w$, $F_L(v;w)=A_w-(F(w)-F(v))\le A_w-\underline f\,(w-v)$. Therefore
+We will repeatedly use the following exponential bound. On $[\underline v,w]$, we have $F_L(v;w)=A_w-(F(w)-F(v))\le A_w-\underline f\,(w-v)$, and therefore
 \begin{equation}\label{eq:expbound}
 \Bigl(\frac{F_L(v;w)}{A_w}\Bigr)^k\;\le\;e^{-k\underline f(w-v)/A_w}\qquad\text{for } v\in[\underline v,w]\text{ and }k\ge1 .
 \end{equation}
-In words, a visitor of $L$ whose value is below $w$ by much more than $\frac1n$ is far less likely to win than one with value $w$. Below $a$, if $r_L<a$, $F_L(\cdot\,;w)$ is constant and equal to $q_w$.
+In words, a visitor of $L$ whose value lies below $w$ by much more than $\frac1n$ is far less likely to win than one of value $w$. Below $a$, if $r_L<a$, $F_L(\cdot\,;w)$ is constant and equal to $q_w$.
 
-\emph{Step 1: $\rho<1$.} Suppose that $\rho=1$. If $w=1$, or if $r_H=1$, then nobody visits $H$, and he earns zero. If he announces $\SPA(\frac{1+a}2)$ instead, then a buyer of value close to $1$ who visits him alone gets a surplus of almost $\frac{1-a}2$. If all buyers visited $L$, she would get at most $\int_a^1F^{n-1}dv\le\frac1{n\underline f}$ from him. So for large $n$, some buyers visit $H$ in any continuation, and he gains.
+\paragraph{Step 1: The limiting reserve satisfies $\rho<1$.} Suppose to the contrary that $\rho=1$. If $w=1$ or $r_H=1$, then no buyer visits $H$ and he earns zero. If instead $H$ announces $\SPA(\frac{1+a}2)$, a buyer with value close to $1$ who visits him alone obtains a surplus of nearly $\frac{1-a}2$, whereas if all buyers visited $L$ she would earn at most $\int_a^1F(v)^{n-1}dv\le\frac1{n\underline f}$ from him. For large $n$, some buyers must therefore visit $H$ in any continuation, giving him positive revenue.
 
-If $w<1$, then $w\to1$, so $q_w\to0$ and $A_w\to1$. By \eqref{eq:expbound}, the integral in $J_n$ over $[\underline v,w]$ contributes at most $\frac{n-1}{(n-2)\underline f}$, and the part below $a$ goes to zero. So $J_n$ is bounded, and $q_wJ_n-r_HA_w\to-1$. By \eqref{eq:dRH}, $H$ gains by lowering his reserve slightly. In either case we have a contradiction.
+If instead $w<1$, then $w\to1$, so $q_w\to0$ and $A_w\to1$. Applying \eqref{eq:expbound} with $k=n-2$, the integral in $J_n$ over $[\underline v,w]$ satisfies
+\[
+(n-1)\int_{\underline v}^w\Bigl(\frac{F_L(v;w)}{A_w}\Bigr)^{n-2}dv
+\;\le\;(n-1)\int_{\underline v}^w e^{-(n-2)\underline f(w-v)/A_w}\,dv
+\;\le\;\frac{(n-1)A_w}{(n-2)\underline f}
+\;\le\;\frac{n-1}{(n-2)\underline f},
+\]
+while the part below $a$, if any, is at most $(n-1)(a-r_L)(q_w/A_w)^{n-2}\to0$. Hence $J_n$ is bounded, so $q_wJ_n-r_HA_w\to-1$. By \eqref{eq:dRH}, $H$ gains by lowering his reserve slightly, a contradiction.
 
-\emph{Step 2: what the equilibrium looks like for large $n$.} Now let $\rho\in(a,1)$, and let $q_\rho:=\frac{1-F(\rho)}2$. We first show that $w-r_H$ is at most of order $\frac1n$. The condition in Lemma~\ref{lem:cutoff} holds for large $n$, since $\int_a^1F^{n-1}dv\le\frac1{n\underline f}$. So $w<1$, and dividing \eqref{eq:w} by $A_w^{n-1}$ gives
+\paragraph{Step 2: Asymptotic structure of the equilibrium.} Fix $\rho\in(a,1)$ and set $q_\rho:=\frac{1-F(\rho)}2$. We first verify that $w-r_H=O(\frac1n)$. Since $\int_a^1F(v)^{n-1}dv\le\frac1{n\underline f}$, the condition in Lemma~\ref{lem:cutoff} holds for large $n$, so $w<1$. Dividing \eqref{eq:w} by $A_w^{n-1}$ gives
 \[
 w-r_H\;=\;\int_{r_L}^w\Bigl(\frac{F_L(v;w)}{A_w}\Bigr)^{n-1}dv .
 \]
-By \eqref{eq:expbound}, the part above $\underline v$ is $O(\frac1n)$. The part below $a$, if any, is at most $\bigl(\frac{q_w}{A_w}\bigr)^{n-1}$, which goes to zero exponentially because $\frac{q_w}{A_w}\le1-F(w)\le1-F(r_H)$. In particular, $w\to\rho$.
+By \eqref{eq:expbound}, the integral over $[\underline v,w]$ is $O(\frac1n)$, while the part below $a$ (if any) is at most $(q_w/A_w)^{n-1}$, which decays exponentially because $q_w/A_w\le1-F(w)\le1-F(r_H)$. In particular, $w\to\rho$.
 
-This suggests that we measure distances in units of $\frac1n$. Let $\delta:=\frac{A_w}n$, and let
+This suggests rescaling distances by $\frac1n$. Let $\delta:=\frac{A_w}n$, and define the rescaled distances from $r_H$ to the cutoff and from the lowest visitor of $L$ to $r_H$:
 \[
-\tau_n:=\frac{f(\rho)}\delta\,(w-r_H)\qquad\text{and}\qquad\kappa_n:=\frac{f(\rho)}\delta\,(r_H-\underline v)
+\tau_n:=\frac{f(\rho)}\delta\,(w-r_H)\qquad\text{and}\qquad\kappa_n:=\frac{f(\rho)}\delta\,(r_H-\underline v).
 \]
-be the (rescaled) distances from $r_H$ to the cutoff, and from the lowest visitor of $L$ to $r_H$. We may assume that they converge to some $\tau\in[0,\infty)$ and $\kappa\in[0,\infty]$. If $\kappa<\infty$ then $\underline v\to\rho>a$, so $r_L=\underline v$ for large $n$.
+Passing to a subsequence, we may assume that $\tau_n\to\tau\in[0,\infty)$ and $\kappa_n\to\kappa\in[0,\infty]$. Note that if $\kappa<\infty$, then $\underline v\to\rho>a$, so $r_L=\underline v$ for large $n$.
 
-These two limits are related. For fixed $s$, consider the value $v=w-\frac{s\delta}{f(\rho)}$. We have $F(w)-F(v)=s\delta+o(\frac1n)$, so $\frac{F_L(v;w)}{A_w}=1-\frac sn+o(\frac1n)$, and its $(n-1)$th power converges to $e^{-s}$. We can therefore divide the previous display by $\frac\delta{f(\rho)}$, and let $n$ go to infinity. The bound \eqref{eq:expbound} allows us to take the limit under the integral. This gives
+To relate $\tau$ and $\kappa$, change variables via $v=w-\frac{s\delta}{f(\rho)}$. For fixed $s$, we have $F(w)-F(v)=s\delta+o(\frac1n)$, so $F_L(v;w)/A_w=1-\frac sn+o(\frac1n)$ and its $(n-1)$th power converges to $e^{-s}$. Dividing the display for $w-r_H$ by $\frac\delta{f(\rho)}$ and passing to the limit under the integral sign (justified by dominated convergence via \eqref{eq:expbound}), we obtain
 \begin{equation}\label{eq:tau}
 \tau\;=\;\int_0^{\tau+\kappa}e^{-s}ds\;=\;1-e^{-(\tau+\kappa)} .
 \end{equation}
-In particular $\tau\le1$. In the same way, $J_n\to\frac{A(\rho)}{f(\rho)}\,\tau$.
+In particular, $\tau\le1$. Making the same substitution in $J_n$ and noting that $(n-1)\delta=\frac{n-1}{n}A_w$, while any piece over $[r_L,a]$ vanishes exponentially, yields
+\begin{align*}
+J_n
+&=\frac{n-1}{n}\,\frac{A_w}{f(\rho)}\int_0^{\tau_n+\kappa_n}\Bigl(\frac{F_L(w-s\delta/f(\rho);\,w)}{A_w}\Bigr)^{n-2}ds+o(1)\\
+&\longrightarrow\;\frac{A(\rho)}{f(\rho)}\int_0^{\tau+\kappa}e^{-s}ds\;=\;\frac{A(\rho)}{f(\rho)}\,\tau.
+\end{align*}
 
-\emph{Step 3: when does $H$ want to lower his reserve?} By \eqref{eq:dRH}, the derivative of his revenue in his reserve has the sign of $q_wJ_n-r_HA_w$. This converges to
+\paragraph{Step 3: Optimality of $H$'s reserve.} By \eqref{eq:dRH}, the derivative $\frac{\partial R_H}{\partial r_H}$ has the sign of $q_wJ_n-r_HA_w$, which converges to
 \[
 A(\rho)\Bigl[\tau\,\frac{q_\rho}{f(\rho)}-\rho\Bigr].
 \]
-If this is negative, then for large $n$ he gains by lowering his reserve slightly, a contradiction. So from now on, suppose that
+If this limit were negative, $H$ would profit by lowering his reserve slightly for large $n$, contradicting equilibrium. Hence we must have
 \begin{equation}\label{eq:case}
 \tau\,\frac{q_\rho}{f(\rho)}\;\ge\;\rho .
 \end{equation}
-Since $\rho>0$, this requires that $\tau>0$. (Since $\tau\le1$, it also requires that $\psi_2(\rho)\le0$.)
+Since $\rho>0$, this implies that $\tau>0$ (and since $\tau\le1$, it also requires $\psi_2(\rho)\le0$).
 
-\emph{Step 4: a deviation by $L$.} We now show that $L$ has a profitable deviation. He raises his reserve to some $v_0$ just below $r_H$, and adds a pool $(\hat v,\beta)$ around $w$. We will choose these numbers, along with two further values $v_2$ and $v_a$, such that
+\paragraph{Step 4: Constructing a profitable deviation for $L$.} We now construct a profitable deviation for $L$. Intuitively, $L$ raises his reserve to a level $v_0$ just below $r_H$ and introduces a narrow pool $(\hat v,\beta)$ straddling the old cutoff $w$. The pool flattens the winning probabilities of buyers near $w$---diverting buyers in $(v_2,v_a)$ to $H$ while keeping buyers in $[\hat v,v_2]$ at $L$---which reduces the information rents left to higher-value buyers and increases what they pay. Raising the reserve to $v_0$ trims low-value visitors so that a buyer of value $\hat v$ remains indifferent between the two sellers; although this lowers $L$'s probability of sale slightly, condition \eqref{eq:case} will ensure that the gain from higher payments dominates.
+
+Formally, we will choose $v_0$, $\hat v$, $\beta$, together with two intermediate cutoffs $v_2$ and $v_a$, satisfying
 \[
 v_0\;<\;r_H\;<\;\hat v\;<\;w\;<\;v_2\;<\;\beta\;<\;v_a ,
 \]
-and such that the following is a continuation:
+so that the following visiting pattern is a continuation:
 \begin{itemize}
-\item buyers in $[v_0,v_2]$ all visit $L$, and strictly prefer him if their value is below $\hat v$,
+\item buyers in $[v_0,v_2]$ all visit $L$, and strictly prefer him when their value lies below $\hat v$,
 \item buyers in $(v_2,v_a)$ all visit $H$,
-\item buyers above $v_a$ split evenly.
+\item buyers above $v_a$ split evenly between the two sellers.
 \end{itemize}
-As in the proof of Proposition~\ref{prop:binding}, we start from the visits. Fix a small $u>0$, which measures the size of the pool and does not depend on $n$. How small it has to be will become clear below. Let $P(z)=F^{-1}(1-z)$, and let
+As in the proof of Proposition~\ref{prop:binding}, we parametrize the deviation through the visiting probabilities. Fix a small constant $u>0$, independent of $n$, which measures the width of the pool and will be chosen sufficiently small below. Let $P(z):=F^{-1}(1-z)$, and set
 \[
-\hat q:=q_w-u\delta\qquad\text{and}\qquad\hat T:=q_w+u\delta .
+\hat q:=q_w-u\delta\qquad\text{and}\qquad\hat T:=q_w+u\delta ,
 \]
-These will be the probabilities that a buyer visits $L$ and has value above $v_a$ (or $v_2$, which is the same), and above $\hat v$. Let $\bar q$ be the probability that a buyer visits $H$ and has value above $v_2$. Then $v_a=P(2\hat q)$, $v_2=P(\hat q+\bar q)$ and $\hat v=P(\hat T+\bar q)$. It remains to choose $\bar q$, $v_0$ and $\beta$. There is one condition for each.
+which will represent the probabilities that a buyer visits $L$ with value above $v_a$ (equivalently, above $v_2$) and above $\hat v$, respectively. Let $\bar q$ be the probability that a buyer visits $H$ with value above $v_2$. Then $v_a=P(2\hat q)$, $v_2=P(\hat q+\bar q)$, and $\hat v=P(\hat T+\bar q)$. It remains to pin down $\bar q$, $v_0$, and $\beta$ via three indifference conditions.
 
-\emph{(a) Pooled buyers are indifferent on $[\hat v,v_2]$.} At $H$, such a buyer wins if nobody above $v_2$ is there. So we need that
+\begin{enumerate}[(a)]
+\item \emph{Pooled buyers are indifferent on $[\hat v,v_2]$.} At $H$, such a buyer wins if no competitor above $v_2$ visits $H$, which occurs with probability $(1-\bar q)^{n-1}$. Matching this to the pooled winning probability at $L$ requires
 \begin{equation}\label{eq:asym_indiff}
 (1-\bar q)^{n-1}\;=\;\frac{(1-\hat q)^n-(1-\hat T)^n}{n(\hat T-\hat q)} .
 \end{equation}
-The right-hand side is the average of $(1-q)^{n-1}$ over $q\in[\hat q,\hat T]$. If we write $q=q_w+s\delta$, then $(1-q)^{n-1}$ is approximately $A_w^{n-1}e^{-s}$. So $\bar q=q_w+\gamma_n\delta$, where $\gamma_n$ converges to the $\gamma$ for which $e^{-\gamma}$ is the average of $e^{-s}$ over $[-u,u]$:
+The right-hand side is the average of $(1-q)^{n-1}$ over $q\in[\hat q,\hat T]$. Writing $q=q_w+s\delta$, we have $(1-q)^{n-1}=A_w^{n-1}e^{-s}(1+o(1))$, so $\bar q=q_w+\gamma_n\delta$ where $\gamma_n$ converges to the value $\gamma$ for which $e^{-\gamma}$ equals the average of $e^{-s}$ over $[-u,u]$:
 \begin{equation}\label{eq:gamma}
 e^{-\gamma}\;=\;\frac{e^u-e^{-u}}{2u}\;=\;1+\frac{u^2}6+O(u^4),\qquad\text{so that}\quad\gamma=-\frac{u^2}6+O(u^4).
 \end{equation}
-Since $P'=-\frac1f$, the rescaled distances $\frac{f(\rho)}\delta(\cdot-w)$ of $\hat v$, $v_2$ and $v_a$ from the old cutoff converge to $-(u+\gamma)$, $u-\gamma$ and $2u$. So these values are in the order given above. In particular, $\hat v>r_H$ for large $n$ as long as $u+\gamma<\tau$, which is true if $u$ is small.
+Since $P'=-\frac1f$, the rescaled distances $\frac{f(\rho)}\delta(\cdot-w)$ of $\hat v$, $v_2$, and $v_a$ from the old cutoff converge to $-(u+\gamma)$, $u-\gamma$, and $2u$, respectively. For small $u$, these lie in the required order; in particular, $\hat v>r_H$ for large $n$ provided $u+\gamma<\tau$, which holds for small $u$ since $\tau>0$.
 
-\emph{(b) A buyer of value $\hat v$ is indifferent.} For $v\le\hat v$, let $\tilde F_L(v):=1-\hat T-(F(\hat v)-F(v))$ be the distribution of $L$'s bids after the deviation. We need that
+\item \emph{A buyer of value $\hat v$ is indifferent.} For $v\le\hat v$, let $\tilde F_L(v):=1-\hat T-(F(\hat v)-F(v))$ denote the distribution of $L$'s bids after the deviation. Indifference at $\hat v$ requires
 \begin{equation}\label{eq:asym_v0}
 \int_{v_0}^{\hat v}\tilde F_L(v)^{n-1}dv\;=\;(\hat v-r_H)(1-\bar q)^{n-1}.
 \end{equation}
-The left-hand side is decreasing in $v_0$, and zero at $v_0=\hat v$. We claim that at $v_0=\underline v$ it is larger than the right-hand side for large $n$. To see this, divide both sides by $\frac\delta{f(\rho)}A_w^{n-1}$. By the same calculation as in Step 2, and by \eqref{eq:tau}, the left-hand side then converges to $e^{-u}-e^{-(\tau+\kappa-\gamma)}=e^{-u}-(1-\tau)e^\gamma$. The right-hand side converges to $(\tau-u-\gamma)e^{-\gamma}$. By \eqref{eq:gamma}, the difference is
+The left-hand side is strictly decreasing in $v_0$ and vanishes at $v_0=\hat v$. We claim that at $v_0=\underline v$ it strictly exceeds the right-hand side for large $n$. Divide both sides by $\frac\delta{f(\rho)}A_w^{n-1}$. On the left-hand side, substituting $v=\hat v-\frac{s\delta}{f(\rho)}$ gives $\tilde F_L(v)/A_w=1-\frac{u+s}n+o(\frac1n)$, while the upper limit $\frac{f(\rho)}\delta(\hat v-\underline v)$ converges to $\tau+\kappa-u-\gamma$. By dominated convergence and \eqref{eq:tau},
 \[
-e^{-u}-(1-\tau)e^\gamma-(\tau-u-\gamma)e^{-\gamma}\;=\;\Bigl(\frac12-\frac\tau3\Bigr)u^2+O(u^3),
+\frac{f(\rho)}{\delta A_w^{n-1}}\int_{\underline v}^{\hat v}\tilde F_L(v)^{n-1}dv
+\;\longrightarrow\;\int_0^{\tau+\kappa-u-\gamma}e^{-(u+s)}ds
+\;=\;e^{-u}-e^{-(\tau+\kappa-\gamma)}
+\;=\;e^{-u}-(1-\tau)e^\gamma.
 \]
-which is positive for small $u$, since $\tau\le1$. So \eqref{eq:asym_v0} has exactly one solution $v_0\in(\underline v,\hat v)$. Further, $v_0\to\rho$. If $\kappa<\infty$ this is clear, and if $\kappa=\infty$ then $\tau=1$, and the left-hand side would otherwise converge to $e^{-u}$. By the previous display, this is larger than the right-hand side.
+On the right-hand side, $\frac{f(\rho)}\delta(\hat v-r_H)\to\tau-u-\gamma$ and $((1-\bar q)/A_w)^{n-1}\to e^{-\gamma}$, so the normalized right-hand side converges to $(\tau-u-\gamma)e^{-\gamma}$. Using \eqref{eq:gamma} to expand each term to order $u^2$, the difference between the two limits is
+\begin{align*}
+e^{-u}-(1-\tau)e^\gamma-(\tau-u-\gamma)e^{-\gamma}
+&=\Bigl(1-u+\frac{u^2}2\Bigr)-(1-\tau)\Bigl(1-\frac{u^2}6\Bigr)\\
+&\qquad-\Bigl(\tau-u+\frac{u^2}6\Bigr)\Bigl(1+\frac{u^2}6\Bigr)+O(u^3)\\
+&=\Bigl(\frac12-\frac\tau3\Bigr)u^2+O(u^3),
+\end{align*}
+which is strictly positive for small $u$ since $\tau\le1$. Thus \eqref{eq:asym_v0} has a unique solution $v_0\in(\underline v,\hat v)$. Further, $v_0\to\rho$: if $\kappa<\infty$ this is immediate because $\underline v\to\rho$, while if $\kappa=\infty$ then $\tau=1$ and any subsequence with $v_0$ bounded away from $\rho$ would have the normalized left-hand side converge to $e^{-u}$, which strictly exceeds the right-hand side by the display above.
 
-\emph{(c) A buyer of value $v_a$ is indifferent.} On $(v_2,\beta)$, pooled visitors of $L$ win less often than visitors of $H$, who also beat some others. On $(\beta,v_a)$, visitors of $L$ win more often. As $\beta$ goes from $v_2$ to $v_a$, the difference in surplus at $v_a$ changes sign exactly once. We choose $\beta$ such that it is zero.
+\item \emph{A buyer of value $v_a$ is indifferent.} On $(v_2,\beta)$, pooled visitors of $L$ win less often than visitors of $H$, who also beat some competitors in $(v_2,v_a)$; on $(\beta,v_a)$, visitors of $L$ win more often. As $\beta$ increases from $v_2$ to $v_a$, the surplus difference $s_L(v_a)-s_H(v_a)$ is strictly decreasing and changes sign once, so we choose $\beta\in(v_2,v_a)$ to make it zero.
+\end{enumerate}
 
-\emph{These visits are a continuation.} Let $\sigma:=s_L-s_H$. It is zero on $[\hat v,v_2]$ by (a) and (b), negative on $(v_2,v_a)$ and zero above by (c). On $[r_H,\hat v)$, a visitor of $L$ wins with probability $\tilde F_L(v)^{n-1}\le(1-\hat T)^{n-1}$, and a visitor of $H$ with the larger probability $(1-\bar q)^{n-1}$. So $\sigma$ is decreasing there, and since $\sigma(\hat v)=0$, it is positive before. In particular, a buyer of value $r_H$ has a positive surplus at $L$, so $v_0<r_H$. On $(v_0,r_H]$ only $L$ offers a positive surplus, and below $v_0$ nobody does. So this is a continuation. By Lemma~\ref{lem:unique}, $L$'s revenue is the same in any other.
+To verify that these visits form a continuation, let $\sigma:=s_L-s_H$. By (a)--(c), $\sigma$ vanishes on $[\hat v,v_2]$ and above $v_a$, and is negative on $(v_2,v_a)$. On $[r_H,\hat v)$, a visitor of $L$ wins with probability $\tilde F_L(v)^{n-1}\le(1-\hat T)^{n-1}$, which is strictly smaller than the winning probability $(1-\bar q)^{n-1}$ at $H$; hence $\sigma$ is strictly decreasing there and, since $\sigma(\hat v)=0$, strictly positive on $[r_H,\hat v)$. In particular, a buyer of value $r_H$ obtains positive surplus at $L$, confirming that $v_0<r_H$. On $(v_0,r_H]$ only $L$ offers positive surplus, and below $v_0$ neither seller does. Thus these visits constitute a continuation, and by Lemma~\ref{lem:unique} $L$'s revenue is the same in any other continuation.
 
-\emph{Step 5: $L$'s gain.} We split $L$'s revenue into two parts. The first comes from buyers above $\hat v$ after the deviation, and above $w$ before it. All of these who visit $L$ are indifferent, so we can use Lemma~\ref{lem:cournot}. The second comes from the remaining buyers, i.e.\ those in $[v_0,\hat v]$ and in $[\underline v,w]$. They all visit $L$, and he does not pool them. We compute the change in each part, relative to $A_w^n$. The terms that contain $r_H$ or $\rho$ will add up to $\rho$ times the change in the probability that he sells. The rest is what buyers pay in excess of $\rho$.
+\paragraph{Step 5: Computing $L$'s gain.} We split $L$'s revenue into two parts: first, the revenue from buyers above $\hat v$ after the deviation (compared with buyers above $w$ before it), all of whom are indifferent when they visit $L$ so that Lemma~\ref{lem:cournot} applies; second, the revenue from the remaining, unpooled buyers in $[v_0,\hat v]$ after the deviation (compared with $[\underline v,w]$ before it). We evaluate the change in each part normalized by $A_w^n$. Intuitively, the terms involving $r_H$ or $\rho$ will sum to $\rho$ times the change in $L$'s sale probability, while the remaining terms capture what buyers pay above $\rho$.
 
-\emph{The first part.} Let $\omega(dq):=n(n-1)(1-q)^{n-2}dq$, and recall that $\Pi(t,q)=t\,P(t+q)$ if $m=2$. After the deviation, $L$ has $t=q$ for $q\le \hat q$, and $t=\hat q$ for $q\in[\hat q,\bar q]$. By Lemma~\ref{lem:cournot}, the change in the first part is
+Consider first the buyers above $\hat v$ (after) and above $w$ (before). Let $\omega(dq):=n(n-1)(1-q)^{n-2}dq$, and recall that $\Pi(t,q)=t\,P(t+q)$ when $m=2$. After the deviation, $L$ has $t=q$ for $q\le\hat q$ and $t=\hat q$ for $q\in[\hat q,\bar q]$. By Lemma~\ref{lem:cournot}, the change in this first part of $L$'s revenue is
 \[
 \int_{\hat q}^{\bar q}\Pi(\hat q,q)\,\omega(dq)-\int_{\hat q}^{q_w}\Pi(q,q)\,\omega(dq)+n\,r_H\bigl[\hat T(1-\bar q)^{n-1}-q_wA_w^{n-1}\bigr].
 \]
-Write $\Pi(t,q)=t\,r_H+t\,(P(t+q)-r_H)$. We first collect all terms with $r_H$. We have $\int_{\hat q}^{\bar q}\omega(dq)=n\bigl[(1-\hat q)^{n-1}-(1-\bar q)^{n-1}\bigr]$ and, integrating by parts,
+Writing $\Pi(t,q)=t\,r_H+t\bigl(P(t+q)-r_H\bigr)$, we first collect all terms multiplying $r_H$. Since $\int_{\hat q}^{\bar q}\omega(dq)=n\bigl[(1-\hat q)^{n-1}-(1-\bar q)^{n-1}\bigr]$ and integration by parts gives
 \[
-\int_{\hat q}^{q_w}q\,\omega(dq)\;=\;n\bigl[\hat q(1-\hat q)^{n-1}-q_wA_w^{n-1}\bigr]+(1-\hat q)^n-A_w^n .
+\int_{\hat q}^{q_w}q\,\omega(dq)\;=\;n\bigl[\hat q(1-\hat q)^{n-1}-q_wA_w^{n-1}\bigr]+(1-\hat q)^n-A_w^n ,
 \]
-So the terms with $r_H$ add up to $r_H$ times
+the terms containing $r_H$ combine to $r_H$ times
 \[
 n(\hat T-\hat q)(1-\bar q)^{n-1}-(1-\hat q)^n+A_w^n\;=\;A_w^n-(1-\hat T)^n ,
 \]
-where we used \eqref{eq:asym_indiff}. Relative to $A_w^n$, this converges to $1-e^{-u}$.
+where the equality uses \eqref{eq:asym_indiff}. Divided by $A_w^n$, this converges to $1-e^{-u}$.
 
-In the remaining terms, we again write $q=q_w+s\delta$. Then $\omega(dq)$ is approximately $\frac n{A_w}A_w^ne^{-s}ds$. Further, $P(2q_w)-r_H=w-r_H$, so
+For the remaining terms, substitute $q=q_w+s\delta$, so that $\omega(dq)=\frac n{A_w}A_w^ne^{-s}(1+o(1))\,ds$. Because $P(2q_w)-r_H=w-r_H=\frac{\tau_n}{f(\rho)}\delta$, linearizing $P$ around $2q_w$ gives
 \[
-P(\hat q+q)-r_H\approx\frac{\tau+u-s}{f(\rho)}\,\delta\qquad\text{and}\qquad P(2q)-r_H\approx\frac{\tau-2s}{f(\rho)}\,\delta .
+P(\hat q+q)-r_H=\frac{\tau+u-s}{f(\rho)}\,\delta+o(\delta)\qquad\text{and}\qquad P(2q)-r_H=\frac{\tau-2s}{f(\rho)}\,\delta+o(\delta) .
 \]
-Since $\frac n{A_w}\delta=1$, the remaining terms, relative to $A_w^n$, converge to
-\[
-\frac{q_\rho}{f(\rho)}\Bigl[\int_{-u}^\gamma(\tau+u-s)e^{-s}ds-\int_{-u}^0(\tau-2s)e^{-s}ds\Bigr]
-=\frac{q_\rho}{f(\rho)}\Bigl[(\gamma+1-\tau-u)e^{-\gamma}+e^u-(2-\tau)\Bigr].
-\]
+Since $\frac n{A_w}\delta=1$, dividing by $A_w^n$ and passing to the limit yields
+\begin{align*}
+&\frac{q_\rho}{f(\rho)}\Bigl[\int_{-u}^\gamma(\tau+u-s)e^{-s}ds-\int_{-u}^0(\tau-2s)e^{-s}ds\Bigr]\\
+&\qquad=\frac{q_\rho}{f(\rho)}\Bigl[\bigl[(s+1-\tau-u)e^{-s}\bigr]_{-u}^\gamma-\bigl[(2s+2-\tau)e^{-s}\bigr]_{-u}^0\Bigr]\\
+&\qquad=\frac{q_\rho}{f(\rho)}\Bigl[(\gamma+1-\tau-u)e^{-\gamma}-(1-\tau-2u)e^u-(2-\tau)+(2-\tau-2u)e^u\Bigr]\\
+&\qquad=\frac{q_\rho}{f(\rho)}\Bigl[(\gamma+1-\tau-u)e^{-\gamma}+e^u-(2-\tau)\Bigr].
+\end{align*}
 
-\emph{The second part.} Consider an interval $[b_0,b_1]$ of buyers who all visit $L$, and whom he does not pool. Let $\Phi$ be the distribution of his bids there, so that $\Phi'=f$, and let $s_L(b_0)$ be the surplus of a buyer of value $b_0$. Buyers win with probability $\Phi^{n-1}$, so his revenue from them is $n\int_{b_0}^{b_1}(v\Phi^{n-1}-s_L)\,d\Phi$. Integrating by parts, this is
+Turning to the remaining, unpooled buyers, consider any interval $[b_0,b_1]$ of buyers who all visit $L$ without pooling, let $\Phi$ be the distribution of $L$'s bids there (so $\Phi'=f$), and let $s_L(b_0)$ be the surplus of type $b_0$. Since buyers win with probability $\Phi^{n-1}$, $L$'s revenue from this interval is $n\int_{b_0}^{b_1}(v\Phi^{n-1}-s_L)\,d\Phi$; integrating by parts gives
 \begin{equation}\label{eq:block}
 b_1\Phi(b_1)^n-b_0\Phi(b_0)^n-n\,s_L(b_0)\bigl(\Phi(b_1)-\Phi(b_0)\bigr)+O\bigl(\tfrac1n\Phi(b_1)^n\bigr).
 \end{equation}
-The last term contains $\int\Phi^ndv$ and $n\int(\Phi(b_1)-\Phi)\Phi^{n-1}dv$. They are of this order because $\Phi^n$ is negligible more than $O(\frac1n)$ below $b_1$. So if $b_1$ is close to $\rho$, $b_0$ is as well or $\Phi(b_0)^n$ is negligible, and $s_L(b_0)$ is negligible, then he simply earns $\rho$ times the probability that his highest bid is in the interval.
+The remainder collects $\int_{b_0}^{b_1}\Phi^ndv$ and $n\int_{b_0}^{b_1}(\Phi(b_1)-\Phi)\Phi^{n-1}dv$, both of which are $O(\frac1n\Phi(b_1)^n)$ because $\Phi^n$ becomes negligible more than $O(\frac1n)$ below $b_1$. Thus whenever $b_1\to\rho$, either $b_0\to\rho$ or $\Phi(b_0)^n$ is negligible, and $s_L(b_0)$ is negligible, $L$ simply earns $\rho$ times the probability that his highest bid falls in $[b_0,b_1]$.
 
-After the deviation, the interval is $[v_0,\hat v]$. Here $s_L(v_0)=0$, and both ends converge to $\rho$. Since $\int_{v_0}^{\hat v}\tilde F_L^{n-1}dv$ is approximately $\frac1{nf(\rho)}\bigl[\tilde F_L(\hat v)^n-\tilde F_L(v_0)^n\bigr]$, \eqref{eq:asym_v0} implies that
+After the deviation, this interval is $[v_0,\hat v]$, where $s_L(v_0)=0$ and both endpoints converge to $\rho$. Because $\int_{v_0}^{\hat v}\tilde F_L^{n-1}dv=\frac1{nf(\rho)}\bigl[\tilde F_L(\hat v)^n-\tilde F_L(v_0)^n\bigr](1+o(1))$, condition \eqref{eq:asym_v0} implies that
 \[
-\frac{\tilde F_L(\hat v)^n-\tilde F_L(v_0)^n}{A_w^n}\;\longrightarrow\;(\tau-u-\gamma)e^{-\gamma}.
+\frac{\tilde F_L(\hat v)^n-\tilde F_L(v_0)^n}{A_w^n}\;\longrightarrow\;(\tau-u-\gamma)e^{-\gamma},
 \]
-So relative to $A_w^n$, the second part converges to $\rho\,(\tau-u-\gamma)e^{-\gamma}$.
+so the second part after the deviation, normalized by $A_w^n$, converges to $\rho\,(\tau-u-\gamma)e^{-\gamma}$. Before the deviation, the interval is $[\underline v,w]$, and the normalized second part converges to $\rho\tau$: if $\kappa<\infty$, both endpoints converge to $\rho$, $s_L(\underline v)=0$, and $(F_L(\underline v;w)/A_w)^n\to e^{-(\tau+\kappa)}=1-\tau$; if $\kappa=\infty$, then $\tau=1$, $(F_L(\underline v;w)/A_w)^n\to0$, and $n\,s_L(\underline v)$ (which is zero unless $r_L<a$ and at most $n\,a\,q_w^{n-1}$) is negligible relative to $A_w^n$.
 
-Before the deviation, the interval is $[\underline v,w]$, and the second part converges to $\rho\tau$. To see this, suppose first that $\kappa<\infty$. Then both ends converge to $\rho$, $s_L(\underline v)=0$, and $\bigl(\frac{F_L(\underline v;w)}{A_w}\bigr)^n\to e^{-(\tau+\kappa)}=1-\tau$. If $\kappa=\infty$, then $\tau=1$. In this case $\bigl(\frac{F_L(\underline v;w)}{A_w}\bigr)^n\to0$, and $n\,s_L(\underline v)$, which is at most $n\,a\,q_w^{n-1}$ and is zero unless $r_L<a$, is negligible relative to $A_w^n$.
-
-\emph{Adding up.} $L$'s gain, relative to $A_w^n$, converges to
+Summing the changes in both parts, $L$'s gain relative to $A_w^n$ converges to
 \begin{equation}\label{eq:asymgain}
 \rho\Bigl[(\tau-u-\gamma)e^{-\gamma}-e^{-u}+1-\tau\Bigr]+\frac{q_\rho}{f(\rho)}\Bigl[(\gamma+1-\tau-u)e^{-\gamma}+e^u-(2-\tau)\Bigr].
 \end{equation}
-By \eqref{eq:gamma}, the first bracket is $-\frac{2-\tau}6u^2+O(u^3)$: he sells less often. The second is $\frac{3-\tau}6u^2+O(u^3)$: his visitors pay more. By \eqref{eq:case}, the second effect dominates. Indeed, \eqref{eq:asymgain} is at least
+We expand both brackets in $u$ using \eqref{eq:gamma}, i.e.\ $\gamma=-\frac{u^2}6+O(u^4)$ and $e^{-\gamma}=1+\frac{u^2}6+O(u^4)$. For the first bracket,
+\begin{align*}
+(\tau-u-\gamma)e^{-\gamma}-e^{-u}+1-\tau
+&=\Bigl(\tau-u+\frac{u^2}6\Bigr)\Bigl(1+\frac{u^2}6\Bigr)-\Bigl(1-u+\frac{u^2}2\Bigr)+1-\tau+O(u^3)\\
+&=-\frac{2-\tau}6u^2+O(u^3),
+\end{align*}
+reflecting that $L$ sells slightly less often. For the second bracket,
+\begin{align*}
+(\gamma+1-\tau-u)e^{-\gamma}+e^u-(2-\tau)
+&=\Bigl(1-\tau-u-\frac{u^2}6\Bigr)\Bigl(1+\frac{u^2}6\Bigr)\\
+&\qquad+\Bigl(1+u+\frac{u^2}2\Bigr)-(2-\tau)+O(u^3)\\
+&=\frac{3-\tau}6u^2+O(u^3),
+\end{align*}
+reflecting that his visitors pay more. By \eqref{eq:case}, we have $\frac{q_\rho}{f(\rho)}\ge\frac\rho\tau$, so the second effect dominates. Indeed, \eqref{eq:asymgain} is at least
 \[
 \frac{\rho u^2}6\Bigl[\frac{3-\tau}\tau-(2-\tau)\Bigr]+O(u^3)\;=\;\frac{\rho u^2}{6\tau}\bigl(3-3\tau+\tau^2\bigr)+O(u^3),
 \]
-and $3-3\tau+\tau^2\ge\frac34$. So if we fix a small enough $u$, then \eqref{eq:asymgain} is positive, and $L$ gains for large $n$. This is a contradiction, and proves the lemma.
+and $3-3\tau+\tau^2\ge\frac34$. Fixing $u>0$ sufficiently small therefore makes \eqref{eq:asymgain} strictly positive, so $L$ profits from the deviation for large $n$. This contradiction proves the lemma.
 \end{proof}
 
 \subsection{Proof of Proposition~\ref{prop:asym}}
@@ -415,36 +477,36 @@ and $3-3\tau+\tau^2\ge\frac34$. So if we fix a small enough $u$, then \eqref{eq:
 It remains to deal with higher reserves close to $a$. Here it is always $H$ who has a profitable deviation. In part (i) he gains by raising his reserve, and in part (ii) by lowering it.
 
 \begin{proof}[Proof of part (i)]
-Let $\psi_2(a)<0$. By continuity, there are $\epsilon\in(0,\frac{1-a}3)$ and $c>0$ such that $\psi_2\le-2c$ on $[a,a+3\epsilon]$. By Lemma~\ref{lem:away}, applied to $K=[a+\frac\epsilon2,1]$, we only have to consider $r_L\le r_H\le a+\frac\epsilon2$. We show that for large $n$, $H$ then gains by raising his reserve to $a+2\epsilon$. How large $n$ has to be will not depend on $r_L$ and $r_H$. The idea is that marginal revenue is negative in this range, so that he would like to shed low values. He may lose something on the way to $a+\epsilon$, but this is negligible compared to what he gains from there to $a+2\epsilon$, because with many buyers low values hardly matter.
+Suppose $\psi_2(a)<0$. By continuity, there exist $\epsilon\in(0,\frac{1-a}3)$ and $c>0$ such that $\psi_2\le-2c$ on $[a,a+3\epsilon]$. Applying Lemma~\ref{lem:away} to $K=[a+\frac\epsilon2,1]$, we need only consider equilibria with $r_L\le r_H\le a+\frac\epsilon2$. We show that for sufficiently large $n$ (uniformly in $r_L$ and $r_H$), $H$ profits by raising his reserve to $a+2\epsilon$. Intuitively, because marginal revenue is negative throughout this region, $H$ wants to shed low-value buyers; any loss incurred as his reserve moves from $r_H$ to $a+\epsilon$ is negligible compared to the gain between $a+\epsilon$ and $a+2\epsilon$, since low values rarely win when $n$ is large.
 
-Fix $r_L$, and write $R_H(r)$ and $w(r)$ for $R_H(r;r_L)$ and $w(r;r_L)$. Let $\underline f$ and $\bar f$ be the smallest and largest values of $f$ on $[a,1]$.
+Fix $r_L$, write $R_H(r):=R_H(r;r_L)$ and $w(r):=w(r;r_L)$, and let $\underline f$ and $\bar f$ denote the minimum and maximum of $f$ on $[a,1]$.
 
-\emph{From $a+\epsilon$ to $a+2\epsilon$.} Let $r$ be in this range. As in Step 2 of the previous proof, $w(r)-r$ is of order $\frac1n$. The lowest visitor of $L$ is at $\max\{r_L,a\}\le a+\frac\epsilon2$, i.e.\ at least $\frac\epsilon2$ below $w(r)$. So we are in the case in which $\kappa=\infty$ and $\tau=1$, and the same calculation shows that
+\paragraph{Gain between $a+\epsilon$ and $a+2\epsilon$.} Take any $r\in[a+\epsilon,a+2\epsilon]$. As in Step~2 of the proof of Lemma~\ref{lem:away}, $w(r)-r=O(\frac1n)$. Since the lowest visitor of $L$ is at $\max\{r_L,a\}\le a+\frac\epsilon2$, at least $\frac\epsilon2$ below $w(r)$, we are in the regime $\kappa=\infty$ and $\tau=1$, and the same calculation gives
 \[
 \frac{I_n}{A(w(r))}-\frac1{f(r)}\;\to\;0\qquad\text{and}\qquad\frac{J_n}{A(w(r))}-\frac1{f(r)}\;\to\;0 .
 \]
-Since $f$ is uniformly continuous, and the bound \eqref{eq:expbound} does not depend on $r$ or $r_L$, both limits are uniform in $r$ and $r_L$. Substituting into the fraction in \eqref{eq:dRH}, and using that $w(r)-r\to0$,
+Because $f$ is uniformly continuous and the bound \eqref{eq:expbound} does not depend on $r$ or $r_L$, both limits hold uniformly in $r$ and $r_L$. Substituting into \eqref{eq:dRH} and using $w(r)-r\to0$, we obtain
 \[
 \frac{q_{w(r)}J_n-r\,A(w(r))}{I_n+J_n}\;=\;\frac{f(r)}2\Bigl(\frac{1-F(r)}{2f(r)}-r\Bigr)+o(1)\;=\;-\frac{f(r)\psi_2(r)}2+o(1)\;\ge\;\frac{c\underline f}2
 \]
-for large $n$. Therefore $R_H'(r)\ge\frac{c\underline f}2\,nA(r)^{n-1}$. Since $\frac d{dr}A(r)^n=\frac{f(r)}2\,nA(r)^{n-1}\le\frac{\bar f}2\,nA(r)^{n-1}$, this is at least $\frac{c\underline f}{\bar f}\,\frac d{dr}A(r)^n$. Integrating,
+for large $n$. Thus $R_H'(r)\ge\frac{c\underline f}2\,nA(r)^{n-1}$, and since $\frac d{dr}A(r)^n=\frac{f(r)}2\,nA(r)^{n-1}\le\frac{\bar f}2\,nA(r)^{n-1}$, this yields $R_H'(r)\ge\frac{c\underline f}{\bar f}\,\frac d{dr}A(r)^n$. Integrating over $[a+\epsilon,a+2\epsilon]$,
 \[
 R_H(a+2\epsilon)-R_H(a+\epsilon)\;\ge\;\frac{c\underline f}{\bar f}\bigl[A(a+2\epsilon)^n-A(a+\epsilon)^n\bigr].
 \]
 
-\emph{From $r_H$ to $a+\epsilon$.} We use the formula \eqref{eq:RH_env} for his revenue at both reserves. It only requires that buyers visit $H$ if and only if they are above some cutoff, and that they split evenly there. So it also holds if $r_H\le a$, and if $r_L=r_H$, in which case the cutoff is $\max\{r_H,a\}$. Let $w_0$ and $w_1$ be the cutoffs at $r_H$ and at $a+\epsilon$. Then $w_0\le w_1<a+\frac32\epsilon$ for large $n$. Subtracting, and using that $r_Hq_{w_0}\le1$ and $v(1-A(v))\le1$,
+\paragraph{Loss between $r_H$ and $a+\epsilon$.} We apply the revenue formula \eqref{eq:RH_env} at both reserves, noting that it relies only on buyers visiting $H$ above a cutoff and splitting evenly there, so it remains valid when $r_H\le a$ or $r_L=r_H$ (with cutoff $\max\{r_H,a\}$). Let $w_0$ and $w_1$ be the cutoffs at $r_H$ and $a+\epsilon$, respectively, so that $w_0\le w_1<a+\frac32\epsilon$ for large $n$. Taking the difference $R_H(a+\epsilon)-R_H(r_H)$, dropping the first term $n(a+\epsilon)q_{w_1}A(w_1)^{n-1}$ of $R_H(a+\epsilon)$ (which is nonnegative since $a+\epsilon>0$), and using $r_Hq_{w_0}\le1$ and $v(1-A(v))\le1$, we obtain
 \begin{align*}
 R_H(a+\epsilon)-R_H(r_H)\;&\ge\;-n\,r_Hq_{w_0}A(w_0)^{n-1}-n(n-1)\int_{w_0}^{w_1}v\bigl(1-A(v)\bigr)A(v)^{n-2}A'(v)\,dv\\
 &\ge\;-n\,A(w_0)^{n-1}-n\bigl[A(w_1)^{n-1}-A(w_0)^{n-1}\bigr]\;\ge\;-n\,A(a+\tfrac32\epsilon)^{n-1}.
 \end{align*}
 
-\emph{Adding up.} The gain is of order $A(a+2\epsilon)^n$, and the loss is at most of order $nA(a+\frac32\epsilon)^{n-1}$. Since $A(a+\frac32\epsilon)<A(a+2\epsilon)$, the gain is larger for large $n$.
+Combining the two bounds, the gain from $a+\epsilon$ to $a+2\epsilon$ is of order $A(a+2\epsilon)^n$, whereas any loss from $r_H$ to $a+\epsilon$ is at most of order $nA(a+\frac32\epsilon)^{n-1}$. Since $A(a+\frac32\epsilon)<A(a+2\epsilon)$, the net change $R_H(a+2\epsilon)-R_H(r_H)$ is strictly positive for all sufficiently large $n$.
 \end{proof}
 
 \begin{proof}[Proof of part (ii)]
-Let $\psi_2(a)>0$. This requires that $a>0$. Suppose that the claim is false. Then there is a sequence of values of $n$ that goes to infinity, with an equilibrium with $a\le r_L\le r_H$ for each of them. By Proposition~\ref{prop:binding}, $r_L<r_H$. By Lemma~\ref{lem:away}, $r_H\to a$, and therefore $r_L\to a$. As in Step 2 of the proof of that lemma, $w-r_H\to0$, so $w\to a$ as well.
+Suppose $\psi_2(a)>0$, which requires $a>0$. Suppose not, suppose there is a sequence of values of $n\to\infty$ admitting equilibria with $a\le r_L\le r_H$. By Proposition~\ref{prop:binding}, we have $r_L<r_H$; by Lemma~\ref{lem:away}, $r_H\to a$ and hence $r_L\to a$ as well. As in Step~2 of the proof of Lemma~\ref{lem:away}, $w-r_H\to0$, so $w\to a$.
 
-Let $\underline f_n$ be the smallest value of $f$ on $[r_L,w]$, which converges to $f(a)$. Since $r_L\ge a$, $F_L(\cdot\,;w)$ has slope $f\ge\underline f_n$ on this interval, and therefore
+Let $\underline f_n:=\min_{v\in[r_L,w]}f(v)$, which converges to $f(a)$. Since $r_L\ge a$, the function $F_L(\cdot\,;w)$ has slope $f\ge\underline f_n$ on $[r_L,w]$, and therefore
 \[
 J_n\;=\;(n-1)\int_{r_L}^w\Bigl(\frac{F_L(v;w)}{A(w)}\Bigr)^{n-2}dv\;\le\;\frac{A(w)}{\underline f_n}.
 \]
@@ -452,7 +514,7 @@ It follows that
 \[
 \frac{q_wJ_n}{A(w)}-r_H\;\le\;\frac{q_w}{\underline f_n}-r_H\;\longrightarrow\;\frac1{2f(a)}-a\;=\;-\psi_2(a)\;<\;0 .
 \]
-By \eqref{eq:dRH}, $H$ gains by lowering his reserve slightly if $n$ is large, a contradiction.
+By \eqref{eq:dRH}, $H$ profits by lowering his reserve slightly for large $n$, a contradiction.
 \end{proof}
 
 \begin{thebibliography}{99}
